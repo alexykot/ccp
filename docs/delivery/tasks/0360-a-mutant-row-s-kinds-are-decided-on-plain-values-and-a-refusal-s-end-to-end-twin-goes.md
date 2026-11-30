@@ -1,7 +1,7 @@
 ---
 task_id: 0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes
 title: Whether a mutant row carries failed_kinds is one ccp/mutate.py function tested on plain values, including failing tests whose every kind is None, and test_mutate's end-to-end twin of the other-task worktree refusal goes
-status: pending
+status: done
 kind: refactor
 depends_on: []
 rule_refs: ["E15"]
@@ -91,3 +91,5 @@ Measured at `d4c05395`:
 - `tests/test_mutate.py`: `Refusals.test_a_worktree_of_another_task` removed (E15); the plain-value `tests.test_mutate_refusals.Worktree` test holds the branch.
 
 ## Verification notes
+- 2026-11-30 — verifier, PR #436 head `3e1f908` (squash `b03f055`): APPROVE. Passed: code-01, test-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes.json.
+

@@ -1773,7 +1773,7 @@ tasks:
     depends_on: []
     path: tasks/0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal.md
   - id: 0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes
-    status: pending
+    status: done
     title: Whether a mutant row carries failed_kinds is one ccp/mutate.py function tested on plain values, including failing tests whose every kind is None, and test_mutate's end-to-end twin of the other-task worktree refusal goes
     depends_on: []
     path: tasks/0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes.md
