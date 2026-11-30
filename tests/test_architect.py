@@ -386,9 +386,9 @@ class RuleChangesAndShape(Harness):
         self.p.write("docs/delivery/reviews/sh-20261014T000000Z-abcd.md", "ADR: ADR-0031\n")
         self.assertEqual(self.dpj("architect", "due")[1]["shape_due"], [])
 
-    def test_the_audit_keeps_the_prompt_text_only_when_the_product_opts_in(self):
-        """§23.8: off by default, the audit holds the prompt's hash and length, and the argv entry
-        that is the prompt reads `<prompt>`; `prompts.keep_body` keeps the text."""
+    def test_the_audit_holds_the_prompts_hash_and_length_and_the_argv_entry_reads_prompt(self):
+        """§23.8: the audit holds the prompt's hash and length, never the text, and the argv entry that is the
+        prompt reads `<prompt>`."""
         self.stub_report([])
         self.assertEqual(self.dpj("architect", "run", "--force")[0], 0)
         argv = json.loads(Path(str(self.report) + ".argv").read_text())
@@ -399,13 +399,6 @@ class RuleChangesAndShape(Harness):
         self.assertEqual(audit["prompt_chars"], len(prompt))
         self.assertEqual(audit["argv"][audit["argv"].index("-p") + 1], "<prompt>")
         self.assertNotIn(prompt, json.dumps(audit))
-        pj = self.p.root / "docs/delivery/plane.json"
-        pj.write_text(json.dumps({**json.loads(pj.read_text()), "prompts": {"keep_body": True}}))
-        self.assertEqual(self.dpj("architect", "run", "--force")[0], 0)
-        argv = json.loads(Path(str(self.report) + ".argv").read_text())
-        audit = json.loads(sorted((self.q / "prompts" / "architect").glob("*_architect-pass.json"))[-1].read_text())
-        self.assertEqual(audit["prompt_body"], argv[argv.index("-p") + 1])
-        self.assertEqual(audit["argv"][audit["argv"].index("-p") + 1], audit["prompt_body"])
 
     def test_a_finding_outside_the_lenses_is_refused(self):
         self.stub_report([{**FINDING, "category": "test-cost"}])

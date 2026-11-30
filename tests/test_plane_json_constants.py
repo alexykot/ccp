@@ -125,6 +125,16 @@ class TheConstants(unittest.TestCase):
                 self.assertIs(prop.get("deprecated"), True)
                 self.assertTrue(prop["description"].startswith("Constant"), prop["description"])
 
+    def test_an_ended_constants_schema_description_says_the_value_is_ignored(self):
+        ended = [k for k, o in config.KEY_OUTCOMES.items() if o.ended]
+        self.assertEqual(ended, ["prompts.keep_body", "prompts.audit_keep_days"])
+        for key in self.keys():
+            desc = schema_prop(key)["description"]
+            with self.subTest(key=key):
+                self.assertEqual(desc.endswith("A value set here other than the constant is ignored, with a warning "
+                                               "naming the key."), key in ended, desc)
+                self.assertEqual("still applies" in desc, key not in ended, desc)
+
     def test_no_other_key_is_a_constant_but_the_account_knobs(self):
         account = {"telemetry.session_park_pct", "telemetry.session_wake_arm_pct", "telemetry.session_wake_margin_s",
                    "telemetry.windows", "parallel.session_ceiling_pct"}

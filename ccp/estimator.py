@@ -429,8 +429,7 @@ def call(cfg: Config, q: Path, prompt: str, run_id: str, tid: str, actor: str = 
     replace this function; nothing else here starts a process that costs money."""
     argv = argv_for(prompt, cfg)
     try:
-        promptaudit.write(q, cfg, task_id=SEAT, phase="estimate", prompt=prompt,
-                          argv=argv[:argv.index("-p") + 1] + ["<prompt>"] + argv[argv.index("-p") + 2:],
+        promptaudit.write(q, task_id=SEAT, phase="estimate", prompt=prompt, argv=argv,
                           actor=actor, project_id=cfg.project_id, worktree=str(cfg.root),
                           notes=f"run_id={run_id} task_id={tid}")
     except QueueError as exc:

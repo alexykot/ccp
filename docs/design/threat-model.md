@@ -153,8 +153,8 @@ Prompt, response, command or file content leaves a session through telemetry or 
 - **Guard:** `ccp otel status` warns when `OTEL_LOG_USER_PROMPTS` or `OTEL_LOG_TOOL_DETAILS` is set
   (`CONTENT_KEYS` in `ccp/otel.py`), since Claude Code would then export content.
 - **Guard:** prompt audits keep ids, the prompt's hash and its length, and no key or `.env`
-  content (SPEC §23.8); a product can turn on `prompts.keep_body` (`ccp/config.py`, off by
-  default) to keep the full text.
+  content (SPEC §23.8), and never the full text: the writer replaces an `argv` entry that is the prompt
+  with `<prompt>`, and no setting keeps the body.
 
 ### T8 Credentials in headless children
 

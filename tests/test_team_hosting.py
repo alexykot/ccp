@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 from ccp.queue import lib
-from tests.helpers import Product, binding, PLANE_ROOT
+from tests.helpers import PLANE_ROOT
 from tests.team_hosting_fixture import HOOK, TEAM, TeamCase
 
 ASK = PLANE_ROOT / "scripts" / "spec-maintainer-ask.sh"
@@ -29,6 +29,7 @@ class TestRunner(TeamCase):
         w = json.loads((self.q / "work.json").read_text())
         self.assertEqual((w["status"], w["scope"], w["runner_tasks_done"]), ("running", ["0001-a", "0002-b"], 0))
         self.assertTrue((self.q / res["prompt_ref"]).is_file())
+        self.assertNotIn("prompt_body", json.loads((self.q / res["prompt_ref"]).read_text()))  # §23.8: no text kept
         ev = [e for e in self.events() if e["type"] == "runner"]
         self.assertEqual((ev[-1]["op"], ev[-1]["actor"]), ("spawn", lib.LEAD))
 
@@ -40,28 +41,6 @@ class TestRunner(TeamCase):
         self.assertEqual(code, 0, err)
         self.assertIn("review point 'PM' does not match ids.review_point.pattern", res["warnings"][0])
         self.assertIn("warning: review point 'PM'", err)
-
-    def test_the_lead_audits_follow_keep_body(self):
-        """§23.8: the runner-spawn and runner-scope audits keep the text only when the product opts in."""
-        def audits():
-            return [json.loads(f.read_text()) for f in sorted((self.q / "prompts" / "_runner").glob("*.json"))]
-        self.team("runner", "spawn", "--scope", "0001-a")
-        self.team("runner", "scope", "--add", "0002-b")
-        self.assertEqual([("prompt_body" in a) for a in audits()], [False, False])
-        self.team("runner", "stop")
-        self.prod.write("docs/delivery/plane.json", json.dumps(
-            {"project_id": "demo", "prompts": {"keep_body": True}, "parallel": {"max_in_flight": 2}}))
-        code, res, err = self.team("runner", "spawn", "--scope", "0001-a")
-        self.assertEqual(code, 0, err)
-        self.assertIn("Scope: 0001-a", json.loads((self.q / res["prompt_ref"]).read_text())["prompt_body"])
-        code, res, err = self.team("runner", "scope", "--add", "0002-b")
-        self.assertEqual(code, 0, err)
-        self.assertIn("now 0001-a, 0002-b", json.loads((self.q / res["prompt_ref"]).read_text())["prompt_body"])
-        self.team("runner", "stop")
-        code, res, err = self.team("runner", "spawn", "--scope", "0001-a", "--count", "2")
-        self.assertEqual(code, 0, err)
-        ref = [e for e in self.events() if e["type"] == "runner"][-1]["payload"]["prompt_ref"]
-        self.assertIn("Your runner slot is runner-", json.loads((self.q / ref).read_text())["prompt_body"])
 
     def test_scope_add_remove(self):
         self.team("runner", "spawn", "--scope", "0001-a")
@@ -589,36 +568,6 @@ class TestQueueFromTheBinding(unittest.TestCase):
         r = self.run_in(self.sandbox["root"], TEAM, "runner", "status", QUEUE_ROOT=other.name)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["work"]["scope"], ["0042-elsewhere"])
-
-
-class TestKeepBodyImport(unittest.TestCase):
-    """§23.8: `product_config` reads the product's plane.json through ccp's config, which it puts on the import
-    path once, not on every audit write."""
-
-    def test_repeated_calls_leave_the_import_path_as_the_first_left_it(self):
-        import importlib.util
-        import sys
-        from unittest import mock
-        prod = Product({"prompts": {"keep_body": True}})
-        self.addCleanup(prod.cleanup)
-        q = tempfile.TemporaryDirectory()
-        self.addCleanup(q.cleanup)
-        (Path(q.name) / "project.yaml").write_text(binding(product_root=prod.root))
-        with mock.patch.object(sys, "path", list(sys.path)):
-            spec = importlib.util.spec_from_file_location("team_keep_body", PLANE_ROOT / "scripts/observability/team.py")
-            team = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(team)
-            self.assertTrue(team.product_config(Path(q.name)).prompts["keep_body"])
-            after_one = list(sys.path)
-            for _ in range(3):
-                self.assertTrue(team.product_config(Path(q.name)).prompts["keep_body"])
-            self.assertEqual(sys.path, after_one)
-            self.assertIn(str(PLANE_ROOT), sys.path)
-            bare = tempfile.TemporaryDirectory()
-            self.addCleanup(bare.cleanup)
-            self.assertIsNone(team.product_config(Path(bare.name)))  # no product root: no config
-            (Path(prod.root) / "docs/delivery/plane.json").write_text("{")
-            self.assertIsNone(team.product_config(Path(q.name)))  # a load that fails: no config
 
 
 class TestAgentModels(unittest.TestCase):

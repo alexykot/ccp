@@ -216,13 +216,16 @@ def adoption_change(cfg: Config) -> str:
 
 def key_change(found: dict[str, Any]) -> str:
     """§29.3: the change one key of the `plane.json keys` step asks: delete a removed key, move a merged one
-    to its replacement, delete a constant (or file a plane proposal to keep it)."""
+    to its replacement, delete a constant (or file a plane proposal to keep it; an ended constant's value is
+    ignored, so only the deletion is asked)."""
     key, why = found["key"], config.KEY_OUTCOMES[found["key"]].why
     if found["outcome"] == config.REMOVED:
         return f"delete `{key}`: it is removed" + (f" ({why})" if why else "")
     if found["outcome"] == config.MERGED:
         return f"move `{key}` to `{found['replacement']}`" + (f" ({why})" if why else "")
     const = shown_constant(config.KEY_OUTCOMES[key])
+    if config.KEY_OUTCOMES[key].ended:
+        return f"delete `{key}`: it is a constant, {const}, and yours ({found['set']!r}) is ignored"
     return (f"delete `{key}`: it is a constant, {const}, and yours is {found['set']!r}; or file a plane proposal "
             "to keep the key")
 

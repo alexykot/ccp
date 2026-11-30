@@ -374,7 +374,9 @@ class Outcome:
     list is as good as unset; `globs`: an entry `dir/*.md` moves as `dir/`; `machine`: `into` is a key of the
     machine file (§8.3), whose own value wins, and the key stays read here, `in_place`, while the machine file
     lacks it). `constant`: the code uses `value`; a value the product sets other than it still applies, with a
-    warning, until the key is deleted (`constant_override`); a value equal to it warns that the key can go,
+    warning, until the key is deleted (`constant_override`), unless the constant is `ended` (no bound product
+    sets it, so the release removed its readers): a value set other than it is then ignored, with a warning
+    naming the key; a value equal to it warns that the key can go,
     unless `quiet_equal` (a key `ccp init` used to write: a product adopted before still sets it, which is no
     news); `shown`, when set, names the constant in its warnings in place of its value. `why` is what the
     warning adds."""
@@ -387,6 +389,7 @@ class Outcome:
     globs: bool = False
     machine: bool = False
     quiet_equal: bool = False
+    ended: bool = False
     shown: str = ""
     why: str = ""
 
@@ -450,6 +453,10 @@ KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(def
 # `ccp init` wrote `worktrees.dir` until it became a constant (ADR-0043 D9): a plane.json that still sets the constant's
 # own value loads with no warning, and only a different value warns.
 KEY_OUTCOMES["worktrees.dir"] = replace(KEY_OUTCOMES["worktrees.dir"], quiet_equal=True)
+# SPEC §29.3: a constant no bound product sets is ended: its readers are gone and a value set later is ignored, with a
+# warning naming the key. The prompt audit keeps no body and `ccp prompt` prunes none (§23.8, §23.9).
+for _key in ("prompts.keep_body", "prompts.audit_keep_days"):
+    KEY_OUTCOMES[_key] = replace(KEY_OUTCOMES[_key], ended=True)
 UNSET: Any = object()  # `constant_override`: the key is not set
 
 
@@ -534,7 +541,8 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
                       registry: dict[str, Outcome] | None = None) -> Any:
     """The value to use for `key`, an entry of `registry` (default `KEY_OUTCOMES`) with the outcome `constant`: its value
     when `given` is UNSET; else, with one warning naming the key and the constant, `given` when it is another
-    value (it applies until the product deletes the key or the plane takes a proposal to keep it), or the
+    value (it applies until the product deletes the key or the plane takes a proposal to keep it; an `ended`
+    constant uses its own value, and the warning says the value set is ignored), or the
     constant when `given` is the constant's own value (the warning says the key can be deleted; none when the
     entry is `quiet_equal`). The warning
     goes to `notes` when that is given (once per key), else to stderr once per `where` and process. Every
@@ -552,6 +560,10 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
             return out.value
         msg = (f"{where}: {key} is a constant in code ({shown}) and is set to that value: delete it "
                "(SPEC §29.3)")
+        use = out.value
+    elif out.ended:
+        msg = (f"{where}: {key} is a constant in code ({shown}); the value {given!r} set here is ignored: "
+               "delete the key (SPEC §29.3)")
         use = out.value
     else:
         msg = (f"{where}: {key} is a constant in code ({shown}); the value {given!r} set here still "
@@ -1454,11 +1466,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     bad += _report_fields(out["report"]["required_fields"])
     if not _opt_str(out["prompts"]["fragment"]):
         bad.append("prompts.fragment must be a path")
-    if not isinstance(out["prompts"]["keep_body"], bool):
-        bad.append("prompts.keep_body must be true or false")
-    akd = out["prompts"]["audit_keep_days"]
-    if akd is not None and (isinstance(akd, bool) or not isinstance(akd, int) or akd < 1):
-        bad.append("prompts.audit_keep_days must be an integer >= 1 (days a prompt audit is kept), or null to keep all")
     wenv = out["prompts"]["worker_env"]
     if not isinstance(wenv, dict):
         bad.append("prompts.worker_env must be an object of NAME: template")

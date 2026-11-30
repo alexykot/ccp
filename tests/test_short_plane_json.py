@@ -22,6 +22,8 @@ MACHINE_SCHEMA = json.loads((PLANE_ROOT / "contracts/machine.schema.json").read_
 # A test-only constant: a real key (so the loader knows it), registered here as the constant it is not in the plane.
 CONSTANT_KEY = "board.refresh_minutes"
 TEST_CONSTANT = {CONSTANT_KEY: config.Outcome(config.CONSTANT, value=config.BOARD_DEFAULTS["refresh_minutes"])}
+ENDED_CONSTANT = {CONSTANT_KEY: config.Outcome(config.CONSTANT, value=config.BOARD_DEFAULTS["refresh_minutes"],
+                                               ended=True)}
 
 
 def load(plane: dict[str, Any], *, bare: bool = True) -> tuple[config.Config, str]:
@@ -209,6 +211,34 @@ class Constants(unittest.TestCase):
         self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
         self.assertEqual(config.constant_override(CONSTANT_KEY), 5)
 
+    def test_an_ended_constant_set_to_another_value_is_ignored_with_a_warning_naming_it(self):
+        with mock.patch.dict(config.KEY_OUTCOMES, ENDED_CONSTANT):
+            cfg, err = load({"board": {"refresh_minutes": 9}})
+            self.assertEqual(cfg.board["refresh_minutes"], 5)  # the constant, not the value set
+            self.assertEqual(err.count(CONSTANT_KEY), 1, err)
+            self.assertIn(f"{CONSTANT_KEY} is a constant in code (5); the value 9 set here is ignored: delete the key "
+                          "(SPEC §29.3)", err)
+            self.assertNotIn("still applies", err)
+            self.assertEqual(sum(CONSTANT_KEY in n for n in cfg.key_notes), 1)
+            self.assertEqual(config.constant_override(CONSTANT_KEY, 9, notes=[]), 5)
+            cfg, err = load({"board": {"refresh_minutes": 5}})  # its own value warns as before
+            self.assertEqual(cfg.board["refresh_minutes"], 5)
+            self.assertIn(f"{CONSTANT_KEY} is a constant in code (5) and is set to that value: delete it", err)
+            cfg, err = load({"board": {}})
+            self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
+
+    def test_the_prompt_keys_are_the_ended_constants_and_a_value_set_for_them_is_ignored(self):
+        for key in ("prompts.keep_body", "prompts.audit_keep_days"):
+            self.assertTrue(config.KEY_OUTCOMES[key].ended, key)
+        self.assertEqual([k for k, o in config.KEY_OUTCOMES.items() if o.ended],
+                         ["prompts.keep_body", "prompts.audit_keep_days"])
+        cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
+        self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
+        self.assertIn("prompts.keep_body is a constant in code (False); the value True set here is ignored", err)
+        self.assertIn("prompts.audit_keep_days is a constant in code (None); the value 7 set here is ignored", err)
+        cfg, err = load({"prompts": {"keep_body": "yes", "audit_keep_days": 0}})  # no check: nothing reads them
+        self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
+
     def test_the_value_is_still_checked(self):
         with self.assertRaisesRegex(config.ConfigError, "board.refresh_minutes must be an integer"), \
                 redirect_stderr(io.StringIO()):
@@ -341,6 +371,16 @@ class UpgradeStatus(UpgradeFixture, unittest.TestCase):
             self.assertIn("file a plane proposal to keep the key", step["change"])
             self.assertIsNone(self.keys_step(board={"refresh_minutes": 5}))
             self.assertIsNone(self.keys_step(board={}))
+
+    def test_an_ended_constant_s_change_says_the_value_is_ignored(self):
+        with mock.patch.dict(config.KEY_OUTCOMES, ENDED_CONSTANT):
+            step = self.keys_step(board={"refresh_minutes": 9})
+            (found,) = step["keys"]
+            self.assertEqual((found["key"], found["outcome"], found["constant"], found["set"]),
+                             (CONSTANT_KEY, "constant", 5, 9))
+            self.assertEqual(found["change"], f"delete `{CONSTANT_KEY}`: it is a constant, 5, and yours (9) is ignored")
+            self.assertNotIn("proposal", step["change"])
+            self.assertIsNone(self.keys_step(board={"refresh_minutes": 5}))
 
 
 if __name__ == "__main__":
