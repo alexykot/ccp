@@ -31,8 +31,9 @@ Findings F02, F08, F14 and F15 of architect pass `ar-20261130T163933Z-c749`
 verifier that the lead passed to this triage.
 
 0191 (on hold; its `paths` hold all of `tests/` and `ccp/prompt.py`) rules on nothing here; whichever lands second
-rebases. 0356 edits `ccp/prompt.py` (the audit prune), so the two are recorded as a clash and never run together;
-it rules nothing on render or the placeholder spelling. 0357 and 0359 share only test files.
+rebases. 0356 also edits `ccp/prompt.py` (the audit prune, not render): a file overlap, not a logic clash, since
+neither rules on what the other changes; it is recorded in `clashes_with` only so the two are not built at once on
+one code file. 0357 and 0359 overlap this task only in test files, recorded as no clash.
 
 Measured at `d4c05395`:
 
@@ -53,7 +54,10 @@ Measured at `d4c05395`:
 - 0353's follow-ups: `tests/test_prompt_render.py` runs every case under `ToolkitFixture`, which sets `QUEUE_ROOT`, so
   no test shows render needs no queue; `ccp prompt <phase> <task> --on X` ignores `--on` (`"def cmd_prompt"`);
   `tests.test_full_lane_prompt` `test_the_part_argv_names_the_packs_module_form` copies the Python pack's
-  `MODULE_EXAMPLE` as the literal `tests.test_x`; `"def suite_lanes"`'s docstring has a line over 150 characters.
+  `MODULE_EXAMPLE` as the literal `tests.test_x` (`git grep -n tests.test_x -- tests/test_full_lane_prompt.py` at
+  `d4c05395`: 1 line); `"def suite_lanes"`'s docstring has a line over 150 characters
+  (`python3 -B -c "import inspect,ccp.prompt as p; print(max(map(len, inspect.getsource(p.suite_lanes).splitlines())))"`
+  at `d4c05395`: prints 156).
 - `ccp/doclang/CLAUDE.md`'s list of what a pack owns names neither `module_example` nor the `kind` group of
   `summary.section_re` (`git grep -n 'module_example\|kind' -- ccp/doclang/CLAUDE.md` at `d4c05395`: no line).
 
@@ -124,6 +128,15 @@ Measured at `d4c05395`:
     1. Run `git grep -nE 'def test_no_module_wording_is_left|"mut worktree"|VAR_RE\.findall' -- tests/test_suite.py tests/test_prompt_tools.py tests/test_prompt_gate_block.py`.
   expect: prints nothing (git grep's exit 1).
   dry run (`d4c05395`): printed 3 lines.
+- id: `test-02`
+  story: As a maintainer, the Lanes test reads the pack's module example instead of copying it, and suite_lanes' docstring fits the line length.
+  setup: A checkout of the PR head (any seat).
+  steps:
+    1. Run `git grep -n tests.test_x -- tests/test_full_lane_prompt.py`.
+    2. Run `git grep -c module_example -- tests/test_full_lane_prompt.py`.
+    3. Run `python3 -B -c "import inspect,ccp.prompt as p; print(max(map(len, inspect.getsource(p.suite_lanes).splitlines())))"`.
+  expect: step 1 prints nothing (git grep's exit 1); step 2 prints `tests/test_full_lane_prompt.py:` followed by 1 or more; step 3 prints a number of 150 or less.
+  dry run (`ec7366dc`): step 1 printed 1 line; step 2 printed nothing (exit 1); step 3 printed `156`.
 - id: `doc-01`
   story: As a product overriding its language pack, the pack doc names module_example and the kind group.
   setup: A checkout of the PR head (any seat).

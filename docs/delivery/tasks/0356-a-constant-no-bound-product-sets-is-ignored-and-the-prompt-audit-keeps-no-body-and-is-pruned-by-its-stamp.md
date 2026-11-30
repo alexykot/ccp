@@ -62,9 +62,10 @@ patches of the constant; this task builds the mechanism they use and ends the tw
 all of `tests/`) rules on the moved and required keys, not on constants; its Context line "Not ended here, by the ADR:
 a constant's non-default value keeps applying, with its warning, until the product deletes the key" is stale once
 this lands, and 0191 is re-read before it is preferred. Whichever lands second rebases. 0357 also changes
-`scripts/observability/team.py` (the scope change and the gate) and 0358 `ccp/prompt.py` (render's values), so each
-is recorded as a clash and never runs beside this task; neither rules on what this task changes. 0359 shares only
-test files.
+`scripts/observability/team.py` (the scope change and the gate) and 0358 `ccp/prompt.py` (render's values). These are
+file overlaps, not logic clashes: neither rules on what this task changes. Each is recorded in `clashes_with` only so
+the two are not built at once on one code file. 0359 overlaps this task only in `tests/test_team_hosting.py`, recorded
+as no clash.
 
 Measured at `d4c05395`:
 

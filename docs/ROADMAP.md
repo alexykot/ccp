@@ -87,10 +87,11 @@ All reshape phases have landed.
       product's `ccp adr migrate --markers --dry-run` changes nothing.
     - `ccp review-points migrate` (§22.7). Trigger: every bound product's `--dry-run` changes nothing (no point
       outside the register is left to rename).
-  - `ar-20261125T202431Z-1a86` F04, the rest of the operator's answer (2026-11-26, "Sign it"): the constant keys no
-    bound product sets end, as §29.3 (0356) says. 0356 builds the mechanism and ends the two `prompts` keys; the other
-    plane.json constants and a binding's three runner limits end by block, since tests set them as fixture knobs
-    (`ar-20261130T163933Z-c749`'s trial: 51 modules failed). Trigger: 0356 is merged; then each triage with a free
+  - `ar-20261125T202431Z-1a86` F04, a deviation from the operator's answer (2026-11-26, "Sign it"): the answer
+    removes the readers of every constant key no bound product sets, but triage `ar-20261130T163933Z-c749` tasked
+    only `prompts.keep_body` and `prompts.audit_keep_days` (0356, which also builds the ending). The reason: tests set
+    the other plane.json constants and a binding's three runner limits as fixture knobs, and ending them all at once
+    failed 51 test modules in that triage's trial, more than one task can carry. They end by block. Trigger: 0356 is merged; then each triage with a free
     slot tasks the next blocks, each task re-reading which keys a bound product sets, ending the rest through 0356's
     mechanism and turning its tests' knobs into patches of the constant.
   - `ar-20261130T163933Z-c749` F04: E4's long-literal figure counts every argument, the `msg` included, and sits at the
