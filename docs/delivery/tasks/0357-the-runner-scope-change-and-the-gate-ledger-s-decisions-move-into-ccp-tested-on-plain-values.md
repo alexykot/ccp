@@ -150,5 +150,8 @@ Measured at `d4c05395`:
   (`tests/test_runner_scope.py`) and `tests/test_gate_ledger.py`.
 - `ReadinessChecks`' closed-point test passes seven entries; the unknown-review-point test also refuses with `--scope`
   given; the comment above `PointScope`'s no-problem call reads "no problem, no warning".
+- Fix round 1: the new refusal tests assert each refusal's exit code and a distinguishing token inline (`assertIn`), no
+  hoisted message constants, so no 40+ character prose literal is added (the review's MINOR, first option). The
+  `DECIDERS` copied-literal test is dropped (NIT): the accepted and refused deciders are pinned by behaviour.
 
 ## Verification notes
