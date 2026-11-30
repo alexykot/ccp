@@ -1,7 +1,7 @@
 ---
 task_id: 0354-mutate-names-each-failing-test-s-kind-and-caps-its-line-list-and-the-cold-run-tests-assert-what-they-mean
 title: ccp mutate keeps each failing test's kind (a failure or an error) in its row and on its stderr line, with its signed §20.6 passage; its refusal of an old text found many times lists at most ten lines; the two cold-run lock tests stop asserting on another run's started row
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S14", "S16", "S20"]
@@ -12,7 +12,7 @@ clashes_with: ["0191-the-grace-release-ends", "0353-prompt-tests-pin-rendered-va
 sign_off: brief
 adopt: "none"
 created: 2026-11-25
-updated: 2026-11-25
+updated: 2026-11-30
 ---
 
 # Task: 0354-mutate-names-each-failing-test-s-kind-and-caps-its-line-list-and-the-cold-run-tests-assert-what-they-mean
@@ -140,3 +140,5 @@ Measured at `becb6417`:
 - Line cap: `MAX_LINES = 10` in `ccp/mutate.py`; ten or fewer lines read as before.
 
 ## Verification notes
+- 2026-11-30 — verifier, PR #434 head `e374b65` (squash `3a40569`): APPROVE. Passed: spec-01, code-01, code-02, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp suite run --lane part -- scripts/gate.sh tests.test_mutate_interface tests.test_mutate tests.test_mutate_refusals tests.test_parallel_lanes tests.test_suite_cache_probe` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0354-mutate-names-each-failing-test-s-kind-and-caps-its-line-list-and-the-cold-run-tests-assert-what-they-mean.json.
+

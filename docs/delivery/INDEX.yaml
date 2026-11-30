@@ -1743,7 +1743,7 @@ tasks:
     depends_on: []
     path: tasks/0353-prompt-tests-pin-rendered-values-ccp-prompt-render-prints-a-template-and-the-lanes-line-names-the-module-form.md
   - id: 0354-mutate-names-each-failing-test-s-kind-and-caps-its-line-list-and-the-cold-run-tests-assert-what-they-mean
-    status: pending
+    status: done
     title: ccp mutate keeps each failing test's kind (a failure or an error) in its row and on its stderr line, with its signed §20.6 passage; its refusal of an old text found many times lists at most ten lines; the two cold-run lock tests stop asserting on another run's started row
     depends_on: []
     path: tasks/0354-mutate-names-each-failing-test-s-kind-and-caps-its-line-list-and-the-cold-run-tests-assert-what-they-mean.md
