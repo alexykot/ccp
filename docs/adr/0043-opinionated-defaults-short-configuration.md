@@ -15,6 +15,7 @@ notes: |-
   Operator 2026-11-19: the language is a top-level `language` key; package-doc checks follow it, `none` turns them off (shape F03)
   2026-11-24: operator: architect.rules_max_lines, notes_due and max_new_tasks, task_log.dry_run and docs.workers are settings again, defaults unchanged ("Agree with all recommendations. Go ahead.")
   2026-11-24: operator: a feature task cites spec_refs or adr_refs; task_log.required no longer lists spec_refs
+  2026-11-26: operator: a constant's non-default value applies until no bound product sets the key or the plane takes a proposal to keep it; the release after that removes its readers, and a value set later is ignored with a warning naming the key ("Sign it (Recommended)", triage ar-20261125T202431Z-1a86 question 1). Amends D9's migration bullet "Until the step is taken, the old value still applies"; §29.3 by 0356
 decisions:
   - "D1 built"
   - "D2 built"
