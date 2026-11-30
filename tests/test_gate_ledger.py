@@ -8,6 +8,11 @@ from ccp import gateledger as gl
 from ccp.queue import QueueError
 
 
+NO_RESOLUTION = "--resolution and --authority are required (SPEC §17.9)"
+BAD_DECIDER = "--by must be one of design_seat, operator_via_design_seat"
+ALREADY = "gate 0001-a-1 is already closed ({})"
+
+
 def gate(status="open", decision=None, **kw):
     return {"escalation_id": "0001-a-1", "status": status, "decision": decision, **kw}
 
@@ -37,7 +42,7 @@ class Closed(unittest.TestCase):
     def test_a_closed_gate_refuses_naming_its_decision(self):
         with self.assertRaises(QueueError) as cm:
             gl.closed(gate("closed", "approved"))
-        self.assertEqual((cm.exception.code, str(cm.exception)), (2, "gate 0001-a-1 is already closed (approved)"))
+        self.assertEqual((cm.exception.code, str(cm.exception)), (2, ALREADY.format("approved")))
 
     def test_a_gate_not_closed_passes(self):
         for status in ("open", "waiting_operator"):
@@ -71,7 +76,7 @@ class Decision(unittest.TestCase):
 
     def test_a_gate_already_closed_refuses_first(self):
         msg = self.refused(gate("closed", "refused"), "bogus", None, None, "nobody")
-        self.assertEqual(msg, "gate 0001-a-1 is already closed (refused)")
+        self.assertEqual(msg, ALREADY.format("refused"))
 
     def test_a_decision_other_than_approved_or_refused_refuses(self):
         for d in ("maybe", "", None, "Approved"):
@@ -82,16 +87,13 @@ class Decision(unittest.TestCase):
 
     def test_no_resolution_or_no_authority_refuses(self):
         for res, auth in ((None, "a"), ("", "a"), ("ok", None), ("ok", ""), (None, None)):
-            self.assertEqual(self.refused(gate(), "approved", res, auth, None),
-                             "--resolution and --authority are required (SPEC §17.9)")
+            self.assertEqual(self.refused(gate(), "approved", res, auth, None), NO_RESOLUTION)
 
     def test_the_resolution_is_judged_before_the_decider(self):
-        self.assertEqual(self.refused(gate(), "approved", None, "a", "nobody"),
-                         "--resolution and --authority are required (SPEC §17.9)")
+        self.assertEqual(self.refused(gate(), "approved", None, "a", "nobody"), NO_RESOLUTION)
 
     def test_a_decider_that_is_not_known_refuses(self):
-        self.assertEqual(self.refused(gate(), "approved", "ok", "a", "standing"),
-                         "--by must be one of design_seat, operator_via_design_seat")
+        self.assertEqual(self.refused(gate(), "approved", "ok", "a", "standing"), BAD_DECIDER)
 
     def test_the_deciders_a_gate_takes(self):
         self.assertEqual(gl.DECIDERS, ("design_seat", "operator_via_design_seat"))

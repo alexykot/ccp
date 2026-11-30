@@ -111,18 +111,20 @@ class PointScope(Refusal):
         self.assertEqual(self.call(), (["0006-f"], []))
 
 
+NEITHER = "runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)"
+IN_FLIGHT = "--remove 0002-b: in flight (work.json in_flight); let the runner finish it, or `ccp tasks release` it first"
+EMPTY = "that would leave the scope empty; use `team.sh runner stop` instead"
+NOT_RUNNING = "no running runner (work.json status: {}); use `team.sh runner spawn --scope ...`"
+
+
 class ScopeRequest(Refusal):
     def test_neither_list_refuses_first(self):
-        self.assertEqual(self.refused(rs.scope_request, [], [], "running"),
-                         "runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)")
-        self.assertEqual(self.refused(rs.scope_request, [], [], "stopped"),  # the empty request is named before the status
-                         "runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)")
+        self.assertEqual(self.refused(rs.scope_request, [], [], "running"), NEITHER)
+        self.assertEqual(self.refused(rs.scope_request, [], [], "stopped"), NEITHER)  # named before the status
 
     def test_a_runner_that_is_not_running_or_draining_refuses(self):
         for status in ("idle", "stopped", None):
-            self.assertEqual(self.refused(rs.scope_request, ["0001-a"], [], status),
-                             f"no running runner (work.json status: {status}); "
-                             "use `team.sh runner spawn --scope ...`")
+            self.assertEqual(self.refused(rs.scope_request, ["0001-a"], [], status), NOT_RUNNING.format(status))
 
     def test_a_running_or_draining_runner_takes_either_list(self):
         for status in ("running", "draining"):
@@ -156,8 +158,7 @@ class ScopeChange(Refusal):
     def test_any_task_in_flight_cannot_be_removed(self):
         msg = self.refused(self.change, ("0001-a", "0002-b", "0003-c"), (), ("0002-b", "0003-c"),
                            ("0001-a", "0002-b"), "0001-a", "implementing")
-        self.assertEqual(msg, "--remove 0002-b: in flight (work.json in_flight); let the runner finish it, "
-                              "or `ccp tasks release` it first")
+        self.assertEqual(msg, IN_FLIGHT)
 
     def test_the_task_the_runner_acts_on_cannot_be_removed_unless_it_is_between_phases(self):
         for phase in ("implementing", "verifying"):
@@ -175,8 +176,7 @@ class ScopeChange(Refusal):
         self.assertIn("in flight", self.refused(self.change, ("0001-a",), (), ("0001-a",), ("0001-a",), None, None))
 
     def test_a_result_with_no_task_refuses(self):
-        self.assertEqual(self.refused(self.change, ("0001-a", "0002-b"), (), ("0001-a", "0002-b")),
-                         "that would leave the scope empty; use `team.sh runner stop` instead")
+        self.assertEqual(self.refused(self.change, ("0001-a", "0002-b"), (), ("0001-a", "0002-b")), EMPTY)
 
     def test_a_removal_made_up_by_an_addition_is_not_empty(self):
         self.assertEqual(self.change(("0001-a",), add=("0002-b",), remove=("0001-a",)),
