@@ -555,6 +555,12 @@ def _failed(log: Path, start: int, pats: list[re.Pattern[str]]) -> list[tuple[st
     return out
 
 
+def failed_kinds(found: list[tuple[str, str | None]]) -> list[str | None] | None:
+    """The kinds of `_failed`'s (id, kind) list, in order: a row carries them only when some failing test has a
+    kind, so None when no entry has one (an empty list included)."""
+    return [k for _, k in found] if any(k for _, k in found) else None
+
+
 def _usage(tests: list[str], mutants: list[str], reverts: list[str], mutant_files: list[str]) -> None:
     """Refuse (exit 2) a call that names no test, a blank test id, or no mutant."""
     if not tests or not all(t.strip() for t in tests):
@@ -688,7 +694,8 @@ def _run(cfg: Config, q: Path, run_id: str, tests: list[str], mutants: list[str]
                    else "unbuilt" if _says_unbuilt(log, at, unbuilt, m["files"]) else "killed")
         found = [] if outcome == "survived" else _failed(log, at, sections)
         failed = [name for name, _ in found]
-        kinds = {"failed_kinds": [k for _, k in found]} if any(k for _, k in found) else {}
+        got = failed_kinds(found)
+        kinds = {} if got is None else {"failed_kinds": got}
         parts = {"parts": m["parts"]} if "parts" in m else {}  # a --together mutant's parts' kinds
         row = {"at": iso(), "test": decided, "mutant": n, "kind": m["kind"], **parts, "files": m["files"],
                "digest": m["digest"], "outcome": outcome, "failed": failed, **kinds, **res}
