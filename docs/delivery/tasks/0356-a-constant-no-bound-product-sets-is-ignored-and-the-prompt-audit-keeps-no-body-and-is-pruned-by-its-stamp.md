@@ -189,4 +189,27 @@ Measured at `d4c05395`:
 
 ## Implementation notes
 
+- `config.Outcome.ended` and the ended branch of `constant_override` as ruled; `_apply_outcomes` and `key_outcomes_set`
+  needed no change (an ended key set to another value still has `differs`). `prompts.keep_body` and
+  `prompts.audit_keep_days` are marked ended after the `KEY_OUTCOMES` build, with a comment naming §29.3.
+- Both knob checks left `ccp/config.py` with the readers: a value set for either key is no longer validated (it is
+  ignored whatever it is), which the task's Ruled list implies.
+- `promptaudit.write` lost `cfg`; `promptaudit.prune_candidates` and `stamp` (with `AUDIT_RE` moved here) are on plain
+  values. A candidate list is deduplicated, ordered by path for the age selector and newest first within each task
+  directory for `keep_last`; the task directory is the file's parent. `prune-prompts.sh` lists the files, calls it with
+  the clock and keeps its options, dry-run default and both delete guards; it now puts the plane's root on `PYTHONPATH`
+  as the writer does.
+- `write-prompt-audit.sh` rejects `--keep-body` as an unknown argument (exit 2), always redacts an argv entry that is the
+  prompt and never writes `prompt_body`; its `die("prompt_body is empty")` messages are unchanged.
+- The audit tests are one module, `tests/test_promptaudit.py`; `tests/test_prompt_audit.py` is removed. The seat audit
+  cases that read `prompt_body` (architect, team host) went with `keep_body`; the architect keeps its hash-and-argv
+  test, the team host's spawn test asserts no body. `TestKeepBodyImport` went with `product_config`.
+- `tests/test_config_unknown_keys.py` and `tests/test_plane_json_constants.py` needed no change for the registry
+  (`prompts.keep_body: False` there equals the constant); the latter gained a check that an ended key's schema
+  description says the value is ignored and no other constant's says so.
+- The E4 long-literal assert count (`architect.checks` E4, max 447) is a ratchet the new tests first passed at 452; the
+  new asserts use short literals.
+- `ccp adr decide 43 D9 built` is not run: D9 (a short configuration) is not built by this task alone (the other
+  constants are ended by block, and 0191 ends the grace release), so ADR-0043 stays `D9 not_built`.
+
 ## Verification notes
