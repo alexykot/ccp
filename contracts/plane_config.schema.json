@@ -626,17 +626,11 @@
           }
         },
         "keep_body": {
-          "type": "boolean",
           "default": false,
           "deprecated": true,
           "description": "Constant, false (SPEC §29.3): SPEC §23.8: the audit holds ids, refs and the prompt's sha256 and length, and never the prompt text. A value set here other than the constant is ignored, with a warning naming the key."
         },
         "audit_keep_days": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 1,
           "default": null,
           "deprecated": true,
           "description": "Constant, null (SPEC §29.3): SPEC §23.8: every prompt audit is kept, and `ccp prompt` prunes none (pruning is on demand, `scripts/observability/prune-prompts.sh`). A value set here other than the constant is ignored, with a warning naming the key."

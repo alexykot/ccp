@@ -5,7 +5,6 @@ status: pending
 kind: feature
 depends_on: []
 spec_refs: ["S23", "S29"]
-adr_refs: ["0043 D9"]
 review_refs: ["ar-20261125T202431Z-1a86#F04", "ar-20261130T163933Z-c749#F06", "ar-20261130T163933Z-c749#F09", "ar-20261130T163933Z-c749#F10"]
 review_point: R40
 shaping: waived — the operator's answer to a triage question sets the rule and the keys; it amends one migration bullet of an accepted decision and adds no design
@@ -122,6 +121,19 @@ Measured at `d4c05395`:
   a test constant marked ended, as `TEST_CONSTANT` is patched in).
 - `docs/design/observability.md` and `docs/design/threat-model.md` stop describing a kept body or an automatic prune.
 
+Ruling 0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp-r1
+(the lead, 2026-11-30), as the runner passed it:
+
+> - Drop `adr_refs: ["0043 D9"]` from the task file on its branch, as 0337 and 0338 did. D9 stays not_built until 0191,
+>   and adr.strict refuses a head that cites it. The ADR-0043 notes line already records the amendment, and spec_refs
+>   S23 and S29 carry the task. Do NOT run `ccp adr decide`.
+> - contracts/plane_config.schema.json: since the readers of audit_keep_days go in this task, the schema's typing of it
+>   goes in this task too, as part of its intent (and prompts.keep_body likewise). If a check or the task's paths
+>   refuse it, stop and report instead of working around it.
+> - 0191's stale Context line is a follow-up for the lead: leave it.
+> - The reviewer's three NITs (blank line in tests/test_promptaudit.py; docstring of tests/test_short_plane_json.py;
+>   the ended-key list pinned in two tests) may be fixed in the same round if cheap.
+
 ## Scope
 
 - **In:** `ccp/config.py`; `ccp/upgrade.py`; `ccp/promptaudit.py`; `ccp/prompt.py`; `ccp/architect.py`;
@@ -211,5 +223,13 @@ Measured at `d4c05395`:
   new asserts use short literals.
 - `ccp adr decide 43 D9 built` is not run: D9 (a short configuration) is not built by this task alone (the other
   constants are ended by block, and 0191 ends the grace release), so ADR-0043 stays `D9 not_built`.
+- Ruling r1 (lead, 2026-11-30): the `adr_refs: ["0043 D9"]` field is removed from the front matter (`spec_refs` S23
+  and S29 carry the task), because adr.strict refuses a head citing D9, which stays `not_built` until 0191; `ccp adr
+  decide` is not run. The schema typing of the two ended keys goes: `prompts.keep_body` and `prompts.audit_keep_days`
+  keep `default`, `deprecated` and their description in `contracts/plane_config.schema.json` and lose `type` and
+  `minimum`, since nothing reads or checks a value set for them (the narrowest reading of "the schema's typing");
+  `tests.test_plane_json_constants.TheConstants.test_an_ended_constants_schema_types_no_value` holds it. The reviewer's
+  three NITs are fixed: a blank line dropped in `tests/test_promptaudit.py`, the `tests/test_short_plane_json.py`
+  docstring names the ended constant, and the exact ended-key list is asserted only in `tests/test_plane_json_constants.py`.
 
 ## Verification notes

@@ -135,6 +135,13 @@ class TheConstants(unittest.TestCase):
                                                "naming the key."), key in ended, desc)
                 self.assertEqual("still applies" in desc, key not in ended, desc)
 
+    def test_an_ended_constants_schema_types_no_value(self):
+        for key in [k for k, o in config.KEY_OUTCOMES.items() if o.ended]:
+            prop = schema_prop(key)
+            with self.subTest(key=key):
+                self.assertEqual(set(prop) & {"type", "enum", "minimum", "maximum"}, set(), prop)  # nothing reads it
+                self.assertIn("default", prop)
+
     def test_no_other_key_is_a_constant_but_the_account_knobs(self):
         account = {"telemetry.session_park_pct", "telemetry.session_wake_arm_pct", "telemetry.session_wake_margin_s",
                    "telemetry.windows", "parallel.session_ceiling_pct"}

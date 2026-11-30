@@ -1,8 +1,9 @@
 """A plane.json key that is not the product's to decide has one outcome (`config.KEY_OUTCOMES`, SPEC §29.3,
 ADR-0043 D9), and one loader applies it: a removed key is ignored with a warning, a merged key is read at its
 new place (and at its old one, with a warning, while the new is unset), a constant keeps a value the product sets
-other than the constant, with a warning, until the product deletes the key. `ccp upgrade status` lists each key a
-product still sets."""
+other than the constant, with a warning, until no bound product sets it and the plane marks it ended: a value set
+for an ended constant is ignored, with a warning naming the key. `ccp upgrade status` lists each key a product
+still sets."""
 from __future__ import annotations
 
 import io
@@ -230,8 +231,6 @@ class Constants(unittest.TestCase):
     def test_the_prompt_keys_are_the_ended_constants_and_a_value_set_for_them_is_ignored(self):
         for key in ("prompts.keep_body", "prompts.audit_keep_days"):
             self.assertTrue(config.KEY_OUTCOMES[key].ended, key)
-        self.assertEqual([k for k, o in config.KEY_OUTCOMES.items() if o.ended],
-                         ["prompts.keep_body", "prompts.audit_keep_days"])
         cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
         self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
         for key, value in (("prompts.keep_body", "True"), ("prompts.audit_keep_days", "7")):

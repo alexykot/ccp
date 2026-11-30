@@ -68,7 +68,6 @@ class Write(unittest.TestCase):
         self.assertEqual([p for p in self.q.rglob("*") if p.is_file()], [])
 
 
-
 def stamp(days_ago: float) -> str:
     return (datetime.now(timezone.utc) - timedelta(days=days_ago)).strftime("%Y%m%dT%H%M%SZ")
 
