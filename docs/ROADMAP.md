@@ -87,9 +87,22 @@ All reshape phases have landed.
       product's `ccp adr migrate --markers --dry-run` changes nothing.
     - `ccp review-points migrate` (§22.7). Trigger: every bound product's `--dry-run` changes nothing (no point
       outside the register is left to rename).
-  - `ar-20261125T202431Z-1a86` F04: §29.3 keeps a constant key's non-default value applying with no end, so
-    `prompts.keep_body` and `prompts.audit_keep_days` contradict §23.8 and §23.9. Trigger: the operator's answer to
-    question 1 of that triage; the next triage tasks it.
+  - `ar-20261125T202431Z-1a86` F04, a deviation from the operator's answer (2026-11-26, "Sign it"): the answer
+    removes the readers of every constant key no bound product sets, but triage `ar-20261130T163933Z-c749` tasked
+    only `prompts.keep_body` and `prompts.audit_keep_days` (0356, which also builds the ending). The reason: tests set
+    the other plane.json constants and a binding's three runner limits as fixture knobs, and ending them all at once
+    failed 51 test modules in that triage's trial, more than one task can carry. They end by block. Trigger: 0356 is merged; then each triage with a free
+    slot tasks the next blocks, each task re-reading which keys a bound product sets, ending the rest through 0356's
+    mechanism and turning its tests' knobs into patches of the constant.
+  - `ar-20261130T163933Z-c749` F04: E4's long-literal figure counts every argument, the `msg` included, and sits at the
+    count with no headroom. Trigger: the operator's answer to question 1 of that triage; the next triage tasks it.
+  - `ar-20261130T163933Z-c749` F11: the `steerer` wait and the `steerer` and `quota` question routes are read for
+    older queues (`WAIT_READ_ONLY`, `scripts/observability/spec_maintainer.py`, four contracts' enums) and no fix-up
+    rewrites them. Trigger: no bound queue holds a `steerer` wait or a `steerer` or `quota` route (at that triage, one
+    queue held three such questions); then a task removes the aliases from code and contracts.
+  - A lead's request at `ar-20261130T163933Z-c749`: `ccp plane check --archive` moves every leftover at once, with no
+    way to name one. Trigger: a second request, or a leftover a lead must keep while archiving the rest; then a task
+    adds named entries to `--archive` (§31.3).
   - `ar-20261125T202431Z-1a86` F06, its second half: `ccp mutate`'s refusal of a test that fails with no mutant could
     name the test ids its module holds (a language-pack reader). Trigger: a second friction note on building a test
     id by hand.
@@ -97,8 +110,9 @@ All reshape phases have landed.
     `killed` (§20.6). Trigger: a review or verify that judges such a kill false, read from the kinds 0354 records;
     then a signed task rules it.
   - `ar-20261125T184522Z-c248` F11, its second half: a mutant anchored to a line (`<file>:<line>:<old>=><new>`)
-    changes §20.6's signed mutant grammar. Trigger: a friction note on placing a mutant after 0347's refusal names
-    the lines; then a signed task adds the form.
+    changes §20.6's signed mutant grammar. Trigger, restated at `ar-20261130T163933Z-c749` F12 (one note of one
+    retry after 0347's refusal named the lines did not fire it): a placement that takes more than one retry, or a
+    second note of a retry; then a signed task adds the form.
   - T102 at triage `ar-20261124T205520Z-4ce8`: init's starter `citations` rule covers `docs/*.md`, so a product
     doc that names its own stages `S1`, `S2` reads as SPEC citations. A product fixes it with
     `package_docs.rules.citations.ignore` (§21.6). Trigger: a second product hits it; then the starter globs leave

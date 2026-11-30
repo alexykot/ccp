@@ -1752,3 +1752,28 @@ tasks:
     title: The architect and estimator seats build their claude -p argv through one headless function that owns the key strip and the seat's binary override; every prompt audit is written through one ccp function its four callers share; an architect report's rule change with no rule is reported once
     depends_on: []
     path: tasks/0355-headless-launches-build-their-argv-in-one-place-prompt-audits-are-written-through-one-function-and-a-rule-change-with-no-rule-is-reported-once.md
+  - id: 0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp
+    status: pending
+    title: A constant key's value applies only while a bound product sets it, with its signed §29.3 sentence; a constant marked ended is ignored with a warning naming the key, and prompts.keep_body and prompts.audit_keep_days are the first ended, their readers and the automatic prune gone; the on-demand prune ages audits by the stamp in their name through one tested function, the estimator leaves the argv redaction to the writer, and the audit tests are one module
+    depends_on: []
+    path: tasks/0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp.md
+  - id: 0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values
+    status: pending
+    title: The lead's runner-scope change and the gate ledger's transitions and exit codes move out of scripts/observability/team.py into ccp functions on plain values, tested there, with one team.sh wiring test each; 0351's untested branches and call-site arguments get their tests
+    depends_on: []
+    path: tasks/0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values.md
+  - id: 0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values
+    status: pending
+    title: ccp prompt render fills each value as {name}, which a dry run runs, and refuses --on for any other phase; the prompt tests build their values from it and lose two tombstones; render is tested with no QUEUE_ROOT, the Lanes test reads the pack's module example, and the language-pack doc names module_example and the kind group
+    depends_on: []
+    path: tasks/0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values.md
+  - id: 0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal
+    status: pending
+    title: scripts/sync-product-docs.sh is retired, as §29.3 ends a fix-up no bound product needs, with its signed §4.3, §9.5 and §19.12 sentences and the design notes that said a sync removes copies; the writing-tasks skill says a retirement's absence check leaves out the tests that pin the refusal; the observability doc and the spec-maintainer script stop carrying a removed launch and its date
+    depends_on: []
+    path: tasks/0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal.md
+  - id: 0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes
+    status: pending
+    title: Whether a mutant row carries failed_kinds is one ccp/mutate.py function tested on plain values, including failing tests whose every kind is None, and test_mutate's end-to-end twin of the other-task worktree refusal goes
+    depends_on: []
+    path: tasks/0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes.md

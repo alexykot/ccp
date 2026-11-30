@@ -12,19 +12,19 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
 - **E2** Tests are fenced: no live queue, no real plane or product repo, no forge (GitHub or other), no launchd;
   end-to-end tests use the local PR host; no test leaves a `state/*` branch behind.
   check: command — scripts/gate.sh fails on a leftover `state/*` branch; fencing in tests/__init__.py
-- **E4** A test checks behaviour, not wording: no assertion on prose, help text or prompt text beyond the token it
-  pins, and a test finds a rendered instruction by the value it renders, never by a sentence around it. A test names a
-  plane constant or shared fixture fact (the worktrees directory, a binding) through the code or a fixture helper, never
-  as a copied literal. A fixture or helper other modules reuse lives in a module that holds no tests; no module imports
-  a test module or binds another module's test-class methods. A retirement deletes the code and its tests; no test
-  asserts that a retired name or a removed sentence is absent (a reader refusing old data is behaviour).
+- **E4** A test checks behaviour, not wording: no assertion on prose, help text or prompt text beyond the token it pins,
+  and a test finds a rendered instruction by the value it renders, never by a sentence around it. A test names a plane
+  constant or shared fixture fact (the worktrees directory, a binding) through the code or a fixture helper, never as a
+  copied literal. A fixture or helper other modules reuse lives in a module that holds no tests; no module imports a
+  test module or binds another module's test-class methods. A retirement deletes the code and its tests; no test asserts
+  that a retired name or a removed sentence is absent (a reader refusing old data is behaviour, and a retirement's
+  absence check in a task leaves out the tests that pin the refusal of the old value).
   check: command — architect.checks `E4`: greps and scripts/house_checks.py `e4-imports`, each printing its hits, and its
   `e4-count` of assert calls with a string argument of 40+ characters (plain, f-string or concatenated), naming count and figure when over, the figure set at each triage to the count at its head; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
 - **E15** Decision logic is separate from git, process and file I/O, so each branch is unit-tested on
   plain values. End-to-end tests cover the wiring, not every branch: a change that gives a branch a
   plain-value test cuts that branch's end-to-end test in the same change.
-  check: pass — the architect looks for branches reachable only through a fixture repo, and for refusals
-  tested both on plain values and end to end; the health summary's slowest modules point at them
+  check: pass — the architect looks for branches reachable only through a fixture repo, and for refusals tested both on plain values and end to end; the health summary's slowest modules point at them
 - **E21** A dod_check proves behaviour with the head's own tool: a check of a `ccp` command runs the checkout's
   `bin/ccp` (or `ccp wt exec … --`), never `ccp` on PATH, which is the released plane. A check that runs tests runs them
   through `bin/ccp suite run --lane <part lane> -- <command>` and pins each test by giving its id to that command, so
@@ -59,12 +59,14 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   check: command — architect.checks `E7` (no sys.path edit or scripts/ import in ccp); pass — the architect lists the scripts/ files that write the queue or that a seat calls, compares them with ccp and looks for a decision held in them
 - **E8** Headless children strip `ANTHROPIC_API_KEY`, `CLAUDE_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
   check: pass
-- **E9** Readers accept every value a live queue may hold; writers emit only the current one. A renamed value stays as
-  a deprecated alias in code and schema until the managed products have rewritten their data; then the alias is
-  removed. A fix-up command a release ships for a breaking change (§29.3) names its end in docs/ROADMAP.md: it is
-  retired, with any compatibility reading it serves, once no bound product's dry run changes anything. A contract no
-  code writes or reads is removed, not kept.
-  check: pass — the architect lists contracts with no writer or reader, and the migrate and backfill commands with their roadmap triggers
+- **E9** Readers accept every value a live queue may hold; writers emit only the current one. A renamed or retired value
+  stays as a deprecated read-only alias in code and schema until the managed products have rewritten their data, and the
+  alias names that end in docs/ROADMAP.md as a fix-up does; then the alias is removed. A fix-up command a release ships
+  for a breaking change (§29.3) names its end in docs/ROADMAP.md: it is retired, with any compatibility reading it
+  serves, once no bound product's dry run changes anything. A plane.json key made a constant is read at a non-default
+  value only until every bound product's `ccp upgrade status` shows it unset; then its readers are removed. A contract
+  no code writes or reads is removed, not kept.
+  check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant
 - **E27** A seat's actor id (the lead's, the runner's, the verifier's) is named once, in the seat table, and code and tests
   read it by name. A command the SPEC gives to one seat refuses, through one shared guard, every ACTOR that does not name
   that seat (unset or unknown included), and a reader counts only that seat's records.
