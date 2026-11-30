@@ -674,7 +674,6 @@ def env_for_project(project_id: str, port: int) -> dict[str, Any]:
 
 
 TELEMETRY_KEY_RE = re.compile(r"^(CLAUDE_CODE_ENABLE_TELEMETRY|CLAUDE_CODE_ENHANCED_TELEMETRY_BETA|OTEL_.+)$")
-PROJECT_KEYS = ("OTEL_RESOURCE_ATTRIBUTES",)  # the telemetry keys a project's settings may carry
 # Keys that make Claude Code export prompt text and tool details (arguments, full commands). They stay unset.
 CONTENT_KEYS = ("OTEL_LOG_USER_PROMPTS", "OTEL_LOG_TOOL_DETAILS")
 
@@ -762,14 +761,6 @@ def receiver_up(port: int, seconds: float = 0) -> bool:
         if i < int(seconds):
             time.sleep(1)
     return False
-
-
-def product_block_keys(settings: dict[str, Any]) -> list[str]:
-    """Enabling telemetry keys in a product's settings `env`, which Claude Code ignores there (§24).
-    `OTEL_RESOURCE_ATTRIBUTES` is honoured there and is not one of them."""
-    env = settings.get("env") if isinstance(settings, dict) else None
-    return sorted(k for k in env if TELEMETRY_KEY_RE.match(str(k)) and k not in PROJECT_KEYS) \
-        if isinstance(env, dict) else []
 
 
 def _plist_path() -> Path:

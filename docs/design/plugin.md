@@ -64,10 +64,6 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 - **The docs warning.** `ccp docs check` warns on tracked files matching
   `/control-plane(-run)?/(bin/ccp|scripts/|templates/|plugin/|projects/|SPEC.md)`, except under
   `docs/delivery/tasks/`, `docs/delivery/reviews/` and `.control-plane/`.
-- **Sync in plugin mode.** A product whose settings enable `ccp@…` gets no managed copies;
-  a sync removes copies carrying the managed-copy header (`--check` reports them as `retired`), never
-  edits a `CLAUDE.md` import (it reports it for the product to remove), and reports settings hook entries that still
-  call `.claude/hooks/` copies (`stale_hooks`), which would otherwise run twice.
 - **The protocol doc.** `spec_maintainer.protocol_doc: plugin:ccp:spec-maintainer` resolved
   to the plugin's skill file while the headless maintainer existed.
 - **Checked live.** A headless session with `--plugin-dir plugin`, in a product holding only

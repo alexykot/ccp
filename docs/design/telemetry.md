@@ -121,9 +121,8 @@ JSON receiver.
   (ccp.project_id=<id>) for the project, and the six enabling variables for user settings
   (~/.claude/settings.json) or the shell, and says which goes where. `ccp otel env --project <id>`
   checks the id against the bindings and prints `{"project": {"path", "env"}, "user": {"path",
-  "env"}, "note"}`; without `--project` it prints the user block as before. `sync-product-docs.sh`
-  notes the six enabling keys left in a product's settings as ignored and removable, and does not
-  flag `OTEL_RESOURCE_ATTRIBUTES`. *Replaces* §24's "Claude Code ignores these keys in a
+  "env"}, "note"}`; without `--project` it prints the user block as before.
+  *Replaces* §24's "Claude Code ignores these keys in a
   project's `.claude/settings.json` (§24.3), so a product carries none of them" (now: none of
   the six) and an earlier change `--project is retired` warning. The routing order is unchanged.
 - **The routing order** (`ccp/otel.py`):
