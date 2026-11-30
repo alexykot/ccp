@@ -130,4 +130,13 @@ Measured at `becb6417`:
 
 ## Implementation notes
 
+- `_failed` now returns `(id, kind)` pairs, so `tests.test_mutate_interface.FailedIds`'s one expectation changed to pairs
+  (ids as before, kind None for a pattern with no `kind` group); it also gained one test for a pattern with the group.
+- Necessary break outside the named new tests: `tests.test_mutate.Outcomes.test_each_mutant_prints_one_line_on_stderr`
+  expected `mutant 2: killed (<id>)`; that mutant's run prints `FAIL:`, so the line is now `killed (<id>, FAIL)`.
+- `lines` prints the distinct non-None kinds; a row whose entries are partly None (a product pattern with and without
+  the group) keeps `None` entries in `failed_kinds` and prints only the named kinds.
+- Cold-run tests: `started` count taken before the busy exit and compared after; `test_a_free_lane_runs_no_probe` untouched.
+- Line cap: `MAX_LINES = 10` in `ccp/mutate.py`; ten or fewer lines read as before.
+
 ## Verification notes

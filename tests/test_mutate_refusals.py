@@ -74,6 +74,16 @@ class TextMutants(PlainFiles):
         self.assertIn("leave it 2 times, at lines 1 and 5;", msg)
         self.assertNotIn("at line", self.refused(mutate._once, "m", "calc.py", CALC.encode(), b"a / b", False))
 
+    def test_an_old_text_found_many_times_names_ten_lines_and_counts_the_rest(self):
+        text = ("x\n" * 12).encode()
+        msg = self.refused(mutate._once, "m", "calc.py", text, b"x", False)
+        self.assertIn("is in calc.py 12 times, at lines 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 2 more; a mutant names one "
+                      "place", msg)
+        ten = self.refused(mutate._once, "m", "calc.py", ("x\n" * 10).encode(), b"x", False)
+        self.assertIn("10 times, at lines 1, 2, 3, 4, 5, 6, 7, 8, 9 and 10;", ten)  # ten or fewer read as before
+        eleven = self.refused(mutate._once, "m", "calc.py", ("x\n" * 11).encode(), b"x", False)
+        self.assertIn("at lines 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 1 more;", eleven)
+
     def test_a_mutant_that_is_no_file_or_leaves_the_worktree(self):
         for spec in ("no-such.patch", "../calc.py:a + b=>a - b", "missing.py:a=>b", "/etc/hosts:a=>b",
                      "calc.py=>x", "calc.py:=>x"):

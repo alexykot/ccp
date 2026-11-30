@@ -487,13 +487,15 @@ nothing else.
   abandoned), and the worktree must be a recorded `impl`, `mut`, `rev` or `ver` worktree of the run's task;
   otherwise it refuses (exit 2). Each mutant adds a row to the run record's `mutation` list: the
   id of the test whose run decided its outcome (the one that failed, else the last), the ids of the
-  failing tests that run's output names (the text after each line's `section_re` match, §14.2), the
-  mutant's number, `kind` (`text`, `patch`, `revert` or `together`), the files it
+  failing tests that run's output names (the text after each line's `section_re` match, §14.2), each one's kind in
+  `failed_kinds` when the pattern that matched it has a group named `kind` (that group's text, such as `FAIL` or
+  `ERROR`), the mutant's number, `kind` (`text`, `patch`, `revert` or `together`), the files it
   touched, a 12-character digest, the outcome, the exit code, the seconds, `timed_out` and the worktree's name;
   never the mutant's text, old or new, or the test's output, which goes to `<run record>-mutate.log`
   beside the run record.
   The call ends with one `run`/`recorded` event (run id and the counts) and prints on stderr one line per mutant,
-  `mutant <n>: <outcome> (<test id>)`, the test that decided it.
+  `mutant <n>: <outcome> (<test id>)`, the test that decided it, with the failing tests' kinds after the id when the
+  row has them (`mutant <n>: killed (<test id>, ERROR)`).
 - **Exit codes:** 0 when every mutant was killed, 1 when one survived or was `unbuilt`.
 
 Choosing mutants is the seat's; the plane ships no mutation operators.

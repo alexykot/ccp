@@ -116,6 +116,14 @@ class SeveralTests(ToolkitFixture, unittest.TestCase):
         self.assertTrue(second["failed"][0].startswith(f"test_sub ({SECOND}.TwoTest"), second["failed"])
         self.assertEqual((survived["outcome"], survived["failed"]), ("survived", []))
 
+    def test_a_row_keeps_each_failing_test_s_kind(self):
+        code, _, _, err = self.mutate("calc.py:a + b=>a - b", "calc.py:a - b=>a + c", UNUSED_MUTANT)
+        self.assertEqual(code, 1, err)
+        fail, error, survived = self.rows()
+        self.assertEqual((fail["failed_kinds"], len(fail["failed"])), (["FAIL"], 1), fail)
+        self.assertEqual((error["failed_kinds"], len(error["failed"])), (["ERROR"], 1), error)  # a NameError
+        self.assertNotIn("failed_kinds", survived)
+
     def test_the_product_s_section_pattern_replaces_the_pack_s(self):
         p = self.mut / "docs/delivery/plane.json"
         body = json.loads(p.read_text())
@@ -123,6 +131,7 @@ class SeveralTests(ToolkitFixture, unittest.TestCase):
         code, _, _, err = self.mutate(SUB_MUTANT)
         self.assertEqual(code, 0, err)
         self.assertEqual([(r["outcome"], r["failed"]) for r in self.rows()], [("killed", [])])
+        self.assertNotIn("failed_kinds", self.rows()[0])
 
     def test_a_no_op_mutant_among_others_refuses_the_call_before_any_test_runs(self):
         code, _, _, err = self.mutate(SUB_MUTANT, "calc.py:a * 2=>a * 2")
@@ -144,8 +153,14 @@ class FailedIds(unittest.TestCase):
         before = "FAIL: earlier_run (m.T.earlier_run)\n"
         self.log.write_text(before + "".join(f"noise {i}\nFAIL:  t{i} (m.T.t{i}) \n" for i in range(25)))
         got = mutate._failed(self.log, len(before), [re.compile(r"^(?:FAIL|ERROR): ")])
-        self.assertEqual(got, [f"t{i} (m.T.t{i})" for i in range(mutate.MAX_FAILED)])
+        self.assertEqual(got, [(f"t{i} (m.T.t{i})", None) for i in range(mutate.MAX_FAILED)])
         self.assertEqual(mutate._failed(self.log, 0, []), [])
+
+    def test_each_id_comes_with_the_text_of_the_kind_group_or_none(self):
+        self.log.write_text("FAIL: a (m.T.a)\nERROR: b (m.T.b)\nODD: c (m.T.c)\n")
+        both = [re.compile(r"^(?P<kind>FAIL|ERROR): "), re.compile(r"^ODD: ")]
+        self.assertEqual(mutate._failed(self.log, 0, both),
+                         [("a (m.T.a)", "FAIL"), ("b (m.T.b)", "ERROR"), ("c (m.T.c)", None)])
 
 
 if __name__ == "__main__":

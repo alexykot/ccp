@@ -72,7 +72,7 @@ COUNT_RE = r"^Ran (\d+) tests? in "
 SUMMARY = {
     "failed_re": [r"^FAILED \(.*\bfailures=(\d+)", r"^FAILED \(.*\berrors=(\d+)"],
     "skipped_re": r"^(?:OK|FAILED) \(.*\bskipped=(\d+)",
-    "section_re": r"^(?:FAIL|ERROR|UNEXPECTED SUCCESS): ",
+    "section_re": r"^(?P<kind>FAIL|ERROR|UNEXPECTED SUCCESS): ",
 }
 TEST_COMMAND = "python3 -m unittest"  # runs test modules, or one test, by dotted name
 MODULE_EXAMPLE = "tests.test_x"  # a test module by that name, as the Lanes line shows a worker
