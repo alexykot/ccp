@@ -141,9 +141,8 @@ ARCHITECT_DEFAULTS: dict[str, Any] = {
 }
 # §13.2: the product's own rules for worker prompts, rendered after the plane template.
 # §13: `worker_env` names variables each worker's commands get, from these templates.
-# §23.8: `keep_body` keeps the full prompt text in each prompt audit (off: ids, refs, hash and length
-# only); `audit_keep_days` prunes audits older than that many days when `ccp prompt` writes one
-# (null keeps them all).
+# §23.8: `keep_body` (false) and `audit_keep_days` (null) are ended constants (`KEY_OUTCOMES`): no audit keeps the
+# prompt text (ids, refs, hash and length only) and `ccp prompt` prunes none; a value set is ignored.
 PROMPTS_DEFAULTS: dict[str, Any] = {"fragment": None, "worker_env": {}, "keep_body": False, "audit_keep_days": None}
 WORKER_ENV_FIELDS = ("run_id", "task_id", "nnnn", "phase", "kind", "seat", "round", "worktree", "main_checkout", "queue_root",
                      "project_id")
