@@ -1,7 +1,7 @@
 ---
 task_id: 0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp
 title: A constant key's value applies only while a bound product sets it, with its signed §29.3 sentence; a constant marked ended is ignored with a warning naming the key, and prompts.keep_body and prompts.audit_keep_days are the first ended, their readers and the automatic prune gone; the on-demand prune ages audits by the stamp in their name through one tested function, the estimator leaves the argv redaction to the writer, and the audit tests are one module
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S23", "S29"]
@@ -233,3 +233,5 @@ Ruling 0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-kee
   docstring names the ended constant, and the exact ended-key list is asserted only in `tests/test_plane_json_constants.py`.
 
 ## Verification notes
+- 2026-11-30 — verifier, PR #437 head `3dc9ea9` (squash `e32e5e1`): APPROVE. Passed: spec-01, code-01, code-02, code-03, test-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp.json.
+

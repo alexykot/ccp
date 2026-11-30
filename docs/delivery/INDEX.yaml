@@ -1753,7 +1753,7 @@ tasks:
     depends_on: []
     path: tasks/0355-headless-launches-build-their-argv-in-one-place-prompt-audits-are-written-through-one-function-and-a-rule-change-with-no-rule-is-reported-once.md
   - id: 0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp
-    status: pending
+    status: done
     title: A constant key's value applies only while a bound product sets it, with its signed §29.3 sentence; a constant marked ended is ignored with a warning naming the key, and prompts.keep_body and prompts.audit_keep_days are the first ended, their readers and the automatic prune gone; the on-demand prune ages audits by the stamp in their name through one tested function, the estimator leaves the argv redaction to the writer, and the audit tests are one module
     depends_on: []
     path: tasks/0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp.md
