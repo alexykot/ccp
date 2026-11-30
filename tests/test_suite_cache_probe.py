@@ -171,10 +171,11 @@ class CacheProbe(SuiteFixture, unittest.TestCase):
     def test_a_cold_run_takes_the_lock_whatever_the_probe_says(self):
         self.configure(self.probe(0))
         self.hold()
+        started = len(self.started_rows())
         r = self.run_suite("--lane", "gate", "--cold", "--wait", "0", "--", PY, "-c", "print(1)")
         self.assertEqual(r.returncode, suite.BUSY_EXIT, r.stderr)
         self.assertEqual(self.probed(), [])
-        self.assertNotIn("lane_skipped", self.started_rows()[-1])
+        self.assertEqual(len(self.started_rows()), started)  # it exited busy before it started: no row of its own
         r = self.run_suite("--lane", "gate", "--wait", "0", "--", PY, "-c", "print(1)")
         self.assertEqual(r.returncode, 0, r.stderr)  # the same run, not cold, is let past by the probe
         self.assertEqual(self.started_rows()[-1].get("lane_skipped"), suite.CACHE_PROBE)

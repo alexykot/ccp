@@ -263,9 +263,10 @@ class Lanes(SuiteFixture, unittest.TestCase):
         r = self.run_suite("--lane", "gate", "--", PY, "-c", self.PASS, "x")
         self.assertEqual(r.returncode, 0, r.stderr)
         holder = self.hold(seconds=60)
+        started = len(self.started_rows())
         r = self.run_suite("--lane", "gate", "--cold", "--wait", "0", "--", PY, "-c", self.PASS, "x")
         self.assertEqual(r.returncode, suite.BUSY_EXIT, r.stderr)
-        self.assertNotIn("lane_skipped", self.started_rows()[-1])
+        self.assertEqual(len(self.started_rows()), started)  # it exited busy before it started: no row of its own
         r = self.run_suite("--lane", "gate", "--wait", "0", "--", PY, "-c", self.PASS, "x")
         self.assertEqual(r.returncode, 0, r.stderr)  # the same run, not cold, runs past the held lane
         _killpg(holder)

@@ -34,6 +34,7 @@ WORKTREE_KINDS = ("impl", "mut", "rev", "ver")  # the seats' worktrees a call ma
 RANGE_RE = re.compile(r"([1-9][0-9]*)(?:-([1-9][0-9]*))?")  # one range of `--revert <path>:<ranges>`
 RANGES_RE = re.compile(rf"{RANGE_RE.pattern}(?:,{RANGE_RE.pattern})*")  # the comma-separated ranges, in any order
 MAX_FAILED = 20  # the failing test ids a mutation row keeps
+MAX_LINES = 10  # the lines a refusal of an old text found many times lists, then " and <k> more"
 HUNK_RE = re.compile(rb"^@@ -([0-9]+)(?:,([0-9]+))? \+([0-9]+)(?:,([0-9]+))? @@", re.M)  # a `git diff` hunk header
 
 
@@ -92,7 +93,11 @@ def _once(label: str, rel: str, text: bytes, old: bytes, after: bool) -> None:
     if n != 1:
         where = f"{rel} as the earlier parts on it leave it" if after else rel
         lines = [str(x) for x in _lines_of(text, old)]
-        at = f", at lines {', '.join(lines[:-1])} and {lines[-1]}" if len(lines) > 1 else ""
+        if len(lines) > MAX_LINES:
+            lines[MAX_LINES - 1:] = [f"{lines[MAX_LINES - 1]} and {len(lines) - MAX_LINES} more"]
+            at = f", at lines {', '.join(lines)}"
+        else:
+            at = f", at lines {', '.join(lines[:-1])} and {lines[-1]}" if len(lines) > 1 else ""
         raise QueueError(f"{label}: the old text is in {where} {n} times{at}; a mutant names one place", 2)
 
 
@@ -522,23 +527,29 @@ def _says_unbuilt(log: Path, start: int, pats: list[re.Pattern[str]], files: lis
 
 
 def lines(body: dict[str, Any]) -> list[str]:
-    """One line per mutant of a call's result, `mutant <n>: <outcome> (<test id>)`, the test that decided it."""
-    return [f"mutant {r['mutant']}: {r['outcome']} ({r['test']})" for r in body.get("mutants") or []]
+    """One line per mutant of a call's result, `mutant <n>: <outcome> (<test id>)`, the test that decided it; the
+    row's distinct failing kinds follow the id when it has them (`(<test id>, FAIL and ERROR)`)."""
+    out = []
+    for r in body.get("mutants") or []:
+        kinds = " and ".join(dict.fromkeys(k for k in r.get("failed_kinds") or [] if k))
+        out.append(f"mutant {r['mutant']}: {r['outcome']} ({r['test']}{', ' + kinds if kinds else ''})")
+    return out
 
 
-def _failed(log: Path, start: int, pats: list[re.Pattern[str]]) -> list[str]:
-    """The failing tests one run's output (the log from `start`) names: the rest of each line a `section_re`
-    pattern matches, the match taken off and stripped, in output order, at most `MAX_FAILED`."""
+def _failed(log: Path, start: int, pats: list[re.Pattern[str]]) -> list[tuple[str, str | None]]:
+    """The failing tests one run's output (the log from `start`) names, as (id, kind): the rest of each line a
+    `section_re` pattern matches, the match taken off and stripped, and the text of the pattern's group named
+    `kind` (None when the pattern that matched has none), in output order, at most `MAX_FAILED`."""
     if not pats:
         return []
     with log.open("rb") as f:
         f.seek(start)
         text = f.read().decode(errors="replace")
-    out: list[str] = []
+    out: list[tuple[str, str | None]] = []
     for ln in text.splitlines():
         m = next((m for p in pats if (m := p.search(ln))), None)
         if m is not None:
-            out.append(ln[m.end():].strip())
+            out.append((ln[m.end():].strip(), m.group("kind") if "kind" in m.re.groupindex else None))
             if len(out) == MAX_FAILED:
                 break
     return out
@@ -675,10 +686,12 @@ def _run(cfg: Config, q: Path, run_id: str, tests: list[str], mutants: list[str]
         at = res.pop(OUTPUT_AT)
         outcome = ("survived" if res["exit_code"] == 0
                    else "unbuilt" if _says_unbuilt(log, at, unbuilt, m["files"]) else "killed")
-        failed = [] if outcome == "survived" else _failed(log, at, sections)
+        found = [] if outcome == "survived" else _failed(log, at, sections)
+        failed = [name for name, _ in found]
+        kinds = {"failed_kinds": [k for _, k in found]} if any(k for _, k in found) else {}
         parts = {"parts": m["parts"]} if "parts" in m else {}  # a --together mutant's parts' kinds
         row = {"at": iso(), "test": decided, "mutant": n, "kind": m["kind"], **parts, "files": m["files"],
-               "digest": m["digest"], "outcome": outcome, "failed": failed, **res}
+               "digest": m["digest"], "outcome": outcome, "failed": failed, **kinds, **res}
         rec = runs.load(q, run_id)
         rec.setdefault("mutation", []).append({**row, "worktree": st["name"]})
         runs.save(q, rec)

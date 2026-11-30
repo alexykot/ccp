@@ -189,7 +189,20 @@ class Outcomes(MutateFixture, unittest.TestCase):
         code, _, out, err = self.mutate("calc.py:a * 2=>a * 3", "calc.py:a + b=>a - b")
         self.assertEqual(code, 1, err)
         self.assertTrue(out.rstrip().endswith("}"))  # the JSON whole on stdout
-        self.assertEqual(err.splitlines(), [f"mutant 1: survived ({ADD})", f"mutant 2: killed ({ADD})"])
+        self.assertEqual(err.splitlines(), [f"mutant 1: survived ({ADD})", f"mutant 2: killed ({ADD}, FAIL)"])
+
+    def test_the_stderr_line_names_the_failing_kinds(self):
+        code, _, _, err = self.mutate("calc.py:a * 2=>a * 3", "calc.py:a + b=>a - b", "calc.py:a + b=>a + c")
+        self.assertEqual(code, 1, err)
+        self.assertEqual(err.splitlines(), [f"mutant 1: survived ({ADD})", f"mutant 2: killed ({ADD}, FAIL)",
+                                            f"mutant 3: killed ({ADD}, ERROR)"])  # a NameError is an error
+        self.assertEqual([r.get("failed_kinds") for r in self.rows()], [None, ["FAIL"], ["ERROR"]])
+        # one decided run naming both kinds prints each once, in first-seen order; a row with no kinds prints plain
+        rows = [{"mutant": 1, "outcome": "killed", "test": "t", "failed_kinds": ["ERROR", "FAIL", "ERROR"]},
+                {"mutant": 2, "outcome": "killed", "test": "t", "failed_kinds": [None, "FAIL"]},
+                {"mutant": 3, "outcome": "killed", "test": "t"}]
+        self.assertEqual(mutate.lines({"mutants": rows}), ["mutant 1: killed (t, ERROR and FAIL)",
+                                                           "mutant 2: killed (t, FAIL)", "mutant 3: killed (t)"])
 
     def test_a_patch_is_a_mutant(self):
         (self.mut / "calc.py").write_text(CALC.replace("a + b", "a + b + 1"))
