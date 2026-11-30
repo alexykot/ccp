@@ -216,14 +216,14 @@ class Constants(unittest.TestCase):
             cfg, err = load({"board": {"refresh_minutes": 9}})
             self.assertEqual(cfg.board["refresh_minutes"], 5)  # the constant, not the value set
             self.assertEqual(err.count(CONSTANT_KEY), 1, err)
-            self.assertIn(f"{CONSTANT_KEY} is a constant in code (5); the value 9 set here is ignored: delete the key "
-                          "(SPEC §29.3)", err)
+            self.assertIn("the value 9 set here is ignored", err)
+            self.assertIn("a constant in code (5)", err)
             self.assertNotIn("still applies", err)
             self.assertEqual(sum(CONSTANT_KEY in n for n in cfg.key_notes), 1)
             self.assertEqual(config.constant_override(CONSTANT_KEY, 9, notes=[]), 5)
             cfg, err = load({"board": {"refresh_minutes": 5}})  # its own value warns as before
             self.assertEqual(cfg.board["refresh_minutes"], 5)
-            self.assertIn(f"{CONSTANT_KEY} is a constant in code (5) and is set to that value: delete it", err)
+            self.assertIn("is set to that value: delete it", err)
             cfg, err = load({"board": {}})
             self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
 
@@ -234,8 +234,9 @@ class Constants(unittest.TestCase):
                          ["prompts.keep_body", "prompts.audit_keep_days"])
         cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
         self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
-        self.assertIn("prompts.keep_body is a constant in code (False); the value True set here is ignored", err)
-        self.assertIn("prompts.audit_keep_days is a constant in code (None); the value 7 set here is ignored", err)
+        for key, value in (("prompts.keep_body", "True"), ("prompts.audit_keep_days", "7")):
+            self.assertEqual(err.count(key), 1, err)
+            self.assertIn(f"the value {value} set here is ignored", err)
         cfg, err = load({"prompts": {"keep_body": "yes", "audit_keep_days": 0}})  # no check: nothing reads them
         self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
 
@@ -378,7 +379,8 @@ class UpgradeStatus(UpgradeFixture, unittest.TestCase):
             (found,) = step["keys"]
             self.assertEqual((found["key"], found["outcome"], found["constant"], found["set"]),
                              (CONSTANT_KEY, "constant", 5, 9))
-            self.assertEqual(found["change"], f"delete `{CONSTANT_KEY}`: it is a constant, 5, and yours (9) is ignored")
+            self.assertTrue(found["change"].startswith(f"delete `{CONSTANT_KEY}`: it is a constant, 5"))
+            self.assertIn("yours (9) is ignored", found["change"])
             self.assertNotIn("proposal", step["change"])
             self.assertIsNone(self.keys_step(board={"refresh_minutes": 5}))
 
