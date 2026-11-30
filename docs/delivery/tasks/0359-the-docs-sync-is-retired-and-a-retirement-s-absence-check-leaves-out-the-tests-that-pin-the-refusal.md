@@ -83,7 +83,7 @@ Measured at `d4c05395`:
 - `scripts/sync-product-docs.sh` is deleted, with its three notes (Context): nothing replaces them. Each test that
   runs it goes: `tests.test_binding_reader.SyncReaderTest` whole (its 4 tests each run the sync), and
   `tests.test_usage.OtelCli.test_a_product_telemetry_block_is_not_required_and_is_flagged_as_ignored` whole, with
-  `ccp/otel.py`'s `product_block_keys`, which only that test calls. No other test expectation changes.
+  `ccp/otel.py`'s `product_block_keys`, which only that test calls, and `PROJECT_KEYS` (`ccp/otel.py:677`), which only `product_block_keys` reads. No other test expectation changes.
 - `scripts/CLAUDE.md` drops the script's entry; `docs/design/architect.md`, `docs/design/plugin.md` and
   `docs/design/telemetry.md` drop the sentences that say what a sync does; `docs/design/orientation.md`'s last
   paragraph says the plugin replaced the copies and nothing checks for them, its history paragraphs staying.
@@ -95,7 +95,7 @@ Measured at `d4c05395`:
 
 ## Scope
 
-- **In:** `scripts/sync-product-docs.sh` (removed); `ccp/otel.py` (`product_block_keys` only); `scripts/CLAUDE.md`; `scripts/observability/CLAUDE.md`;
+- **In:** `scripts/sync-product-docs.sh` (removed); `ccp/otel.py` (`product_block_keys` and `PROJECT_KEYS` only); `scripts/CLAUDE.md`; `scripts/observability/CLAUDE.md`;
   `scripts/observability/spec_maintainer.py` (docstring only); `plugin/skills/writing-tasks/SKILL.md`;
   `docs/design/architect.md`; `docs/design/plugin.md`; `docs/design/telemetry.md`; `docs/design/orientation.md`;
   `tests/test_binding_by_id.py`; `tests/test_binding_reader.py`; `tests/test_plugin.py`; `tests/test_team_hosting.py`;
