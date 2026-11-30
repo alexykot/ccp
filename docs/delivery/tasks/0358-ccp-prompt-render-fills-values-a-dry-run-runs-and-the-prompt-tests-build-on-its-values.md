@@ -1,7 +1,7 @@
 ---
 task_id: 0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values
 title: ccp prompt render fills each value as {name}, which a dry run runs, and refuses --on for any other phase; the prompt tests build their values from it and lose two tombstones; render is tested with no QUEUE_ROOT, the Lanes test reads the pack's module example, and the language-pack doc names module_example and the kind group
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S13", "S21"]
@@ -160,3 +160,5 @@ Measured at `d4c05395`:
 - `suite_lanes`'s docstring line was reflowed (156 to 126 characters).
 
 ## Verification notes
+- 2026-11-30 — verifier, PR #440 head `f9eef84` (squash `b1d6585`): APPROVE. Passed: spec-01, cmd-01, code-01, test-01, test-02, doc-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values.json.
+
