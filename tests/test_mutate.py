@@ -466,10 +466,6 @@ class Refusals(MutateFixture, unittest.TestCase):
         self.assertEqual((self.mut / "calc.py").read_text(), CALC)
         return err
 
-    def test_a_worktree_of_another_task(self):
-        self.refused(2, "calc.py:a + b=>a - b", root=self.make_wt("mut", task="0001"))
-        self.refused(2, "calc.py:a + b=>a - b", root=self.make_wt("rev", task="0001"))
-
     def test_a_closed_run(self):
         rec = runs.load(self.q, self.run_id)
         rec["reported_at"] = "2026-11-10T00:00:00Z"

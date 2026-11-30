@@ -162,6 +162,11 @@ class FailedIds(unittest.TestCase):
         self.assertEqual(mutate._failed(self.log, 0, both),
                          [("a (m.T.a)", "FAIL"), ("b (m.T.b)", "ERROR"), ("c (m.T.c)", None)])
 
+    def test_kinds_are_kept_in_order_and_left_out_when_no_failing_test_has_one(self):
+        self.assertEqual(mutate.failed_kinds([("a", "FAIL"), ("b", None)]), ["FAIL", None])
+        self.assertIsNone(mutate.failed_kinds([("a", None), ("b", None)]))
+        self.assertIsNone(mutate.failed_kinds([]))
+
 
 if __name__ == "__main__":
     unittest.main()
