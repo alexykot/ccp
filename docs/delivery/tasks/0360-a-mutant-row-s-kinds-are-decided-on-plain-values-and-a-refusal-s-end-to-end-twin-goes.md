@@ -86,4 +86,8 @@ Measured at `d4c05395`:
 
 ## Implementation notes
 
+- `ccp/mutate.py`: `failed_kinds(found)` returns the kinds in order, or None when no entry has a kind (an empty list included); `"def mutate"`'s loop builds the row's `failed_kinds` from it and leaves the key out on None, as before.
+- `tests/test_mutate_interface.py`: `FailedIds.test_kinds_are_kept_in_order_and_left_out_when_no_failing_test_has_one` holds the three cases. The mutant `if any(k for _, k in found) else None` => `if found else None` is killed by it.
+- `tests/test_mutate.py`: `Refusals.test_a_worktree_of_another_task` removed (E15); the plain-value `tests.test_mutate_refusals.Worktree` test holds the branch.
+
 ## Verification notes
