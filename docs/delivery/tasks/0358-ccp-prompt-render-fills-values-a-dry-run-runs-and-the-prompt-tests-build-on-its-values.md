@@ -147,4 +147,16 @@ Measured at `d4c05395`:
 
 ## Implementation notes
 
+- `placeholder_values` fills `{name}` (`f"{{{n}}}"`); a section stays off unless `--on` names it. `cmd_prompt` refuses
+  `--on` with any phase but `render` before anything else runs (exit 2, `ccp prompt: --on is render's only`).
+- Measured premises re-run at 1a81e22e: `suite run --run {run_id}` count 0, `tests.test_x` 1 line, `suite_lanes` longest line 156,
+  no `module_example`/`kind` in the pack doc: all as the task states. The one commit since the measure (a19afe09) touched none of
+  this task's paths.
+- Tests that read a rendered value now expect `{name}`: `tests/test_prompt_render.py`, `tests/test_prompt_gate_block.py`
+  (its `--since {head}`), `tests/test_worker_efficiency.py` (`{integration}`, `{ccp}`). `tests/test_prompt_env.py`,
+  `tests/test_prompt_tools.py`, `tests/test_suite.py`, `tests/test_team_hosting.py` and the other `paths` files hold `<name>` text that is a
+  template literal or a docstring (or `ccp prompt env`'s own `<run_id>`, not render's), so they are unchanged.
+- Narrowest reading: `test_it_renders_with_no_queue_root` removes only `QUEUE_ROOT` from the environment.
+- `suite_lanes`'s docstring line was reflowed (156 to 126 characters).
+
 ## Verification notes

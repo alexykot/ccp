@@ -2,7 +2,6 @@
 the phases that push, with each phase's differences set as section flags by `ccp/prompt.py`."""
 from __future__ import annotations
 
-import re
 import unittest
 
 from ccp import prompt, runs
@@ -11,17 +10,9 @@ PUSHING = runs.CHANGE_PHASES
 
 
 def values(**over) -> dict:
-    """Every name the templates use, set to a placeholder, every section off, with the given overrides."""
-    names: set[str] = set()
-    sections: set[str] = set()
-    for f in prompt.TEMPLATES.glob("*.md"):
-        t = f.read_text()
-        names |= set(prompt.VAR_RE.findall(t))
-        sections |= {m[1] for m in re.findall(r"\{\{([#^/])(\w+)\}\}", t)}
-    v: dict = {n: f"<{n}>" for n in names} | {n: "" for n in sections}
-    v.update(integration="main", head="<head>")
-    v.update(over)
-    return v
+    """What `ccp prompt render` fills (`prompt.placeholder_values()`: every name a `{name}` placeholder, every
+    section off), with the given overrides."""
+    return {**prompt.placeholder_values(), "integration": "main", **over}
 
 
 class GateBlock(unittest.TestCase):
@@ -43,7 +34,7 @@ class GateBlock(unittest.TestCase):
         for phase in PUSHING:
             text = prompt.render_phase(phase, values())
             self.assertIn("suite run --affected --since origin/main...`", text, phase)
-            self.assertNotIn("--since <head>", text, phase)
+            self.assertNotIn("--since {head}", text, phase)
             self.assertEqual("adr decide" in text, phase == "implement", phase)
 
     def test_only_the_merge_round_hands_a_tip_failure_to_the_report(self):

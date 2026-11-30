@@ -1,8 +1,9 @@
 """`ccp prompt render <phase> [--on <name>]…` (SPEC §13.2): a phase's prompt as `ccp prompt` joins its parts, every
-value a `<name>` placeholder and every section off unless `--on` names it, from no task, claim or run, with
-nothing written."""
+value a `{name}` placeholder and every section off unless `--on` names it, from no task, claim or run, with
+nothing written; `--on` with any other form of `ccp prompt` is refused."""
 from __future__ import annotations
 
+import os
 import unittest
 from unittest import mock
 
@@ -22,8 +23,8 @@ class PromptRender(ToolkitFixture, unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.queue_files(), before)  # no prompt file, audit, run or event
         refresh.assert_not_called()
-        self.assertIn("mutate --run <run_id> --test <test id>", out)
-        self.assertIn("<ccp> suite run", out)
+        self.assertIn("mutate --run {run_id} --test <test id>", out)
+        self.assertIn("{ccp} suite run", out)
         self.assertNotIn("{{", out)
         self.assertNotIn("Prompt end:", out)  # the end line is a run's own
 
@@ -32,7 +33,7 @@ class PromptRender(ToolkitFixture, unittest.TestCase):
             code, _, out, err = self.ccp("prompt", "render", phase)
             self.assertEqual(code, 0, f"{phase}: {err}")
             self.assertTrue(out.endswith("\n"), phase)
-            self.assertIn("<run_id>", out, phase)
+            self.assertIn("{run_id}", out, phase)
 
     def test_it_joins_the_phase_template_and_the_shared_part_as_ccp_prompt_does(self):
         _code, _, out, _err = self.ccp("prompt", "render", "verify")
@@ -47,7 +48,7 @@ class PromptRender(ToolkitFixture, unittest.TestCase):
         self.assertNotEqual(off, on)
         self.assertGreater(len(on), len(off))
         for name in ("refactor", "change_round"):
-            self.assertEqual(prompt_mod.placeholder_values([name])[name], f"<{name}>")
+            self.assertEqual(prompt_mod.placeholder_values([name])[name], f"{{{name}}}")
             self.assertEqual(prompt_mod.placeholder_values()[name], "")
 
     def test_an_unknown_phase_or_an_on_naming_no_section_exits_2_and_writes_nothing(self):
@@ -58,9 +59,24 @@ class PromptRender(ToolkitFixture, unittest.TestCase):
             self.assertIn("ccp prompt:", err, args)
         self.assertEqual(self.queue_files(), before)
 
+    def test_it_renders_with_no_queue_root(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("QUEUE_ROOT", None)
+            code, _, out, err = self.ccp("prompt", "render", "implement")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, prompt_mod.phase_text("implement", prompt_mod.placeholder_values()))
+
+    def test_on_is_refused_with_any_other_phase(self):
+        before = self.queue_files()
+        for phase in ("env", "implement", "verify"):
+            code, _, out, err = self.ccp("prompt", phase, "0001", "--on", "refactor")
+            self.assertEqual((code, out), (2, ""), phase)
+            self.assertEqual(err, "ccp prompt: --on is render's only\n", phase)
+        self.assertEqual(self.queue_files(), before)
+
     def test_the_test_helper_starts_from_the_placeholders_with_every_section_on(self):
         v = phase_values()
-        self.assertEqual((v["run_id"], v["change_round"]), ("<run_id>", "<change_round>"))
+        self.assertEqual((v["run_id"], v["change_round"]), ("{run_id}", "{change_round}"))
         self.assertEqual(phase_values(run_id="r1", change_round=False)["run_id"], "r1")
         self.assertIs(phase_values(change_round=False)["change_round"], False)
         self.assertEqual(v["main_checkout"], "/m")  # its own overrides stay

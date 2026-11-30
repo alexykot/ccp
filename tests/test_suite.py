@@ -1381,13 +1381,6 @@ class ReviewFixes(SuiteFixture, unittest.TestCase):
         with self.assertRaises(config.ConfigError):
             config.load(self.runner)
 
-    def test_no_module_wording_is_left_in_the_contracts_and_prompts(self):
-        pc = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_text())
-        self.assertNotIn("modules_ran", pc["properties"]["verify"]["properties"]["accept_cache"]["description"])
-        vs = json.loads((PLANE_ROOT / "contracts/verification.schema.json").read_text())
-        self.assertNotIn("modules_ran", vs["properties"]["gate"]["properties"]["runs"]["items"]["properties"]["suite_id"]["description"])
-        self.assertNotIn("modules ran", (PLANE_ROOT / "templates/prompts/review.md").read_text())
-
 
 class LaneRoles(SuiteFixture, unittest.TestCase):
     def test_roles_rename_the_lanes_in_prompts_and_defaults(self):

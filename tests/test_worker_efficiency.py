@@ -78,15 +78,15 @@ class Templates(unittest.TestCase):
     def test_review_without_the_reviewer_setting_is_unchanged(self):
         base = render("review")
         self.assertNotIn("cache", base)
-        self.assertIn("origin/<integration>... --cold`", base)  # a run no cache entry stands for
+        self.assertIn("origin/{integration}... --cold`", base)  # a run no cache entry stands for
         # the verifier's rule alone leaves the review brief byte for byte as it is without any rule
         self.assertEqual(render("review", accept_cache=True, cache_max_age_days=3), base)
 
     def test_review_asks_for_a_cold_run_only_where_it_takes_no_cache_hits(self):
         cold = render("review")
-        self.assertIn("origin/<integration>... --cold` from", cold)
+        self.assertIn("origin/{integration}... --cold` from", cold)
         cached = render("review", accept_cache=True, review_cache=True, cache_max_age_days=3)
-        self.assertIn("origin/<integration>...` from", cached)
+        self.assertIn("origin/{integration}...` from", cached)
         self.assertNotIn("--cold", cached)
 
     def test_review_with_it_runs_touched_modules_through_the_cache(self):
@@ -116,16 +116,16 @@ class Templates(unittest.TestCase):
             text = render(phase, architect_checks="`python -m unittest tests.test_a`")
             self.assertIn("pre-gate: the product's house-rule", text, phase)
             self.assertIn("`python -m unittest tests.test_a`) and", text, phase)
-            self.assertIn("`<ccp> suite run --affected --since", text, phase)
+            self.assertIn("`{ccp} suite run --affected --since", text, phase)
             self.assertIn("never stands in for the full suite", text, phase)
             plain = render(phase)
             self.assertNotIn("house-rule checks", plain, phase)
-            self.assertIn("pre-gate: `<ccp> suite run --affected", plain)
+            self.assertIn("pre-gate: `{ccp} suite run --affected", plain)
 
     def test_the_four_pre_gate_briefs_name_the_command_and_do_not_restate_the_rule(self):
         for phase in ("implement", "fix", "merge", "ruling"):
             text = render(phase)
-            self.assertIn("`<ccp> suite run --affected --since", text, phase)
+            self.assertIn("`{ccp} suite run --affected --since", text, phase)
             self.assertEqual(text.count("never stands in for the full suite"), 1, phase)
 
     def test_implement_and_fix_keep_context_lean_but_read_citations_in_full(self):

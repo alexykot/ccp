@@ -143,8 +143,8 @@ def suite_lanes(cfg: Config, phase: str) -> str:
     as `--lane <lane>` with nothing after `--`, so the worker runs what the product declares; a lane it does
     not declare takes the command after `--`. The part role's lane declared as an argv is given as two whole
     commands, the lane with that argv and test modules after `--` (with the language pack's example of one), or
-    `ccp suite run --affected`, which takes no `--lane` (§14.7): with nothing after it, the argv runs them all. The part role's lane declared with stages is
-    also run by `ccp suite run --affected`, as declared (§14.7)."""
+    `ccp suite run --affected`, which takes no `--lane` (§14.7): with nothing after it, the argv runs them all.
+    The part role's lane declared with stages is also run by `ccp suite run --affected`, as declared (§14.7)."""
     from ccp.config import SUITE_ROLES, lane_for  # noqa: PLC0415
     from ccp.doclang import for_tests  # noqa: PLC0415
     from ccp.suite import declared_part_argv  # noqa: PLC0415
@@ -218,15 +218,15 @@ def template_names() -> tuple[set[str], set[str]]:
 
 
 def placeholder_values(on: Any = ()) -> dict[str, Any]:
-    """The values `ccp prompt render` fills a template with: every name the templates use is `<name>`, save a
-    section, which is off (empty) unless `on` names it."""
+    """The values `ccp prompt render` fills a template with: every name the templates use is `{name}`, save a
+    section, which is off (empty) unless `on` names it (`ccp tasks dry-run` runs a check that greps one, §21.1)."""
     names, sections = template_names()
     on = set(on)
     unknown = sorted(on - sections)
     if unknown:
         raise QueueError(f"--on names no template section: {', '.join(unknown)} (the sections are "
                          f"{', '.join(sorted(sections))})", 2)
-    return {n: "" if n in sections and n not in on else f"<{n}>" for n in names}
+    return {n: "" if n in sections and n not in on else f"{{{n}}}" for n in names}
 
 
 def render_placeholders(phase: str, on: Any = ()) -> str:
