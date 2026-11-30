@@ -9,7 +9,7 @@ import json
 import unittest
 from pathlib import Path
 
-from ccp import config, prompt as prompt_mod
+from ccp import config, doclang, prompt as prompt_mod
 from tests.helpers import run_clock
 from tests.report_helpers import done_report
 from tests.review_flow import ReviewFlow
@@ -117,8 +117,10 @@ class DeclaredPartLane(ToolkitFixture, unittest.TestCase):
     def test_the_part_argv_names_the_packs_module_form(self):
         c = config.load(self.runner)
         python = dataclasses.replace(c, language="python")
+        example = doclang.get("python").module_example
+        self.assertTrue(example)
         for phase in ("implement", "review", "verify"):
-            self.assertIn("<module> …` (test modules, such as `tests.test_x`, not test ids)",
+            self.assertIn(f"<module> …` (test modules, such as `{example}`, not test ids)",
                           prompt_mod.suite_lanes(python, phase), phase)
             self.assertIn("<module> …` (test modules, not test ids)", prompt_mod.suite_lanes(c, phase), phase)  # `none`: no form
 

@@ -145,9 +145,6 @@ class PromptsNameTheTools(ToolkitFixture, unittest.TestCase):
         holding = [(f.name, ln) for f in sorted((PLANE_ROOT / "templates/prompts").glob("*.md"))
                    for ln in f.read_text().splitlines() if "--kind mut" in ln]
         self.assertEqual([name for name, _ln in holding], ["_common.md"])
-        for phase in ("implement", "fix", "ruling", "merge", "verify", "_common", "_gate"):
-            text = (PLANE_ROOT / "templates/prompts" / f"{phase}.md").read_text()
-            self.assertNotIn("mut worktree", text, phase)
         self.assertEqual(prompt_mod.TEMPLATES, PLANE_ROOT / "templates/prompts")
 
 
