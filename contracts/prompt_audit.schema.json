@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:control-plane:contracts:prompt_audit.schema.json",
   "title": "ControlPlanePromptAudit",
-  "description": "Prompt audit file at QUEUE_ROOT/prompts/<task_id>/<UTC>_<phase>.json (SPEC §23.8): ids, refs, the prompt's sha256 and length; the full text only when the product opts in (plane.json prompts.keep_body). Runtime queue only — never commit to product git or control-plane git.",
+  "description": "Prompt audit file at QUEUE_ROOT/prompts/<task_id>/<UTC>_<phase>.json (SPEC §23.8): ids, refs, the prompt's sha256 and length; never the prompt text (an audit written before the body was ended may hold `prompt_body`). Runtime queue only — never commit to product git or control-plane git.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -111,7 +111,7 @@
     "prompt_body": {
       "type": "string",
       "minLength": 1,
-      "description": "Full prompt string the plane constructed, present only when the product sets plane.json prompts.keep_body (off by default). No secrets."
+      "description": "Full prompt string: never written now; an audit written while plane.json prompts.keep_body was a setting may hold it, and `ccp health` reads its length. No secrets."
     },
     "prompt_sha256": {
       "type": "string",

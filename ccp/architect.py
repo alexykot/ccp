@@ -679,7 +679,7 @@ def _run_one(cfg: Config, q: Path, a: argparse.Namespace, actor: str, mode: str,
             *ar.headless_flags(cfg), *ar.plugin_args(cfg.root), "--output-format", "json", "--allowedTools", ",".join(tools),
             "--disallowedTools", ",".join(deny)])
         try:
-            prompt_ref = promptaudit.write(q, cfg, task_id=ar.AUDIT_TASK, phase=f"architect-{mode}", argv=argv, prompt=prompt,
+            prompt_ref = promptaudit.write(q, task_id=ar.AUDIT_TASK, phase=f"architect-{mode}", argv=argv, prompt=prompt,
                                            actor=actor, project_id=pid, worktree=cwd, git_head=head, notes=f"review_id={rid}")
         except QueueError as exc:
             raise RuntimeError(str(exc)) from exc

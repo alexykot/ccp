@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # prune-prompts.sh — prune prompt audits on demand. Every prompt audit is kept (SPEC §23.8) unless pruned here.
-# A product that still sets the constant plane.json prompts.audit_keep_days (SPEC §29.3) has `ccp prompt` prune by age too.
+# The candidates are `ccp.promptaudit.prune_candidates`: audit files only, aged by the UTC stamp in their name.
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ Usage:
   prune-prompts.sh [--older-than-days N] [--keep-last N] [--apply]
 
 Every prompt audit is kept (SPEC §23.8); this script prunes on demand.
-A product that still sets the constant plane.json prompts.audit_keep_days (SPEC §29.3) has `ccp prompt` prune by age too.
+Only audit files (<UTC>_<phase>.json) are candidates, aged by the UTC stamp in their name, not by mtime.
 
 Safety:
   - Refuses to delete unless PRUNE_PROMPTS=1 AND --apply
@@ -20,8 +20,8 @@ Safety:
   - Never touches events.jsonl / product git
 
 Options:
-  --older-than-days N   candidates older than N days (mtime)
-  --keep-last N         keep newest N files per task_id (default: keep all)
+  --older-than-days N   candidates stamped more than N days ago
+  --keep-last N         keep newest N audits per task_id, by stamp (default: keep all)
   --apply               actually delete (still requires PRUNE_PROMPTS=1)
   -h, --help
 
@@ -67,37 +67,24 @@ fi
 
 export QUEUE_ROOT OLDER KEEP APPLY
 export PRUNE_PROMPTS="${PRUNE_PROMPTS:-}"
+export PYTHONPATH="$HERE/../..${PYTHONPATH:+:$PYTHONPATH}"
 
 python3 <<'PY'
-import os, time
+import os
+from datetime import datetime, timezone
 from pathlib import Path
+
+from ccp import promptaudit
 
 root = Path(os.environ["QUEUE_ROOT"]).expanduser() / "prompts"
 older = os.environ.get("OLDER") or ""
 keep = os.environ.get("KEEP") or ""
 apply = os.environ.get("APPLY") == "1"
 allow = os.environ.get("PRUNE_PROMPTS") == "1"
-now = time.time()
 
 files = sorted(p for p in root.rglob("*.json") if p.is_file())
-candidates = []
-
-if older:
-    cutoff = now - int(older) * 86400
-    for p in files:
-        if p.stat().st_mtime < cutoff:
-            candidates.append(p)
-
-if keep:
-    n = int(keep)
-    by_task = {}
-    for p in files:
-        by_task.setdefault(p.parent.name, []).append(p)
-    for tid, plist in by_task.items():
-        plist.sort(key=lambda x: x.stat().st_mtime, reverse=True)
-        for p in plist[n:]:
-            if p not in candidates:
-                candidates.append(p)
+candidates = promptaudit.prune_candidates(files, int(older) if older else None, int(keep) if keep else None,
+                                          datetime.now(timezone.utc))
 
 if not candidates:
     print("prune-prompts: no candidates")

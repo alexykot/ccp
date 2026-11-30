@@ -44,8 +44,9 @@ A release can land while a task is in flight, so:
   or merged key is still read at its old place, with a warning naming the new one, when the new place
   is unset; and `ccp upgrade status` names each step. The release that ends the grace refuses without
   the required key and no longer reads the old places. A key that becomes a constant in code is never
-  dropped silently: a value other than the constant still applies, with a warning, until the product
-  deletes the key or the plane takes a proposal to keep it.
+  dropped silently: a value other than the constant still applies, with a warning, until no bound
+  product sets the key or the plane takes a proposal to keep it; the release after that removes its
+  readers, and a value set later is ignored with a warning naming the key.
 - A release that changes the runner's contract (its brief, or what a command expects of it) says so
   in its pull request and is followed by a runner rotation in each live product, because workers'
   prompts render per launch while the runner's brief loads at spawn.

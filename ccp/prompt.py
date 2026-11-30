@@ -1,10 +1,9 @@
 """`ccp prompt` (SPEC §13.2): the worker's prompt, rendered by the plane.
 
 `build` renders the plane template `templates/prompts/<phase>.md` with `_common.md` and the product's fragment
-and `--note`, writes the prompt and its audit (§23.8: ids, refs, the prompt's hash and length; the full text only under a
-still-set `prompts.keep_body`; audits older than a still-set `prompts.audit_keep_days` are pruned, §29.3), opens the
-run (§11.1), moves the task's phase and prints the Agent call the runner makes. The refusals that stand between a
-request and an opened run are the `*_gate` functions (§13.2, §15.2, §15.6, §16.5, §6.7); the allowance reading and the
+and `--note`, writes the prompt and its audit (§23.8: ids, refs, the prompt's hash and length, never the text; no audit
+is pruned here), opens the run (§11.1), moves the task's phase and prints the Agent call the runner makes. The refusals
+that stand between a request and an opened run are the `*_gate` functions (§13.2, §15.2, §15.6, §16.5, §6.7); the allowance reading and the
 session park are §25.1 and §25.4.
 The prompt's last line is `Prompt end: <token>`, which `ccp report` checks against the report (§13.4).
 `ccp prompt env <worktree>` renders the product's `prompts.worker_env` for a worktree (§13.3).
@@ -21,7 +20,6 @@ import os
 import re
 import shlex
 import sys
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +32,6 @@ from ccp.queue import (CCP_BIN, PLANE, QueueError, actor, git, integration_branc
 TEMPLATES = PLANE / "templates" / "prompts"
 SECTION_RE = re.compile(r"\{\{([#^])(\w+)\}\}(.*?)\{\{/\2\}\}", re.S)
 VAR_RE = re.compile(r"\{\{(\w+)\}\}")
-AUDIT_RE = re.compile(r"^(\d{8}T\d{6}Z)_.+\.json$")  # §23.8: prompts/<task_id>/<UTC>_<phase>.json
 NOTE_MAX = 4000  # §13.2; 500 until 2026-10-22
 PROMPT_END = "Prompt end: "  # §13.2: the rendered prompt's last line, before its token
 # §13.5: the phases that push (`runs.CHANGE_PHASES`) carry the before-push block, `_gate.md`, in their `{{gate}}`;
@@ -404,37 +401,10 @@ def base_sha(cfg: Config, q: Path) -> str:
 
 def audit(q: Path, cfg: Config, task_id: str, phase: str, prompt_file: Path, run_id: str, meta: dict[str, Any],
           worktree: str | None, note: str | None) -> str:
-    return promptaudit.write(q, cfg, task_id=task_id, phase=phase, prompt_file=prompt_file,
+    return promptaudit.write(q, task_id=task_id, phase=phase, prompt_file=prompt_file,
                              argv=["Agent", runs.AGENT_TYPE[phase]], actor=actor(), session_id=run_id,
                              project_id=cfg.project_id, durable_task_path=cfg.rel(meta["_file"]),
                              spec_refs=json.dumps(tasklog._as_list(meta.get("spec_refs"))), worktree=worktree or None, notes=note or None)
-
-
-def prune_audits(q: Path, cfg: Config, now: datetime | None = None) -> int:
-    """§23.8: remove prompt audits older than `prompts.audit_keep_days`, by the UTC stamp in their
-    name (a copied queue rewrites mtimes). Only audit files go; the rendered prompts and env files
-    beside them stay. Returns how many went; null keeps every audit."""
-    days = (cfg.prompts or {}).get("audit_keep_days")
-    d = q / "prompts"
-    if not days or not d.is_dir():
-        return 0
-    cutoff = (now or datetime.now(timezone.utc)) - timedelta(days=days)
-    gone = 0
-    for f in d.rglob("*.json"):
-        m = AUDIT_RE.match(f.name)
-        if not m or not f.is_file():
-            continue
-        try:
-            at = datetime.strptime(m.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
-        except ValueError:
-            continue
-        if at < cutoff:
-            try:
-                f.unlink()
-                gone += 1
-            except OSError:
-                pass
-    return gone
 
 
 def review_gate(cfg: Config, q: Path, tid: str, phase: str,
@@ -949,7 +919,6 @@ def build(cfg: Config, a: Any) -> dict[str, Any]:
     report.parent.mkdir(parents=True, exist_ok=True)
     lib.write_atomic(prompt_file, body)
     ref = audit(q, cfg, tid, phase, prompt_file, run_id, meta, worktree if phase in runs.CHANGE_PHASES else own, note)
-    prune_audits(q, cfg)
     warnings: list[str] = list(session_warn) + tip_warn + body_warn
     model, alias, model_warns = worker_model(cfg, q, phase, meta)  # §2.4
     warnings.extend(model_warns)

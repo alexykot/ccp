@@ -345,23 +345,10 @@ def model_arg(root: Path, rc: dict[str, str]) -> dict[str, str]:
     return {"model": alias} if models.pin(alias, runs.expected(cfg, rc["agent_type"].split(":", 1)[-1])[0]) == alias else {}
 
 
-def product_config(root: Path) -> Any:
-    """The product's loaded config, for the prompt audit's `prompts.keep_body` (SPEC §23.8); None when the queue has no
-    product root, the product no plane.json, or the load fails."""
-    prod = sm.product_root(root)
-    if not prod or not (Path(prod) / "docs" / "delivery" / "plane.json").is_file():
-        return None
-    from ccp import config as ccp_config  # noqa: PLC0415
-    try:
-        return ccp_config.load(Path(prod))
-    except Exception:  # noqa: BLE001  (an unreadable plane.json: the default, no body)
-        return None
-
-
 def write_audit(root: Path, **kw: Any) -> str:
     """One prompt audit under the queue `root`, through `ccp.promptaudit`; the host dies on a writer that fails."""
     try:
-        return promptaudit.write(root, product_config(root), actor=LEAD, project_id=sm.project_id(root), **kw)
+        return promptaudit.write(root, actor=LEAD, project_id=sm.project_id(root), **kw)
     except QueueError as exc:
         die(str(exc))
 
