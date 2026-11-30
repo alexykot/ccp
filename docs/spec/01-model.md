@@ -400,8 +400,8 @@ owns (agents, skills, hooks, the orientation) reaches the product at run time fr
 and `ccp` on PATH (§29).
 
 **Telemetry is not part of the product.** Its `env` block lives in the user settings, for every
-session (§24). Claude Code ignores it in a project's `.claude/settings.json`; a block left there does
-nothing, and `scripts/sync-product-docs.sh` notes that it can be removed.
+session (§24). Claude Code ignores it in a project's `.claude/settings.json`, where a block left over does nothing and can be
+removed.
 
 ### 4.4 Product docs
 
@@ -925,7 +925,7 @@ Headless runs (`claude -p` for architect passes, audits and triage) get the plug
 ### 9.5 No managed copies
 
 - The plugin ships the agents, skills, hooks and orientation; no product holds a managed copy of
-  them. `scripts/sync-product-docs.sh --check` reports a leftover managed copy as stale.
+  them, and the plane neither installs nor checks for one.
 - Product-specific additions to the plane's instructions go in a product-owned file (for example
   `docs/delivery/LOCAL.md`).
 

@@ -1,11 +1,10 @@
 """SPEC §8.3: a binding is found by its project id through one resolver, `lib.binding_for_id`, which honours
-`PROJECT_YAML` as the queue's resolver does; `ccp otel` and `scripts/sync-product-docs.sh` read it that way."""
+`PROJECT_YAML` as the queue's resolver does; `ccp otel` reads it that way."""
 from __future__ import annotations
 
 import io
 import json
 import os
-import subprocess
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -55,29 +54,6 @@ class BindingById(BindingDir):
                 with redirect_stdout(out), redirect_stderr(io.StringIO()):
                     self.assertEqual(cli.main(argv), 0)
                 self.assertEqual(json.loads(out.getvalue())["project"]["path"], f"{sandbox_root}/.claude/settings.json")
-
-    def test_sync_reads_the_binding_project_yaml_names(self):
-        yml = self.sandbox()
-        sandbox_root = Path(self._d.name) / "sandbox-product"
-        (sandbox_root / "docs" / "delivery").mkdir(parents=True)
-        (sandbox_root / "docs" / "delivery" / "SPEC-MAINTAINER.md").write_text(
-            "> Managed copy of control-plane `plugin/skills/spec-maintainer/SKILL.md` at abc1234. Edit.\n")
-        script = PLANE_ROOT / "scripts" / "sync-product-docs.sh"
-        env = {**os.environ, "CCP_BINDINGS_DIR": str(self.bindings)}
-        env.pop("PROJECT_YAML", None)
-        theirs = subprocess.run(["bash", str(script), "demo", "--check"], capture_output=True, text=True, env=env)
-        self.assertNotIn("docs/delivery/SPEC-MAINTAINER.md", theirs.stdout, theirs.stderr)
-        mine = subprocess.run(["bash", str(script), "demo", "--check"], capture_output=True, text=True,
-                              env={**env, "PROJECT_YAML": str(yml)})
-        self.assertIn("SPEC-MAINTAINER.md: retired", mine.stdout, mine.stderr)
-
-    def test_sync_refuses_a_project_with_no_binding(self):
-        env = {**os.environ, "CCP_BINDINGS_DIR": str(self.bindings)}
-        env.pop("PROJECT_YAML", None)
-        r = subprocess.run(["bash", str(PLANE_ROOT / "scripts" / "sync-product-docs.sh"), "no-binding", "--check"],
-                           capture_output=True, text=True, env=env)
-        self.assertEqual(r.returncode, 2, r.stderr)
-        self.assertIn("no-binding", r.stderr)
 
 
 if __name__ == "__main__":

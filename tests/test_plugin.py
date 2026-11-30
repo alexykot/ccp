@@ -419,31 +419,6 @@ class LaunchdLabel(unittest.TestCase):
         self.assertEqual(out, "dev.ccp.control-plane.otel")  # "a..b" is no reverse-DNS prefix
 
 
-class SyncInPluginMode(unittest.TestCase):
-    def test_a_product_on_the_plugin_has_its_leftover_copies_reported_and_nothing_written(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "prod"
-            (root / ".claude").mkdir(parents=True)
-            (root / ".claude/settings.json").write_text(json.dumps({"enabledPlugins": {"ccp@ccp": True}}))
-            stale = root / "docs/delivery/REVIEW-TRIAGE.md"
-            stale.parent.mkdir(parents=True)
-            text = "> Managed copy of control-plane `templates/docs-delivery/REVIEW-TRIAGE.md` at abcdef1. Edit.\n\nold\n"
-            stale.write_text(text)
-            mine = root / ".claude/agents/delivery-runner.md"
-            mine.parent.mkdir(parents=True)
-            mine.write_text("my own runner, no header\n")
-            yml = Path(d) / "demo.yaml"
-            yml.write_text(binding(product_root=root))
-            r = run(["bash", str(PLANE_ROOT / "scripts/sync-product-docs.sh"), "demo", "--project-yaml", str(yml), "--check"])
-            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-            self.assertIn("DRIFT docs/delivery/REVIEW-TRIAGE.md: retired", r.stdout, r.stdout + r.stderr)
-            self.assertEqual(stale.read_text(), text)
-            self.assertEqual(mine.read_text(), "my own runner, no header\n")  # no header: the product's own, left alone
-            self.assertIn("left alone", r.stdout)
-            self.assertFalse((root / "docs/delivery/CONTROL-PLANE.md").exists())
-            self.assertFalse((root / "CLAUDE.md").exists())
-
-
 class ProtocolFromThePlugin(unittest.TestCase):
     def test_plugin_protocol_doc_resolves_to_the_skill(self):
         import sys
@@ -473,20 +448,6 @@ class ArchitectFromThePlugin(unittest.TestCase):
             self.assertEqual(ar.triage_doc(str(p.root)), f"{p.root}/docs/delivery/REVIEW-TRIAGE.md")
         finally:
             p.cleanup()
-
-
-class SyncFlagsStaleHookEntries(unittest.TestCase):
-    def test_settings_hooks_that_call_copies_are_reported(self):
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "prod"
-            (root / ".claude").mkdir(parents=True)
-            (root / ".claude/settings.json").write_text(json.dumps({"enabledPlugins": {"ccp@ccp": True}}))
-            (root / ".claude/settings.local.json").write_text(json.dumps({"hooks": {"TeammateIdle": [{"hooks": [
-                {"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/runner-idle.sh --queue-root /q"}]}]}}))
-            yml = Path(d) / "demo.yaml"
-            yml.write_text(binding(product_root=root))
-            r = run(["bash", str(PLANE_ROOT / "scripts/sync-product-docs.sh"), "demo", "--project-yaml", str(yml), "--check"])
-            self.assertIn("DRIFT .claude/settings.local.json: stale_hooks", r.stdout, r.stdout + r.stderr)
 
 
 class BindingNeedsNoChange(unittest.TestCase):
