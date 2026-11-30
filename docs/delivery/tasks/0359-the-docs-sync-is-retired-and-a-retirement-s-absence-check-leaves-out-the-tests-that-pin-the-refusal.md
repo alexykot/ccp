@@ -1,7 +1,7 @@
 ---
 task_id: 0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal
 title: scripts/sync-product-docs.sh is retired, as §29.3 ends a fix-up no bound product needs, with its signed §4.3, §9.5 and §19.12 sentences and the design notes that said a sync removes copies; the writing-tasks skill says a retirement's absence check leaves out the tests that pin the refusal; the observability doc and the spec-maintainer script stop carrying a removed launch and its date
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S4", "S9", "S19", "S29"]
@@ -155,4 +155,15 @@ Measured at `d4c05395`:
 
 ## Implementation notes
 
+- Deleted `scripts/sync-product-docs.sh`, `ccp/otel.py`'s `product_block_keys` and `PROJECT_KEYS`, and the three SPEC passages as signed.
+- Tests that ran the script and so went with it, beyond the two the Ruled section names: `tests.test_binding_by_id`'s two sync tests,
+  `tests.test_plugin.SyncInPluginMode` and `SyncFlagsStaleHookEntries`, and `tests.test_team_hosting.TestSync` whole (each only ran the sync).
+  `tests.test_binding_reader.SyncReaderTest` and `tests.test_usage.OtelCli.test_a_product_telemetry_block_is_not_required_and_is_flagged_as_ignored` as ruled.
+  The now-unused `subprocess` import of `tests/test_binding_by_id.py` and `PLANE_ROOT` import of `tests/test_usage.py` went too.
+- `docs/design/plugin.md`: the "Sync in plugin mode" choice bullet was only about the sync, so the whole bullet is dropped.
+- `docs/design/orientation.md`: its history bullets on the sync stay; the last paragraph says nothing checks for the old copies.
+- The skill line is one line of `git grep` for `pin the refusal`, as `doc-01` counts.
+
 ## Verification notes
+- 2026-11-30 — verifier, PR #438 head `200046d` (squash `a19afe0`): APPROVE. Passed: spec-01, code-01, doc-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal.json.
+

@@ -1768,7 +1768,7 @@ tasks:
     depends_on: []
     path: tasks/0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values.md
   - id: 0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal
-    status: pending
+    status: done
     title: scripts/sync-product-docs.sh is retired, as §29.3 ends a fix-up no bound product needs, with its signed §4.3, §9.5 and §19.12 sentences and the design notes that said a sync removes copies; the writing-tasks skill says a retirement's absence check leaves out the tests that pin the refusal; the observability doc and the spec-maintainer script stop carrying a removed launch and its date
     depends_on: []
     path: tasks/0359-the-docs-sync-is-retired-and-a-retirement-s-absence-check-leaves-out-the-tests-that-pin-the-refusal.md

@@ -14,7 +14,7 @@ from unittest import mock
 
 from ccp import cli, config, otel, usage
 from ccp.queue import lib
-from tests.helpers import binding, PLANE_ROOT, Product
+from tests.helpers import binding, Product
 from tests.ledger_helpers import api_request as req, FoldRuns, T0
 
 
@@ -725,32 +725,3 @@ class OtelCli(unittest.TestCase):
         self.assertIn(f"<string>{Q}/bin/ccp</string>", otel._plist(4318))
         from ccp.queue import run_ccp_warning
         self.assertIn("has no bin/ccp", run_ccp_warning())  # the fence names a run checkout that is not there
-
-    def test_a_product_telemetry_block_is_not_required_and_is_flagged_as_ignored(self):
-        import subprocess
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d) / "prod"
-            (root / ".claude").mkdir(parents=True)
-            yml = Path(d) / "demo.yaml"
-            yml.write_text(binding(product_root=root))
-            sync = ["bash", str(PLANE_ROOT / "scripts/sync-product-docs.sh"), "demo", "--project-yaml", str(yml), "--check"]
-            (root / ".claude/settings.json").write_text(json.dumps({"enabledPlugins": {"ccp@ccp": True}}))
-            clean = subprocess.run(sync, capture_output=True, text=True)
-            self.assertNotIn("telemetry", clean.stdout + clean.stderr)
-            (root / ".claude/settings.json").write_text(json.dumps({
-                "enabledPlugins": {"ccp@ccp": True},
-                "env": {"CLAUDE_CODE_ENABLE_TELEMETRY": "1", "OTEL_RESOURCE_ATTRIBUTES": "ccp.project_id=demo", "X": "1"}}))
-            r = subprocess.run(sync, capture_output=True, text=True)
-            self.assertEqual(r.returncode, clean.returncode, r.stdout + r.stderr)
-            self.assertIn("note: .claude/settings.json: env CLAUDE_CODE_ENABLE_TELEMETRY "
-                          "is ignored by Claude Code", r.stdout)
-            self.assertIn("OTEL_RESOURCE_ATTRIBUTES with ccp.project_id is the supported project key", r.stdout)
-            self.assertNotIn("DRIFT .claude/settings.json", r.stdout)
-            # The project id attribute alone is the supported project key: no note.
-            (root / ".claude/settings.json").write_text(json.dumps({
-                "enabledPlugins": {"ccp@ccp": True},
-                "env": {"OTEL_RESOURCE_ATTRIBUTES": "ccp.project_id=demo"}}))
-            r = subprocess.run(sync, capture_output=True, text=True)
-            self.assertNotIn("ignored by Claude Code", r.stdout)
-            self.assertEqual(otel.product_block_keys({"env": {"OTEL_RESOURCE_ATTRIBUTES": "x", "OTEL_LOGS_EXPORTER": "otlp"}}),
-                             ["OTEL_LOGS_EXPORTER"])

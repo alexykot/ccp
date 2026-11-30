@@ -4,8 +4,7 @@ Called through scripts/spec-maintainer-ask.sh (raise, process, blocked). The lea
 is the spec maintainer: the runner messages it, the lead rules in its own session and writes the
 answer file, and `process` applies the answer. Runtime files only (QUEUE_ROOT/questions/).
 Never writes project.yaml, product code or secrets; never sends messages itself: it prints the
-exact actions the calling seat performs. The headless `claude --resume` maintainer, its lock and
-its email were removed on 2026-11-05 (operator ruling D4).
+exact actions the calling seat performs.
 """
 
 from __future__ import annotations

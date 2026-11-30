@@ -233,51 +233,5 @@ class ReadersTest(BindingDir):
         self.assertIn("mystery_key", err.getvalue())
 
 
-class SyncReaderTest(unittest.TestCase):
-    """`scripts/sync-product-docs.sh` reads the binding through the same parser."""
-
-    def setUp(self):
-        self._d = tempfile.TemporaryDirectory()
-        self.addCleanup(self._d.cleanup)
-        self.product = Path(self._d.name).resolve() / "product"
-        self.product.mkdir()
-        self.yml = Path(self._d.name) / "demo.yaml"
-
-    def sync(self, binding: str) -> subprocess.CompletedProcess:
-        self.yml.write_text(f"project_id: demo\nproduct_root: {self.product}\n" + binding)
-        return subprocess.run(["bash", str(PLANE / "scripts" / "sync-product-docs.sh"), "demo",
-                               "--project-yaml", str(self.yml), "--check"], capture_output=True, text=True)
-
-    def test_a_product_that_has_the_maintainer_doc_copy_has_it_reported(self):
-        (self.product / "docs" / "delivery").mkdir(parents=True)
-        (self.product / "docs" / "delivery" / "SPEC-MAINTAINER.md").write_text(
-            "> Managed copy of control-plane `plugin/skills/spec-maintainer/SKILL.md` at abc1234. Edit.\n")
-        r = self.sync("")
-        self.assertIn("SPEC-MAINTAINER.md: retired", r.stdout, r.stderr)
-
-    def test_without_the_doc_there_is_no_such_copy_whatever_the_binding_holds(self):
-        r = self.sync("spec_maintainer:\n  kind: team-lead\n")
-        self.assertNotIn("docs/delivery/SPEC-MAINTAINER.md", r.stdout, r.stderr)
-
-    def test_a_binding_for_another_project_id_is_refused(self):
-        self.yml.write_text(f"project_id: other\nproduct_root: {self.product}\n")
-        r = subprocess.run(["bash", str(PLANE / "scripts" / "sync-product-docs.sh"), "demo",
-                            "--project-yaml", str(self.yml), "--check"], capture_output=True, text=True)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("is project_id other, not demo", r.stderr)
-
-    def test_without_a_project_yaml_the_binding_is_found_in_the_bindings_directory(self):
-        self.yml.write_text(f"project_id: demo\nproduct_root: {self.product}\n")
-        (self.product / "docs" / "delivery").mkdir(parents=True)
-        (self.product / "docs" / "delivery" / "CONTROL-PLANE.md").write_text(
-            "> Managed copy of control-plane `plugin/orientation.md` at abc1234. Edit.\n")
-        env = {**os.environ, "CCP_BINDINGS_DIR": self._d.name}
-        r = subprocess.run(["bash", str(PLANE / "scripts" / "sync-product-docs.sh"), "demo", "--check"],
-                           capture_output=True, text=True, env=env)
-        self.assertNotIn("no project binding", r.stderr)
-        self.assertIn("DRIFT docs/delivery/CONTROL-PLANE.md: retired", r.stdout, r.stderr)
-        self.assertEqual(r.returncode, 1, r.stderr)
-
-
 if __name__ == "__main__":
     unittest.main()

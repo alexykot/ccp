@@ -126,6 +126,8 @@ one not. `ccp tasks dry-run` does not run a marked check, so its dry-run line sa
   Scope names every path it reaches). Use `git grep -nwP`; macOS `git grep -E` ignores `\b`. A
   pattern for a code form allows leading whitespace (`^\s*`), unless the brief rules out nested
   forms. A check that text was removed uses a pattern that the text replacing it does not match.
+  A retirement's absence check leaves `tests/` out of its pathspec, or excludes the tests that pin the refusal of
+  the old value, so they pin it by its value, never by a name joined from two strings.
 - **A check that a branch leaves paths unchanged reads the branch's own diff**
   (`git diff origin/<integration>...HEAD -- <paths>` prints nothing), never a diff from a fixed commit.
 - **A behaviour-preserving change** (move, rename, split) is checked by the tests that already hold

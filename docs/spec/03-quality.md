@@ -297,8 +297,7 @@ Every key above can be set per product, its default in the schema (§8.1). `shap
 ### 19.12 Older commands
 
 `scripts/architecture-review.sh` and `ccp docs audit`, the thin aliases of the architect seat, are
-retired: every bound project has moved to the architect seat. A sync removes a product's leftover
-managed copies of the two older skills and `--check` reports them as `retired`.
+retired: every bound project has moved to the architect seat, and none holds a copy of the two older skills.
 
 ## 20. House rules, budgets and refactors
 

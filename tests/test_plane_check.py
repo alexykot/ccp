@@ -190,7 +190,7 @@ class Archive(SandboxCase):
         self.assertTrue((self.q / "run-task.sh").is_file())
 
     def test_the_retired_docs_sync_stamp_is_a_leftover_that_is_archived(self):
-        stamp = "product-docs" + "-check.json"  # joined: the name is retired from every plane file but this one's data
+        stamp = "product-docs-check.json"
         self.put(stamp, "{}\n")
         code, body, _ = self.ccp("plane", "check")
         self.assertEqual((code, body["root"]), (1, [f"unknown: {stamp}"]))
