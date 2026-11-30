@@ -1,7 +1,7 @@
 ---
 task_id: 0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values
 title: The lead's runner-scope change and the gate ledger's transitions and exit codes move out of scripts/observability/team.py into ccp functions on plain values, tested there, with one team.sh wiring test each; 0351's untested branches and call-site arguments get their tests
-status: pending
+status: done
 kind: refactor
 depends_on: []
 rule_refs: ["E7", "E15"]
@@ -155,3 +155,5 @@ Measured at `d4c05395`:
   `DECIDERS` copied-literal test is dropped (NIT): the accepted and refused deciders are pinned by behaviour.
 
 ## Verification notes
+- 2026-11-30 — verifier, PR #439 head `2bc59a9` (squash `015274a`): APPROVE. Passed: code-01, code-02, test-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values.json.
+

@@ -1758,7 +1758,7 @@ tasks:
     depends_on: []
     path: tasks/0356-a-constant-no-bound-product-sets-is-ignored-and-the-prompt-audit-keeps-no-body-and-is-pruned-by-its-stamp.md
   - id: 0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values
-    status: pending
+    status: done
     title: The lead's runner-scope change and the gate ledger's transitions and exit codes move out of scripts/observability/team.py into ccp functions on plain values, tested there, with one team.sh wiring test each; 0351's untested branches and call-site arguments get their tests
     depends_on: []
     path: tasks/0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values.md
