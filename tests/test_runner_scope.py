@@ -70,12 +70,15 @@ class PointScope(Refusal):
         self.assertEqual(scope, ["0006-f"])
         self.assertEqual(len(warns), 1)
         self.assertIn("bad point: `ccp tasks close` will not", warns[0])
-        # a refusing --review-point is only a warning without a register
+        # no problem, no warning
         self.assertEqual(self.call(entries=None, problem_for=None), (["0006-f"], []))
 
     def test_an_unknown_review_point_refuses_before_anything(self):
         why = "R9 is not in the register"
         msg = self.refused(self.call, ("R8",), ("0006-f",), "R9", False, None, (), (), why, None)
+        self.assertEqual(msg, "runner spawn --review-point: " + why)
+        # a given --scope does not excuse a review point the register refuses
+        msg = self.refused(self.call, ("R8",), ("0006-f",), "R9", True, None, (), (), why, None)
         self.assertEqual(msg, "runner spawn --review-point: " + why)
 
     def test_a_given_scope_is_kept_and_warned_about(self):
@@ -106,6 +109,78 @@ class PointScope(Refusal):
 
     def test_nothing_to_say(self):
         self.assertEqual(self.call(), (["0006-f"], []))
+
+
+class ScopeRequest(Refusal):
+    def test_neither_list_refuses_first(self):
+        self.assertEqual(self.refused(rs.scope_request, [], [], "running"),
+                         "runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)")
+        self.assertEqual(self.refused(rs.scope_request, [], [], "stopped"),  # the empty request is named before the status
+                         "runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)")
+
+    def test_a_runner_that_is_not_running_or_draining_refuses(self):
+        for status in ("idle", "stopped", None):
+            self.assertEqual(self.refused(rs.scope_request, ["0001-a"], [], status),
+                             f"no running runner (work.json status: {status}); "
+                             "use `team.sh runner spawn --scope ...`")
+
+    def test_a_running_or_draining_runner_takes_either_list(self):
+        for status in ("running", "draining"):
+            self.assertIsNone(rs.scope_request(["0001-a"], [], status))
+            self.assertIsNone(rs.scope_request([], ["0001-a"], status))
+
+
+class ScopeChange(Refusal):
+    def change(self, old=("0001-a",), add=(), remove=(), in_flight=(), task_id=None, phase=None):
+        return rs.scope_change(list(old), list(add), list(remove), list(in_flight), task_id, phase)
+
+    def test_added_ids_follow_the_kept_ones_without_duplicates(self):
+        self.assertEqual(self.change(("0001-a", "0002-b"), add=("0003-c", "0001-a", "0004-d")),
+                         (["0001-a", "0002-b", "0003-c", "0004-d"], ["0003-c", "0004-d"], []))
+
+    def test_removed_ids_leave_in_work_json_order(self):
+        self.assertEqual(self.change(("0001-a", "0002-b", "0003-c"), remove=("0003-c", "0001-a")),
+                         (["0002-b"], [], ["0001-a", "0003-c"]))
+
+    def test_an_id_both_added_and_removed_that_the_scope_holds_ends_removed(self):
+        self.assertEqual(self.change(("0001-a", "0002-b"), add=("0001-a",), remove=("0001-a",)),
+                         (["0002-b"], [], ["0001-a"]))  # it is in `old`, so `add` skips it
+
+    def test_a_removal_of_an_id_not_in_scope_changes_nothing(self):
+        self.assertEqual(self.change(("0001-a",), add=("0002-b",), remove=("0009-z",)),
+                         (["0001-a", "0002-b"], ["0002-b"], []))
+
+    def test_no_scope_in_work_json_is_an_empty_one(self):
+        self.assertEqual(rs.scope_change(None, ["0001-a"], [], None, None, None), (["0001-a"], ["0001-a"], []))
+
+    def test_any_task_in_flight_cannot_be_removed(self):
+        msg = self.refused(self.change, ("0001-a", "0002-b", "0003-c"), (), ("0002-b", "0003-c"),
+                           ("0001-a", "0002-b"), "0001-a", "implementing")
+        self.assertEqual(msg, "--remove 0002-b: in flight (work.json in_flight); let the runner finish it, "
+                              "or `ccp tasks release` it first")
+
+    def test_the_task_the_runner_acts_on_cannot_be_removed_unless_it_is_between_phases(self):
+        for phase in ("implementing", "verifying"):
+            self.assertIn("--remove 0001-a: in flight", self.refused(self.change, ("0001-a", "0002-b"), (),
+                                                                      ("0001-a",), (), "0001-a", phase))
+        for phase in (None, "", "done", "idle"):
+            self.assertEqual(self.change(("0001-a", "0002-b"), remove=("0001-a",), task_id="0001-a", phase=phase),
+                             (["0002-b"], [], ["0001-a"]))
+
+    def test_another_tasks_phase_holds_nothing(self):
+        self.assertEqual(self.change(("0001-a", "0002-b"), remove=("0002-b",), task_id="0001-a", phase="implementing"),
+                         (["0001-a"], [], ["0002-b"]))
+
+    def test_the_held_check_comes_before_the_empty_one(self):
+        self.assertIn("in flight", self.refused(self.change, ("0001-a",), (), ("0001-a",), ("0001-a",), None, None))
+
+    def test_a_result_with_no_task_refuses(self):
+        self.assertEqual(self.refused(self.change, ("0001-a", "0002-b"), (), ("0001-a", "0002-b")),
+                         "that would leave the scope empty; use `team.sh runner stop` instead")
+
+    def test_a_removal_made_up_by_an_addition_is_not_empty(self):
+        self.assertEqual(self.change(("0001-a",), add=("0002-b",), remove=("0001-a",)),
+                         (["0002-b"], ["0002-b"], ["0001-a"]))
 
 
 class RefactorScope(unittest.TestCase):
@@ -227,8 +302,9 @@ class ReadinessChecks(unittest.TestCase):
         self.assertEqual((c["ok"], c["detail"]), (False, "`ccp tasks check`: 7 failure(s): e0; e1; e2; e3; e4"))
 
     def test_closed_point_failures_are_counted_and_the_first_five_named(self):
-        c = self.by_name(rs.readiness_checks([], [], [], ["p1", "p2"], None))["closed_points"]
-        self.assertEqual((c["ok"], c["detail"]), (False, "`ccp tasks check --closed-points`: 2 failure(s): p1; p2"))
+        c = self.by_name(rs.readiness_checks([], [], [], [f"p{i}" for i in range(7)], None))["closed_points"]
+        self.assertEqual((c["ok"], c["detail"]),
+                         (False, "`ccp tasks check --closed-points`: 7 failure(s): p0; p1; p2; p3; p4"))
 
     def test_the_runner_worktree_by_state(self):
         def one(state):

@@ -1,8 +1,9 @@
 # observability — the ledger and the seat scripts (SPEC §23, §17, §2)
 
 The scripts here are built on `ccp/lib.py`, which `ccp/CLAUDE.md` maps (house rule E7). `team.py` runs the runner
-teammate's lifecycle and the gate ledger (it reads and writes; its scope, slot and readiness decisions come from
-`ccp/runnerscope.py`, house rules E7 and E15), `spec_maintainer.py` spec questions to the lead (the open-question rule is
+teammate's lifecycle and the gate ledger (it reads and writes; its scope, slot and readiness decisions, and the lead's scope
+change, come from `ccp/runnerscope.py`, and the gate ledger's decisions and status exit code from `ccp/gateledger.py`,
+house rules E7 and E15), `spec_maintainer.py` spec questions to the lead (the open-question rule is
 `ccp/queue.py`'s). The review kit the architect seat runs on (§19) is
 `ccp/architecture_review.py`. The shell scripts are single writers: `set-waiting-on.sh` (the only writer of `waiting_on`), `emit-event.sh`, `heartbeat.sh`,
 `prune-prompts.sh`, `write-prompt-audit.sh`. The status is the board (`ccp board`, §28).

@@ -50,6 +50,16 @@ class TestSpawnDryRun(TeamCase):
         self.assertEqual((res["ready"], self.check(res, "task_log")["ok"]), (False, False))
         self.assertEqual(res["failed"], ["task_log"])
 
+    def test_a_failing_tasks_check_makes_the_dry_run_not_ready(self):
+        self.prod.task("0003-c", deps=["0099-missing"])  # a dependency on no task: `ccp tasks check` fails
+        self.prod.index()
+        code, res, err = self.team("runner", "spawn", "--dry-run", "--scope", "0001-a,0003-c")
+        self.assertEqual(code, 1, err)
+        check = self.check(res, "tasks_check")
+        self.assertEqual((res["ready"], check["ok"], res["failed"]), (False, False, ["tasks_check"]))
+        self.assertIn("`ccp tasks check`: 1 failure(s): ", check["detail"])
+        self.assertIn("0099-missing", check["detail"])
+
     def test_a_live_runner_shows_the_stop_it_would_need_and_is_left_alone(self):
         self.assertEqual(self.team("runner", "spawn", "--scope", "0001-a")[0], 0)
         before = snapshot(self.q)
