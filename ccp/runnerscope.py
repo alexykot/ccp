@@ -187,3 +187,29 @@ def readiness_checks(scope: list[str], ids: list[str], errors: list[str], held: 
         else:
             checks.append({"check": "runner_worktree", "ok": True, "detail": f"{path} would be made by the spawn"})
     return checks
+
+
+def scope_request(add: list[str], remove: list[str], status: Any) -> None:
+    """§10.2, `runner scope`: refuses (exit 2) neither `--add` nor `--remove` given, then a work.json `status` that is
+    not `running` or `draining` (no runner to tell). The caller checks the task ids next, then calls `scope_change`."""
+    if not (add or remove):
+        raise QueueError("runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)", 2)
+    if status not in ("running", "draining"):
+        raise QueueError(f"no running runner (work.json status: {status}); use `team.sh runner spawn --scope ...`", 2)
+
+
+def scope_change(old: list[Any] | None, add: list[str], remove: list[str], in_flight: list[Any] | None,
+                 task_id: Any, phase: Any) -> tuple[list[str], list[str], list[str]]:
+    """§10.2, §16.4: (the scope, the ids added, the ids removed) of a running runner's work.json `scope` (`old`) after
+    `--add` and `--remove`. Refuses (exit 2) a `--remove` id the runner holds (any of work.json's `in_flight`, or its
+    `task_id` with a `phase` other than none, empty, `done` or `idle`), then a change that leaves the scope empty."""
+    held = [t for t in remove if t in (in_flight or [])
+            or (t == task_id and phase not in (None, "", "done", "idle"))]
+    if held:
+        raise QueueError(f"--remove {', '.join(held)}: in flight (work.json in_flight); let the runner finish it, "
+                         "or `ccp tasks release` it first", 2)
+    old = list(old or [])
+    scope = [t for t in old if t not in remove] + [t for t in add if t not in old]
+    if not scope:
+        raise QueueError("that would leave the scope empty; use `team.sh runner stop` instead", 2)
+    return scope, [t for t in scope if t not in old], [t for t in old if t not in scope]

@@ -26,13 +26,12 @@ sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package
 
 from ccp.lib import (LEAD, OPEN_GATE_STATUSES, RUNNER, RUNNER_NAME, die, fmt_dt, looks_like_secret,  # noqa: E402
                  read_json, runner_worktree, utcnow, work_lock, write_json)
-from ccp import promptaudit, runnerscope  # noqa: E402
+from ccp import gateledger, promptaudit, runnerscope  # noqa: E402
 from ccp.queue import QueueError  # noqa: E402
 from ccp.runnerscope import slots_of  # noqa: E402
 import spec_maintainer as sm  # noqa: E402
 
 GATE_CLASSES = ("operator", "spend", "merge", "credential", "security", "reauth", "other")
-DECIDERS = ("design_seat", "operator_via_design_seat")
 RUNNER_AUDIT_TASK = "_runner"
 
 
@@ -81,7 +80,7 @@ def parallel_on(root: Path) -> bool:
 
 
 def refusing(fn: Any, *a: Any, **kw: Any) -> Any:
-    """Call a `runnerscope` decision; its refusal (a `QueueError`) is this script's `die`, message and code as raised."""
+    """Call a `runnerscope` or `gateledger` decision; its refusal (a `QueueError`) is this script's `die`, message and code as raised."""
     try:
         return fn(*a, **kw)
     except QueueError as e:
@@ -431,24 +430,11 @@ def runner_scope(root: Path, rc: dict[str, str], w: dict[str, Any], add: list[st
 
 
 def _runner_scope(root: Path, rc: dict[str, str], w: dict[str, Any], add: list[str], remove: list[str]) -> int:
-    if not (add or remove):
-        die("runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)", 2)
-    if w.get("status") not in ("running", "draining"):
-        die(f"no running runner (work.json status: {w.get('status')}); use `team.sh runner spawn --scope ...`", 2)
+    refusing(runnerscope.scope_request, add, remove, w.get("status"))
     sm.check_task_ids(root, add, "--add")
     sm.check_task_ids(root, remove, "--remove")
-    old = list(w.get("scope") or [])
-    # §16.4: any task the runner holds (in_flight), not only the one it acted on last
-    held = [t for t in remove if t in (w.get("in_flight") or [])
-            or (t == w.get("task_id") and w.get("phase") not in (None, "", "done", "idle"))]
-    if held:
-        die(f"--remove {', '.join(held)}: in flight (work.json in_flight); let the runner finish it, "
-            "or `ccp tasks release` it first", 2)
-    scope = [t for t in old if t not in remove] + [t for t in add if t not in old]
-    if not scope:
-        die("that would leave the scope empty; use `team.sh runner stop` instead", 2)
-    added = [t for t in scope if t not in old]
-    removed = [t for t in old if t not in scope]
+    scope, added, removed = refusing(runnerscope.scope_change, w.get("scope"), add, remove, w.get("in_flight"),
+                                     w.get("task_id"), w.get("phase"))
     msg = (f"Scope change from the lead (team.sh runner scope): now {', '.join(scope)}."
            + (f" Added: {', '.join(added)}." if added else "")
            + (f" Removed: {', '.join(removed)}." if removed else "")
@@ -845,13 +831,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
         p, g = find_gate(root, args.escalation_id)
         eid = g["escalation_id"]
         if args.op == "status":
-            code = 0 if (g.get("status") == "closed" and g.get("decision") == "approved") else (
-                4 if g.get("decision") == "refused" else 3)
             return out({k: g.get(k) for k in ("escalation_id", "task_id", "class", "status", "decision",
-                                              "decided_by", "authority", "resolution")}, code)
-        if g.get("status") == "closed":
-            die(f"gate {eid} is already closed ({g.get('decision')})", 2)
-        was = "operator" if g.get("status") == "waiting_operator" else "design_seat"
+                                              "decided_by", "authority", "resolution")}, gateledger.status_code(g))
+        refusing(gateledger.closed, g)
         if args.op == "ask-operator":
             g.update({"status": "waiting_operator", "updated_at": now_s})
             write_json(p, g)
@@ -861,20 +843,14 @@ def cmd_gate(args: argparse.Namespace) -> int:
             return out({"escalation_id": eid, "outcome": "waiting_operator", **({"warnings": warn} if warn else {}), "actions": [
                 {"action": "ask_operator_in_session", "detail": "Ask the operator here; then team.sh gate decide "
                                                                 f"{eid} --by operator_via_design_seat ..."}]})
-        if args.decision not in ("approved", "refused"):
-            die("--decision must be approved or refused", 2)
-        if not (args.resolution and args.authority):
-            die("--resolution and --authority are required (SPEC §17.9)", 2)
-        by = args.by or ("operator_via_design_seat" if was == "operator" else "design_seat")
-        if by not in DECIDERS:
-            die(f"--by must be one of {', '.join(DECIDERS)}", 2)
-        g.update({"status": "closed", "decision": args.decision, "decided_by": by, "authority": args.authority,
-                  "resolution": args.resolution, "decided_at": now_s, "updated_at": now_s})
+        g.update({**refusing(gateledger.decision, g, args.decision, args.resolution, args.authority, args.by),
+                  "decided_at": now_s, "updated_at": now_s})
         if looks_like_secret(json.dumps(g)):
             die("refusing secret-like value in gate")
         write_json(p, g)
         emit(root, g["task_id"], LEAD, "gate", "decided",
-             {"escalation_id": eid, "decision": args.decision, "decided_by": by, "authority": args.authority})
+             {"escalation_id": eid, "decision": args.decision, "decided_by": g["decided_by"],
+              "authority": args.authority})
         sm.set_wait(root, "clear", g["task_id"], "gate_decided", LEAD, pid, eid)
         return out({"escalation_id": eid, "outcome": args.decision, "actions": [{
             "action": "message_teammate", "name": holder_name(root, str(g.get("task_id") or "")),

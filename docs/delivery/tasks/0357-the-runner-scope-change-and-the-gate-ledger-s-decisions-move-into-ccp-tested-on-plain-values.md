@@ -136,4 +136,22 @@ Measured at `d4c05395`:
 
 ## Implementation notes
 
+- `ccp/runnerscope.py` gains `scope_request` and `scope_change`; `ccp/gateledger.py` (new) holds `DECIDERS`,
+  `status_code`, `closed` and `decision`. `team.py`'s `_runner_scope` calls `scope_request`, `sm.check_task_ids` for
+  `--add` and `--remove`, then `scope_change`; `cmd_gate` calls `status_code`, `closed` (ahead of `ask-operator`, where
+  the refusal was) and `decision`. Both go through `refusing`, which now names `gateledger` besides `runnerscope`.
+- Choices the task left open, the narrowest reading: `closed(gate)` returns None and raises (it is not a predicate);
+  `decision` re-checks `closed`, so it is right alone as the task's text has it; the gate's `decided_by` for the
+  `gate decided` event comes from the fields `decision` returns.
+- Premises re-measured at `1a81e22e`: the refusal grep still prints 7 lines (`team.py` is 943 lines after 0356, not
+  956); `test_team_hosting.py` has 46 tests by the task's count (53 at `d4c05395`, 0356 and 0359 removed some).
+- E15: the four refusal lines of `test_scope_add_remove` (with their comment and the `runner stop` only they needed)
+  and `test_open_decide_status`'s missing-authority line are gone; their branches are `ScopeRequest`, `ScopeChange`
+  (`tests/test_runner_scope.py`) and `tests/test_gate_ledger.py`.
+- `ReadinessChecks`' closed-point test passes seven entries; the unknown-review-point test also refuses with `--scope`
+  given; the comment above `PointScope`'s no-problem call reads "no problem, no warning".
+- Fix round 1: the new refusal tests assert each refusal's exit code and a distinguishing token inline (`assertIn`), no
+  hoisted message constants, so no 40+ character prose literal is added (the review's MINOR, first option). The
+  `DECIDERS` copied-literal test is dropped (NIT): the accepted and refused deciders are pinned by behaviour.
+
 ## Verification notes
