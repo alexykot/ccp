@@ -1105,7 +1105,11 @@ def _prompt(cfg: config.Config, a: argparse.Namespace):
 def cmd_prompt(cfg: config.Config, a: argparse.Namespace) -> int:
     """`ccp prompt <phase> <task>`, or `ccp prompt env <worktree>`: the dry render of `prompts.worker_env`
     (SPEC §13.3), plain lines on stdout, nothing written and no board refresh; or `ccp prompt render <phase>`:
-    the phase's prompt with placeholder values, on stdout, reading no task and writing nothing (SPEC §13.2)."""
+    the phase's prompt with `{name}` placeholder values, on stdout, reading no task and writing nothing (SPEC §13.2);
+    `--on` is render's only, refused with any other phase (exit 2)."""
+    if a.on and a.phase != "render":
+        print("ccp prompt: --on is render's only", file=sys.stderr)
+        return 2
     if a.phase not in ("env", "render"):
         return _toolkit(_prompt)(cfg, a)
     from ccp import prompt  # noqa: PLC0415

@@ -1763,7 +1763,7 @@ tasks:
     depends_on: []
     path: tasks/0357-the-runner-scope-change-and-the-gate-ledger-s-decisions-move-into-ccp-tested-on-plain-values.md
   - id: 0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values
-    status: pending
+    status: done
     title: ccp prompt render fills each value as {name}, which a dry run runs, and refuses --on for any other phase; the prompt tests build their values from it and lose two tombstones; render is tested with no QUEUE_ROOT, the Lanes test reads the pack's module example, and the language-pack doc names module_example and the kind group
     depends_on: []
     path: tasks/0358-ccp-prompt-render-fills-values-a-dry-run-runs-and-the-prompt-tests-build-on-its-values.md
