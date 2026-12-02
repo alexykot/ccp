@@ -7,7 +7,7 @@ depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-a
 spec_refs: ["S2", "S10", "S20", "S29"]
 review_refs: ["ar-20261201T043621Z-0ea1#F09"]
 review_point: R41
-paths: ["ccp/config.py", "ccp/lib.py", "ccp/lifecycle.py", "ccp/upgrade.py", "ccp/cli.py", "ccp/tasklog.py", "ccp/board.py", "ccp/usage.py", "plugin/agents/delivery-runner.md", "plugin/hooks/runner-idle.sh", "docs/design/architect.md", "contracts/plane_config.schema.json", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_architect_default_on.py", "tests/test_architect_on.py", "tests/test_kinds.py", "tests/test_rules.py", "tests/test_team_hosting.py", "tests/test_toolkit.py", "tests/test_init.py", "tests/test_init_session_settings.py", "tests/test_rotation.py", "tests/rotation_fixture.py", "tests/test_rotation_refill.py", "tests/test_runner_idle_rotation.py", "tests/test_short_binding.py", "tests/test_tasklog_adopt.py"]
+paths: ["ccp/config.py", "ccp/lib.py", "ccp/lifecycle.py", "ccp/upgrade.py", "ccp/cli.py", "ccp/tasklog.py", "ccp/board.py", "ccp/usage.py", "plugin/agents/delivery-runner.md", "plugin/hooks/runner-idle.sh", "docs/design/architect.md", "contracts/plane_config.schema.json", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_architect_default_on.py", "tests/test_architect_on.py", "tests/test_kinds.py", "tests/test_rules.py", "tests/test_team_hosting.py", "tests/test_toolkit.py", "tests/test_init.py", "tests/test_init_session_settings.py", "tests/test_rotation.py", "tests/rotation_fixture.py", "tests/test_rotation_refill.py", "tests/test_runner_idle_rotation.py", "tests/test_short_binding.py", "tests/test_tasklog_adopt.py", "contracts/project.schema.json", "ccp/init.py", "docs/design/team.md", "plugin/skills/writing-tasks/SKILL.md"]
 clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end", "0362-the-suite-gate-health-and-timeout-constants-end", "0363-the-allowance-parallel-and-usage-advice-constants-end"]
 sign_off: brief
 adopt: "none"
@@ -70,6 +70,9 @@ Measured at `3b571a5f`:
   `3b571a5f`: 3 lines; the integer architect keys are checked through `_INTS` (`max_days`, `grace_tasks`,
   `triage_grace_tasks`, `call_timeout_minutes` among its 9 entries, read at `3b571a5f`).
 - `git grep -n test_the_pre_rename_ask_verb_is_gone -- tests` at `3b571a5f`: 1 line.
+- `git grep -n 'still applies' -- contracts/project.schema.json` at `3b571a5f`: 3 lines, one per runner limit;
+  `git grep -n '"constant":' -- ccp/init.py` at `3b571a5f`: 1 line (`binding_shape_warnings`);
+  `git grep -n 'request context at its limit' -- docs/design/team.md` at `3b571a5f`: 1 line.
 
 **Ruled.**
 - The 7 plane.json keys end through 0361's mechanism (from `_CONSTANT_KEYS` to `_ENDED_KEYS`, or a plain `REMOVED`
@@ -83,9 +86,17 @@ Measured at `3b571a5f`:
   `lib.RUNNER_LIMITS` becomes the two constants by their short names, `{"after_tasks": 4, "idle_limit": 3}`, read by
   `lifecycle.rotation_knobs` (which returns the task count alone) and `ccp/cli.py`'s idle limit; `lib.runner_limits`
   goes. `ccp where` still reports `idle_limit`; `plugin/hooks/runner-idle.sh`'s comment stops naming a binding's value.
+- The binding contract and init follow: `contracts/project.schema.json`'s three runner-limit properties hold only
+  `default`, `deprecated` and a description starting `Removed (SPEC §29.3)` naming the constant, as 0361 rules for
+  plane.json; `init.binding_shape_warnings` in `ccp/init.py` loses its `"constant"` outcome, and its `removed` text
+  carries the finding's `why` when it has one, so a kept binding's `rotate_after_tasks` reads "which the plane no
+  longer reads (a constant in code, 4)". `tests.test_init`'s
+  `test_every_removed_key_and_runner_limit_is_named_and_the_kept_ones_are_not` keeps asserting `a constant in code, 4`
+  for `runner.rotate_after_tasks`.
 - The context trigger goes: `lifecycle.rotation_due`'s context branch and its `trigger: "context"` result, and
   `usage.runner_context` if nothing else calls it. `plugin/agents/delivery-runner.md` says rotation is due when the
-  count reaches 4.
+  count reaches 4, and `docs/design/team.md` drops "or the latest request context at its limit".
+  `plugin/skills/writing-tasks/SKILL.md` names the refactor mode as the plane's (§20.4), not `refactor_in_scope: "deps"`.
 - Tests: as 0361 rules. A rotation test that lowered the task limit records a slot's `tasks_done` at 4 instead; the
   context-trigger tests go with the trigger; `tests.test_short_binding.Limits` tests that a limit a binding sets is a
   removed key. New tests: `tests.test_plane_json_constants.EndedKeys.test_the_architect_and_board_keys_are_ended`
@@ -103,7 +114,9 @@ binding reader and the runner brief.
 
 - **In:** `ccp/config.py`; `ccp/lib.py`; `ccp/lifecycle.py`; `ccp/upgrade.py`; `ccp/cli.py` (the idle limit);
   `ccp/tasklog.py` and `ccp/board.py` (the refactor mode); `ccp/usage.py` (`runner_context`, if unused);
-  `plugin/agents/delivery-runner.md`; `plugin/hooks/runner-idle.sh` (its comment); `docs/design/architect.md`;
+  `plugin/agents/delivery-runner.md`; `plugin/hooks/runner-idle.sh` (its comment); `contracts/project.schema.json`
+  (the runner limits); `ccp/init.py` (`binding_shape_warnings`); `docs/design/team.md`;
+  `plugin/skills/writing-tasks/SKILL.md` (the refactor mode); `docs/design/architect.md`;
   `contracts/plane_config.schema.json`; the test modules in `paths`; the SPEC, signed:
 
   CURRENT (`docs/spec/01-model.md` at `3b571a5f`), §2.6:
@@ -154,14 +167,17 @@ binding reader and the runner brief.
   expect: exit 0.
   dry run (`3b571a5f`): exit 1, 447 tests, 2 errors: the 2 named new tests do not exist; every other test in the named modules passed.
 - id: `code-02`
-  story: As a maintainer, no binding-constant registry, context trigger or dropped value's load check is left.
+  story: As a maintainer, no binding-constant registry, context trigger, dropped value's load check, constant runner limit in the binding contract or init, or design note of the trigger is left.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nP '\bat_context\b|binding_constants|registry=|"trigger": "context"' -- ccp scripts plugin`.
     2. Run `git grep -n 'context limit' -- plugin ccp`.
     3. Run `git grep -nE '(drift_ratio|refactor_in_scope|board\.refresh_minutes) must' -- ccp/config.py`.
-  expect: steps 1, 2 and 3 each print nothing (git grep's exit 1).
-  dry run (`3b571a5f`): step 1 exit 0, 12 lines; step 2 exit 0, 3 lines; step 3 exit 0, 3 lines.
+    4. Run `git grep -n 'still applies' -- contracts/project.schema.json`.
+    5. Run `git grep -n '"constant":' -- ccp/init.py`.
+    6. Run `git grep -n 'request context at its limit' -- docs/design/team.md`.
+  expect: steps 1 to 6 each print nothing (git grep's exit 1).
+  dry run (`3b571a5f`): step 1 exit 0, 12 lines; step 2 exit 0, 3 lines; step 3 exit 0, 3 lines; step 4 exit 0, 3 lines; step 5 exit 0, 1 line; step 6 exit 0, 1 line.
 - id: `test-01`
   story: As a maintainer, no test pins a retired gate verb's absence.
   setup: A checkout of the PR head (any seat).

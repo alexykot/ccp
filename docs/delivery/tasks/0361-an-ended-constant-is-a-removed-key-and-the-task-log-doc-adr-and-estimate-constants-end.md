@@ -7,7 +7,7 @@ depends_on: []
 spec_refs: ["S5", "S21", "S29"]
 review_refs: ["ar-20261201T043621Z-0ea1#F02", "ar-20261201T043621Z-0ea1#F10", "ar-20261201T043621Z-0ea1#F11"]
 review_point: R41
-paths: ["ccp/config.py", "ccp/upgrade.py", "ccp/cli.py", "ccp/init.py", "ccp/tasklog.py", "ccp/pkgdocs.py", "contracts/plane_config.schema.json", "docs/spec/01-model.md", "docs/spec/03-quality.md", "ccp/CLAUDE.md", "scripts/observability/CLAUDE.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_adr.py", "tests/test_allowance_windows.py", "tests/test_binding_reader.py", "tests/test_calibrate.py", "tests/test_delivery_ids.py", "tests/test_doc_rules.py", "tests/test_estimate.py", "tests/test_models_block.py", "tests/test_pkgdocs_config.py", "tests/test_plugin.py", "tests/test_prompt_model.py", "tests/test_prompt_review_refs.py", "tests/test_review_points.py", "tests/test_spec_maintainer_task_ids.py", "tests/test_task_format.py", "tests/test_task_placeholders.py", "tests/test_tasklog.py", "tests/test_promptaudit.py", "tests/test_architect.py", "tests/test_team_hosting.py"]
+paths: ["ccp/config.py", "ccp/upgrade.py", "ccp/cli.py", "ccp/init.py", "ccp/tasklog.py", "ccp/pkgdocs.py", "contracts/plane_config.schema.json", "docs/spec/01-model.md", "docs/spec/03-quality.md", "ccp/CLAUDE.md", "scripts/observability/CLAUDE.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_adr.py", "tests/test_allowance_windows.py", "tests/test_binding_reader.py", "tests/test_calibrate.py", "tests/test_delivery_ids.py", "tests/test_doc_rules.py", "tests/test_estimate.py", "tests/test_models_block.py", "tests/test_pkgdocs_config.py", "tests/test_plugin.py", "tests/test_prompt_model.py", "tests/test_prompt_review_refs.py", "tests/test_review_points.py", "tests/test_spec_maintainer_task_ids.py", "tests/test_task_format.py", "tests/test_task_placeholders.py", "tests/test_tasklog.py", "tests/test_promptaudit.py", "tests/test_architect.py", "tests/test_team_hosting.py", "ccp/estimate.py", "ccp/calibrate.py", "tests/test_forecast.py", "docs/design/plugin.md", "docs/design/allowance.md", "plugin/skills/writing-tasks/SKILL.md"]
 clashes_with: ["0191-the-grace-release-ends", "0362-the-suite-gate-health-and-timeout-constants-end", "0363-the-allowance-parallel-and-usage-advice-constants-end", "0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone"]
 sign_off: brief
 adopt: "none"
@@ -120,6 +120,15 @@ Measured at `3b571a5f`:
   replacing `Constants.test_an_ended_constant_set_to_another_value_is_ignored_with_a_warning_naming_it` and its
   patched test constant; and `tests.test_short_plane_json.UpgradeStatus.test_an_ended_key_is_asked_to_be_deleted_as_removed`,
   replacing `test_an_ended_constant_s_change_says_the_value_is_ignored`.
+- The branches only another value of this task's keys reached include `estimate.suffixes`' read of
+  `estimate.path_suffixes` in `ccp/estimate.py` and `calibrate.settings`' read of `estimate.calibration` in
+  `ccp/calibrate.py` (its `k` branch: the constant's `k` is null); each reads the constant, or goes with its branch, and
+  `tests/test_estimate.py`, `tests/test_calibrate.py` and `tests/test_forecast.py` stop setting them as knobs.
+- The docs that name an ended key as a setting say what the plane does: `docs/design/plugin.md`'s two
+  `task_log.index: false` passages go (every product keeps the index); `docs/design/allowance.md` names the built-in
+  path suffixes, the class size and the calibration figures as the plane's, not `estimate.path_suffixes`,
+  `plane.json estimate.k` and `estimate.calibration.*`; `plugin/skills/writing-tasks/SKILL.md` says the plane's kind
+  table says which refs a kind cites, not `task_log.kinds`.
 - F10: `tests.test_promptaudit.PromptAudit.test_the_ended_keys_a_product_still_sets_keep_no_text_and_prune_no_audit`
   goes (the loader test above holds a removed key). The no-body assert stays in `Write`, in `Writer`'s
   `test_the_argv_prompt_is_replaced_and_no_text_is_kept` and in `PromptAudit.test_an_audit_has_the_hash_and_no_text`
@@ -137,7 +146,9 @@ touch the same loader, so they are recorded as a clash; whichever lands second r
 ## Scope
 
 - **In:** `ccp/config.py`; `ccp/upgrade.py`; `ccp/cli.py`, `ccp/init.py`, `ccp/tasklog.py` (the index-off branches
-  only); `ccp/pkgdocs.py` (a branch only another `doc_name` reached, if any); `contracts/plane_config.schema.json`;
+  only); `ccp/pkgdocs.py` (a branch only another `doc_name` reached, if any); `ccp/estimate.py`, `ccp/calibrate.py`
+  (the estimate keys' branches); `docs/design/plugin.md`, `docs/design/allowance.md` and
+  `plugin/skills/writing-tasks/SKILL.md` (the ended keys named as settings); `contracts/plane_config.schema.json`;
   `ccp/CLAUDE.md`; `scripts/observability/CLAUDE.md`; the test modules in `paths`; the SPEC, signed:
 
   CURRENT (`docs/spec/01-model.md` at `3b571a5f`), §5.7:
@@ -180,9 +191,9 @@ touch the same loader, so they are recorded as a clash; whichever lands second r
   story: As an operator, an ended key set in plane.json is ignored with the removed key's warning naming its constant, upgrade status asks me to delete it, and the tests that used the keys as knobs pass.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
-    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_plane_json_constants.EndedKeys.test_each_ended_key_is_removed_naming_its_constant_and_keeps_it_in_its_block tests.test_plane_json_constants.EndedKeys.test_an_ended_keys_schema_holds_only_default_deprecated_and_description tests.test_short_plane_json.Removed.test_an_ended_key_set_in_plane_json_is_ignored_with_a_warning_naming_the_constant tests.test_short_plane_json.UpgradeStatus.test_an_ended_key_is_asked_to_be_deleted_as_removed tests.test_plane_json_constants tests.test_short_plane_json tests.test_plane_config_defaults tests.test_config_unknown_keys tests.test_adr tests.test_allowance_windows tests.test_binding_reader tests.test_calibrate tests.test_delivery_ids tests.test_doc_rules tests.test_estimate tests.test_models_block tests.test_pkgdocs_config tests.test_plugin tests.test_prompt_model tests.test_prompt_review_refs tests.test_review_points tests.test_spec_maintainer_task_ids tests.test_task_format tests.test_task_placeholders tests.test_tasklog`.
+    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_plane_json_constants.EndedKeys.test_each_ended_key_is_removed_naming_its_constant_and_keeps_it_in_its_block tests.test_plane_json_constants.EndedKeys.test_an_ended_keys_schema_holds_only_default_deprecated_and_description tests.test_short_plane_json.Removed.test_an_ended_key_set_in_plane_json_is_ignored_with_a_warning_naming_the_constant tests.test_short_plane_json.UpgradeStatus.test_an_ended_key_is_asked_to_be_deleted_as_removed tests.test_plane_json_constants tests.test_short_plane_json tests.test_plane_config_defaults tests.test_config_unknown_keys tests.test_adr tests.test_allowance_windows tests.test_binding_reader tests.test_calibrate tests.test_delivery_ids tests.test_doc_rules tests.test_estimate tests.test_models_block tests.test_pkgdocs_config tests.test_plugin tests.test_prompt_model tests.test_prompt_review_refs tests.test_review_points tests.test_spec_maintainer_task_ids tests.test_task_format tests.test_task_placeholders tests.test_tasklog tests.test_forecast`.
   expect: exit 0.
-  dry run (`3b571a5f`): exit 1, 506 tests, 4 errors: the 4 named new tests do not exist; every other test in the named modules passed.
+  dry run (`3b571a5f`): exit 1, 559 tests, 4 errors: the 4 named new tests do not exist; every other test in the named modules passed.
 - id: `code-02`
   story: As a maintainer, there is one way to end a key: no ended flag or branch is left.
   setup: A checkout of the PR head (any seat).

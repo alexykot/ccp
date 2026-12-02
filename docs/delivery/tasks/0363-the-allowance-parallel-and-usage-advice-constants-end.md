@@ -7,7 +7,7 @@ depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-a
 spec_refs: ["S24", "S25", "S27", "S29"]
 review_refs: []
 review_point: R41
-paths: ["ccp/config.py", "ccp/usage.py", "ccp/forecast.py", "ccp/parallel.py", "ccp/health.py", "ccp/cli.py", "contracts/plane_config.schema.json", "docs/spec/04-observability.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_allowance_windows.py", "tests/test_machine_account.py", "tests/test_session_park.py", "tests/test_board_seats.py", "tests/test_parallel_claims.py", "tests/test_usage_reading.py", "tests/test_usage_advice.py"]
+paths: ["ccp/config.py", "ccp/usage.py", "ccp/forecast.py", "ccp/parallel.py", "ccp/health.py", "ccp/cli.py", "contracts/plane_config.schema.json", "docs/spec/04-observability.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_allowance_windows.py", "tests/test_machine_account.py", "tests/test_session_park.py", "tests/test_board_seats.py", "tests/test_parallel_claims.py", "tests/test_usage_reading.py", "tests/test_usage_advice.py", "ccp/seats.py", "tests/board_seats_fixture.py"]
 clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end", "0362-the-suite-gate-health-and-timeout-constants-end", "0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone"]
 sign_off: brief
 adopt: "none"
@@ -68,6 +68,10 @@ Measured at `3b571a5f`:
   plain `REMOVED` entry (`why`: "the advice reads every request, or those since `--since` (§24.6)"), outside
   `USAGE_DEFAULTS["advice"]` and `config.ENDED`, and joins the schema test's tuple of ended keys no code reads; any
   other key here whose last reader goes is handled the same way and named in the report.
+- `telemetry.design_seat`'s readers go with their branches: `config.design_seat`'s `given` branch and
+  `ccp/seats.py`'s `set_here` source line (the board names `models.lead` as the source); with no reader left, the key
+  is a plain `REMOVED` entry as `window_hours` is. `tests/test_board_seats.py` and `tests/board_seats_fixture.py`
+  stop setting it.
 - Tests: as 0361 rules (patch the block's defaults dict in process where the branch is still reachable with the
   constant; a test that proved only that a set value applied, or was refused at load, goes). New test:
   `tests.test_plane_json_constants.EndedKeys.test_the_allowance_parallel_and_advice_keys_are_ended` (each of the 10
@@ -79,8 +83,8 @@ constant; recorded as a clash because both change the loader and `ccp/usage.py`.
 
 ## Scope
 
-- **In:** `ccp/config.py`; `ccp/usage.py`, `ccp/forecast.py`, `ccp/parallel.py`, `ccp/health.py`, `ccp/cli.py`
-  (branches only another value reached, and the advice window); `contracts/plane_config.schema.json`; the test
+- **In:** `ccp/config.py`; `ccp/usage.py`, `ccp/forecast.py`, `ccp/parallel.py`, `ccp/health.py`, `ccp/cli.py`,
+  `ccp/seats.py` (branches only another value reached, and the advice window); `contracts/plane_config.schema.json`; the test
   modules in `paths`; the SPEC, signed:
 
   CURRENT (`docs/spec/04-observability.md` at `3b571a5f`), §24.6:

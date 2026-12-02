@@ -70,10 +70,8 @@ All reshape phases have landed.
     - `ccp tasks check`'s Scope-path warning reads paths inside a quoted CURRENT or PROPOSED passage (0336). Drawn
       twice (0336, 0359; `ar-20261201T043621Z-0ea1` F07): a warning only, gone once the task is done, and leaving
       quotes out narrows §5.6's stated rule. Its one known cause is a SPEC retirement note naming a retired path,
-      which that triage's question 3 (F08) would cut. Trigger: a brief draws it after that answer; then a task with a
+      which that triage's F08 cut (signed) removes. Trigger: a brief draws it after that cut lands; then a task with a
       signed §5.6 passage.
-    - `kind_forbids` forbids `adr_refs` for a configured kind whose own `refs_any` leaves it out (0338). Trigger: a
-      bound product configures a kind with its own `refs_any`; then §5.4 rules whether a kind forbids what it omits.
     - `ccp report`'s follow-ups near-miss warning reads a fenced heading (0332). Trigger: the next task that touches
       the report's follow-ups reading moves both patterns to `ccp/mdsection.py` (E22).
     - `ccp/suite.py`'s `_alive` mixes process I/O with its judgement (0339, E15). Trigger: the next task that changes
@@ -99,6 +97,17 @@ All reshape phases have landed.
     `standing` record move into `ccp/runnerscope.py` and `ccp/gateledger.py`, each branch then tested on plain
     values; the pins are `refusing(gateledger.closed, g)` before `gate ask-operator` and `_runner_scope`'s
     `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys).
+  - `ar-20261201T043621Z-0ea1` F06, signed by the operator (2026-12-02, question 2 (a)): the prompt audit's
+    `env_stripped` and `wallet` fields go from `scripts/observability/write-prompt-audit.sh`, the contract and §23.8,
+    whose sentence becomes "- The file holds the argv, the git head, the worktree, the task's path and spec refs, and
+    the prompt's sha256 and length (`prompt_chars`)." (its CURRENT and PROPOSED are in that review record). Signed,
+    tasked at the next triage with a free slot.
+  - `ar-20261201T043621Z-0ea1` F08, signed by the operator (2026-12-02, question 3 (a)): the SPEC's four retirement
+    notes are cut (§19.12 with its heading; §18.4's "The twelve-hour runaway backstop is retired (ADR-0032)."; §23.4's
+    retired snapshot scripts, keeping "The board is the status; `emit-event.sh` and `set-waiting-on.sh` remain as
+    single writers built on `ccp`'s own library (§10.6)."; and §29.4's note on `.control-plane/` and `vendor`),
+    and `docs/design/orientation.md`'s managed-copies section shrinks to one sentence naming the plugin. The CURRENT
+    text is in that review record. Signed, tasked at the next triage with a free slot.
   - `ar-20261201T043621Z-0ea1` F05: the binding resolver still falls back to `QUEUE_ROOT/project.yaml`, the retired
     queue copy. At that triage most bound queues still held one, each superseded by a binding. Trigger: no bound
     queue holds a `project.yaml` a binding does not supersede, and R41's constant tasks are merged; then a task

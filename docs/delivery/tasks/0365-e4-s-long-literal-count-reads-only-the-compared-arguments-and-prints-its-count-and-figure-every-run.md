@@ -42,7 +42,8 @@ Measured at `3b571a5f`:
   `parsed`, `tracked` and `_literal` (`python3 -B` from the repo root) at `3b571a5f`: 431. The figure this task sets
   is 431 + 10 = 441.
 - `git grep -n 'e4-count --max' -- docs/delivery/plane.json` at `3b571a5f`: 1 line, `--max 447`; this triage's PR
-  sets it to 440, the current rule's count.
+  sets it to 450, the current rule's count (440) plus 10, as E4's applied text says. This task, changing the rule,
+  sets 441.
 
 **Ruled.**
 - `_long_assert` counts an `assert…` call when one of its compared arguments holds a string of 40 or more characters
@@ -93,7 +94,7 @@ because 0191's `paths` take every test file. No other open task touches `scripts
   steps:
     1. Run `git grep -c 'e4-count --max 441' -- docs/delivery/plane.json`.
   expect: `docs/delivery/plane.json:1`.
-  dry run (`3b571a5f`): exit 1, no output (the figure at this commit is 447; this triage's PR sets 440).
+  dry run (`3b571a5f`): exit 1, no output (the figure at this commit is 447; this triage's PR sets 450, where it also fails).
 
 ## Implementation notes
 

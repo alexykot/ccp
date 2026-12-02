@@ -31,7 +31,7 @@ is ignored with a warning instead. The code that read the old places is gone.
 - **Operator prerequisite, before the claim:** every bound product has taken the required steps
   (`ccp upgrade status` in each lists none of 0182, 0183 or 0185 as not taken). The lead holds this
   task (`ccp tasks hold`) until the products' leads confirm it; the plane itself takes them in 0190.
-- Not ended here: constants. A constant key no bound product sets ends as a removed key by §29.3 (0356), and the
+- Not ended here: constants. A constant key no bound product sets ends by §29.3 (0356; a removed key from 0361), and the
   operator's answer of 2026-11-30 to triage `ar-20261130T163933Z-c749` ends every such key in 0361 to 0364; removed
   keys keep being ignored with a warning.
 - Today, at `e9ff0fc`: the old places are read by name in
