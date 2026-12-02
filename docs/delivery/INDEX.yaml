@@ -1798,7 +1798,7 @@ tasks:
     depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
     path: tasks/0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone.md
   - id: 0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run
-    status: pending
+    status: done
     title: E4's long-literal count reads only an assert's compared arguments, never its msg, prints its count and figure on every run, and its figure is the count at triage ar-20261201T043621Z-0ea1's head plus 10
     depends_on: []
     path: tasks/0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run.md

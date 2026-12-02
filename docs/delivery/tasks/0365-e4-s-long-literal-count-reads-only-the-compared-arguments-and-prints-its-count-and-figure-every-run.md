@@ -1,7 +1,7 @@
 ---
 task_id: 0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run
 title: E4's long-literal count reads only an assert's compared arguments, never its msg, prints its count and figure on every run, and its figure is the count at triage ar-20261201T043621Z-0ea1's head plus 10
-status: pending
+status: done
 kind: refactor
 depends_on: []
 rule_refs: ["E4"]
@@ -11,7 +11,7 @@ paths: ["scripts/house_checks.py", "docs/delivery/plane.json", "tests/test_self_
 clashes_with: ["0191-the-grace-release-ends"]
 adopt: "none"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-02
 ---
 
 # Task: 0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run
@@ -111,3 +111,5 @@ because 0191's `paths` take every test file. No other open task touches `scripts
   member of `ONE_ARGUMENT_ASSERTS` is pinned; a recorded mutation dropping either name now fails the test.
 
 ## Verification notes
+- 2026-12-02 — verifier, PR #442 head `f17fa1b` (squash `811ca72`): APPROVE. Passed: code-01, code-02, code-03. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run.json.
+
