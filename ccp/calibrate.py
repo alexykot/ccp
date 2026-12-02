@@ -6,7 +6,7 @@ The command is `estimate calibration` (`docs/cli`): the factors, their sample si
 `estimate._pair`: the latest row of the source made before the start, a live one ahead of a backfilled
 one). Per source (baseline, agent) and per metric (wall, tokens, cost) a pair is (actual, P50, P90),
 with the estimate's kind and family; oldest merge first. Each pair weighs 0.5 ** (age / half_life),
-its age counted in merges among the source's pairs (`estimate.calibration.half_life`, default 40):
+its age counted in merges among the source's pairs (`HALF_LIFE`, 40):
 recent tasks weigh more, and a process change shows within a few dozen merges.
 
 **The bias** (`bias`): the weighted median of actual/P50, overall and by kind and by family. A group's
@@ -19,8 +19,7 @@ weighted, so two small outlying families do not outweigh a large one near the ce
 n/(n+k) with k = (pi/2) sigma^2 / tau^2 is the posterior weight of a group's own median. With too
 few groups (3 with 2 or more pairs) k is K_DEFAULT (10); it is kept within K_BOUNDS (5 to 100: a
 group of 5 pairs carries at most half its own weight), and with no between-group variance beyond
-noise (tau^2 <= 0) it is the upper bound: every group takes its prior. `estimate.calibration.k`
-fixes it instead.
+noise (tau^2 <= 0) it is the upper bound: every group takes its prior.
 
 **The width** (`width`): after the bias, the share of actuals at or under P50'·(P90/P50)^s should be
 0.9. Each pair needs s_i = log(actual/P50') / log(P90/P50) (a P90 at or under its P50 counts as the
@@ -98,8 +97,7 @@ ROW_KEY = {"wall": "total", "tokens": "tokens", "cost": "cost_usd"}
 
 def settings(cfg: Any = None) -> dict[str, Any]:
     c = ((getattr(cfg, "estimate", None) or {}).get("calibration") or {}) if cfg is not None else {}
-    return {"half_life": float(c.get("half_life") or HALF_LIFE), "min_pairs": int(c.get("min_pairs") or MIN_PAIRS),
-            "k": float(c["k"]) if c.get("k") is not None else None}
+    return {"half_life": float(c.get("half_life") or HALF_LIFE), "min_pairs": int(c.get("min_pairs") or MIN_PAIRS)}
 
 
 # ------------------------------------------------------------------------------------ maths
@@ -191,10 +189,7 @@ def fit_metric(items: list[dict[str, Any]], s: dict[str, Any]) -> dict[str, Any]
         by["family"].setdefault(it["family"], []).append((x, w))
         fam_kind.setdefault(it["family"], {}).setdefault(it["kind"], 0.0)
         fam_kind[it["family"]][it["kind"]] += w
-    if s.get("k") is not None:
-        k, k_note = float(s["k"]), "set in plane.json"
-    else:
-        k, k_note = _k(by["family"])
+    k, k_note = _k(by["family"])
     kinds = {}
     for g, xs in sorted(by["kind"].items()):
         med = wquantile([x for x, _ in xs], [w for _, w in xs], 0.5)

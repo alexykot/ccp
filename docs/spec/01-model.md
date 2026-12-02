@@ -567,9 +567,7 @@ the records directory (`docs/delivery/reviews`). A product configures the SPEC p
 - Its format is **frozen** at the fields `id`, `status`, `title`, `depends_on`, `path`. The plane never
   changes it; new task fields (`merge_sha`, `done_at`, …) go to the board's data, `board.json` (§28),
   instead.
-- Every product keeps one. A product that still sets `task_log.index: false` (§29.3) keeps none:
-  `ccp tasks check` does not require it, no command writes one, and the plane's readers use the task
-  files.
+- Every product keeps one; a `task_log.index` a product sets is a removed key, ignored with a warning (§29.3).
 - The plane's own readers read the task files, not the index.
 
 ## 6. ADRs

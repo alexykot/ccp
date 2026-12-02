@@ -163,20 +163,12 @@ def family(tid: str, cfg: Config | None = None) -> str:
     return refs.ids(cfg).family(tid) if cfg is not None else refs.DEFAULT.family(tid)
 
 
-def suffixes(cfg: Config | None) -> tuple[str, ...]:
-    """The suffixes that make a backticked token a cited path: `estimate.path_suffixes`, else EXTS."""
-    given = ((cfg.estimate or {}).get("path_suffixes") if cfg is not None else None)
-    return tuple(given) if given else EXTS
-
-
-def cited(text: str, cfg: Config | None = None) -> list[str]:
-    """Path-like citations in backticks: a slash, or a known suffix (§26.3, `estimate.path_suffixes`);
-    no URLs or globs."""
-    exts = suffixes(cfg)
+def cited(text: str) -> list[str]:
+    """Path-like citations in backticks: a slash, or a suffix of EXTS (§26.3); no URLs or globs."""
     out: list[str] = []
     for c in CITE_RE.findall(text):
         c = c[2:] if c.startswith("./") else c
-        if ("/" in c or c.endswith(exts)) and "://" not in c and c not in out and not c.startswith("-"):
+        if ("/" in c or c.endswith(EXTS)) and "://" not in c and c not in out and not c.startswith("-"):
             out.append(c.rstrip("/"))
     return out
 
@@ -228,7 +220,7 @@ def features(cfg: Config, t: dict[str, Any], rev: str | None = None) -> dict[str
     the cited files' lines are read at that commit (the backfill: the tree before the task merged)."""
     text = strip_notes(str(t.get("_text") or ""))
     tid = str(t.get("task_id") or "")
-    paths = cited(text, cfg)
+    paths = cited(text)
     lines = _lines_at(cfg.root, rev, paths) if rev else _lines_now(cfg.root, paths)
     areas = sorted({_area(p) for p in paths if p in lines or (cfg.root / p.split("/")[0]).is_dir()})
     checks = [c.id for c in tasklog.checks(text)]

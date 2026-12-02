@@ -233,7 +233,7 @@ one not. `ccp tasks dry-run` does not run a marked check, so its dry-run line sa
 
 ## Kinds (plane SPEC §20.3, with the architect seat)
 
-`task_log.kinds` says, per kind, which refs it cites. By default a **refactor** changes no rule: it
+The plane's kind table says, per kind, which refs it cites. By default a **refactor** changes no rule: it
 cites `rule_refs` or `review_refs`, never `spec_refs` or `adr_refs`. Its standing DoD: behaviour is
 unchanged, the suite passes, no test expectation changes except where the task names it, the SPEC
 does not change. A change to behaviour or stored data is a feature. A refactor joins a runner's

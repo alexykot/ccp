@@ -433,10 +433,10 @@ def init(root: Path, project_id: str | None, queue_root: str | None, branch: str
             f"{len(old_files)} task file(s) in {cfg.rel(cfg.tasks_dir)} have no frontmatter: `ccp tasks check` names "
             "each (SPEC §5.2)")
     index = f"{cfg.task_log['dir']}/INDEX.yaml"
-    if cfg.task_log.get("index", True) and (force or not (root / index).exists()):
+    if force or not (root / index).exists():
         tasklog.write_index(cfg)
         out["written"].append(index)
-    elif cfg.task_log.get("index", True):  # kept: a rewrite could drop what an earlier generation's files need
+    else:  # kept: a rewrite could drop what an earlier generation's files need
         out["kept"].append(index)
     return out
 

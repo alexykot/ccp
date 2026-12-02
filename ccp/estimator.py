@@ -160,7 +160,7 @@ def spec_excerpts(cfg: Config, refs: list[str]) -> str:
 def cited_sizes(cfg: Config, text: str) -> str:
     """The cited paths that exist, with their lines, then the ones that do not (often files the task
     creates, sometimes not paths at all), at most B_CITED in all."""
-    paths = est.cited(text, cfg)
+    paths = est.cited(text)
     lines = est._lines_now(cfg.root, paths)
     there = [f"- {p}: {lines[p]} lines" if p in lines else f"- {p}: a directory" for p in paths
              if p in lines or (cfg.root / p).is_dir()]

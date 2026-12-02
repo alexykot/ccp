@@ -26,7 +26,7 @@ normative, and a module that disagrees with it is the bug.
   `runs.py`, `followups.py` (the lead's outcome for each worker follow-up, and the open ones, §13.4),
   `report.py`, `submit.py` (formal-submit, `ccp tasks submit`, §15.1), `verify.py`, `schema.py` (the one schema checker
   for `contracts/`), `suite.py`, `wt.py`,
-  `mutate.py`, `prompt.py`, `promptaudit.py` (the one function every prompt audit is written through, §23.8), `plane.py`,
+  `mutate.py`, `prompt.py`, `promptaudit.py` (the one function every prompt audit is written through, §23.8, and the audits an on-demand prune removes, `prune_candidates`), `plane.py`,
   `gitmerge.py` (the one reading of git's merge analysis, house rule E14),
   `upgrade.py` (what a plane release asks of a product, §29.3),
   `jsonedit.py` (one member of a JSON object edited in its text, every other byte kept: the plane.json records, §29.3),

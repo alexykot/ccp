@@ -339,9 +339,6 @@ def cmd_tasks_index(cfg: config.Config, a: argparse.Namespace) -> int:
     gone = tasklog.missing_task_files(cfg)
     if gone:
         return _print_errs("tasks index: refused", gone, "")
-    if not cfg.task_log.get("index", True):
-        print("tasks index: this product keeps no index (task_log.index is false, SPEC §5.7)", file=sys.stderr)
-        return 0
     if a.stdout:
         sys.stdout.write(tasklog.render_index(cfg))
     else:
