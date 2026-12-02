@@ -130,23 +130,41 @@ class LongLiteralCount(unittest.TestCase):
             f'self.assertIn(f"{long}{{y}}", x)',
             f'self.assertEqual(x, "{long}")',
             f'self.assertTrue("{"a" * 20}" "{"a" * 20}")',
-            f'self.assertTrue(x, msg="{long}")',
             f'self.assertIn("{"a" * 39}", x)',
             'self.assertIn("abc", x)',
             f'x.append("{long}")',
         ])
-        over = self.run_part(source, 4)
+        over = self.run_part(source, 3)
         self.assertEqual(over.returncode, 1, over.stdout + over.stderr)
-        self.assertEqual(over.stdout, "E4 long-literal asserts: 5 > 4\n")
-        at = self.run_part(source, 5)
-        self.assertEqual((at.returncode, at.stdout), (0, ""), at.stderr)
+        self.assertEqual(over.stdout, "E4 long-literal asserts: 4 > 3\n")
+        at = self.run_part(source, 4)
+        self.assertEqual((at.returncode, at.stdout), (0, "E4 long-literal asserts: 4 of 4\n"), at.stderr)
         plus = self.run_part(f'self.assertEqual(x, "{"a" * 25}" + "{"a" * 25}")', 0)
         self.assertEqual(plus.stdout, "E4 long-literal asserts: 1 > 0\n")
 
     def test_the_long_literal_count_skips_a_file_it_cannot_parse(self):
         r = self.run_part(f'self.assertIn("{"a" * 50}", x)', 1, bad=True)
-        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.assertEqual((r.returncode, r.stdout), (0, "E4 long-literal asserts: 1 of 1\n"), r.stderr)
         self.assertIn(f"E4: skipped {r.broken}: ", r.stderr)
+
+    def test_the_count_reads_only_the_compared_arguments_and_prints_count_and_figure_every_run(self):
+        long = "a" * 50
+        for source, count in (
+            (f'self.assertEqual(x, y, "{long}")', 0),  # a positional msg
+            (f'self.assertEqual(x, y, msg="{long}")', 0),  # a keyword msg
+            (f'self.assertTrue(x, "{long}")', 0),  # assertTrue's second argument is its msg
+            (f'self.assertIsNone(x, "{long}")', 0),
+            (f'self.assertTrue(x, msg="{long}")', 0),
+            (f'self.assertIn(x, "{long}")', 1),  # assertIn's second argument is compared
+            (f'self.assertIn("{long}", x, "{long}")', 1),
+            (f'self.assertEqual(x, y, delta="{long}")', 1),  # a keyword other than msg is compared
+            (f'self.assertTrue("{long}", "{long}")', 1),
+        ):
+            with self.subTest(source=source):
+                r = self.run_part(source, 2)
+                self.assertEqual((r.returncode, r.stdout), (0, f"E4 long-literal asserts: {count} of 2\n"), r.stderr)
+        over = self.run_part(f'self.assertIn(x, "{long}")', 0)
+        self.assertEqual((over.returncode, over.stdout), (1, "E4 long-literal asserts: 1 > 0\n"), over.stderr)
 
     def test_the_house_checks_name_their_figure_when_over(self):
         for args, count in ((("e4-count", "--max", "0"), "E4 long-literal asserts"),
