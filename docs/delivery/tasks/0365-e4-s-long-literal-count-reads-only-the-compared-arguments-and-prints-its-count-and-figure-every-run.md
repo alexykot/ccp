@@ -107,5 +107,7 @@ because 0191's `paths` take every test file. No other open task touches `scripts
   3 and 4; the unparsable-file test expects the count line); the new test covers positional and keyword `msg`,
   `assertTrue` and `assertIsNone` second arguments, `assertIn`'s second argument, a non-`msg` keyword and the
   count-and-figure lines.
+- Fix round 1: the new test's table gains `assertFalse` and `assertIsNotNone` cases (long `msg`, count 0), so each
+  member of `ONE_ARGUMENT_ASSERTS` is pinned; a recorded mutation dropping either name now fails the test.
 
 ## Verification notes

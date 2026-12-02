@@ -154,6 +154,8 @@ class LongLiteralCount(unittest.TestCase):
             (f'self.assertEqual(x, y, msg="{long}")', 0),  # a keyword msg
             (f'self.assertTrue(x, "{long}")', 0),  # assertTrue's second argument is its msg
             (f'self.assertIsNone(x, "{long}")', 0),
+            (f'self.assertFalse(x, "{long}")', 0),
+            (f'self.assertIsNotNone(x, "{long}")', 0),
             (f'self.assertTrue(x, msg="{long}")', 0),
             (f'self.assertIn(x, "{long}")', 1),  # assertIn's second argument is compared
             (f'self.assertIn("{long}", x, "{long}")', 1),
