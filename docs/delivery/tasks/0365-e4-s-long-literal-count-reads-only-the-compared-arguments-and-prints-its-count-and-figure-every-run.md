@@ -98,4 +98,14 @@ because 0191's `paths` take every test file. No other open task touches `scripts
 
 ## Implementation notes
 
+- `_long_assert` reads the first positional argument for the four one-argument forms (a named set,
+  `ONE_ARGUMENT_ASSERTS`), the first two for any other `assert…` call, and every keyword argument but `msg`.
+- `e4_count` prints `E4 long-literal asserts: <count> of <figure>` at or under the figure; over it, as before.
+- The count under the new rule at the base `90885fad` is 431 (the task's measured figure); the E4 check in
+  `docs/delivery/plane.json` runs `--max 441`, replacing 450.
+- Tests: the two named tests changed as ruled (the `msg=` case dropped, expected count 5 to 4, the figures
+  3 and 4; the unparsable-file test expects the count line); the new test covers positional and keyword `msg`,
+  `assertTrue` and `assertIsNone` second arguments, `assertIn`'s second argument, a non-`msg` keyword and the
+  count-and-figure lines.
+
 ## Verification notes
