@@ -7,7 +7,7 @@ depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-a
 spec_refs: ["S12", "S14", "S27", "S29"]
 review_refs: ["ar-20261201T043621Z-0ea1#F12"]
 review_point: R41
-paths: ["ccp/config.py", "ccp/cli.py", "ccp/wt.py", "ccp/suite.py", "ccp/health.py", "ccp/mutate.py", "ccp/notify.py", "contracts/plane_config.schema.json", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "ccp/doclang/CLAUDE.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_full_lane_prompt.py", "tests/test_gate_lane_required.py", "tests/test_gate_time.py", "tests/test_health.py", "tests/test_health_suite.py", "tests/test_merge_base.py", "tests/test_mutate.py", "tests/test_notify.py", "tests/test_suite.py", "tests/test_suite_affected.py", "tests/test_suite_cold.py", "tests/test_suite_stages.py", "tests/test_tasklog_refactor_gate.py", "tests/test_verify_cache.py", "tests/test_wt.py", "ccp/lifecycle.py", "plugin/skills/writing-tasks/SKILL.md", "plugin/skills/review-triage/SKILL.md"]
+paths: ["ccp/config.py", "ccp/cli.py", "ccp/wt.py", "ccp/suite.py", "ccp/health.py", "ccp/mutate.py", "ccp/notify.py", "contracts/plane_config.schema.json", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "ccp/doclang/CLAUDE.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_full_lane_prompt.py", "tests/test_gate_lane_required.py", "tests/test_gate_time.py", "tests/test_health.py", "tests/test_health_suite.py", "tests/test_merge_base.py", "tests/test_mutate.py", "tests/test_notify.py", "tests/test_suite.py", "tests/test_suite_affected.py", "tests/test_suite_cold.py", "tests/test_suite_stages.py", "tests/test_tasklog_refactor_gate.py", "tests/test_verify_cache.py", "tests/test_wt.py", "ccp/lifecycle.py", "plugin/skills/writing-tasks/SKILL.md", "plugin/skills/review-triage/SKILL.md", "docs/design/architect.md"]
 clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end", "0363-the-allowance-parallel-and-usage-advice-constants-end", "0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone"]
 sign_off: brief
 adopt: "none"
@@ -33,7 +33,8 @@ every constant key no bound product sets ends now. This is the second of four ta
 mechanism (an ended key is a `REMOVED` outcome built from `_ENDED_KEYS`, its value kept in its block's defaults dict
 for its readers, its schema property holding only `default`, `deprecated` and a `Removed (SPEC §29.3)` description)
 and this task builds on it, so it depends on 0361. It shares `ccp/config.py`, the schema and
-`tests/test_plane_json_constants.py` with 0361, 0363 and 0364, so the four are in `clashes_with`.
+`tests/test_plane_json_constants.py` with 0361, 0363 and 0364 (and `docs/design/architect.md` with 0364), so the four
+are in `clashes_with`.
 
 Also finding F12 of architect pass `ar-20261201T043621Z-0ea1` (`docs/delivery/reviews/ar-20261201T043621Z-0ea1.md`):
 `ccp/doclang/CLAUDE.md` names `ccp suite` and `ccp mutate` as `for_tests`' users, and `ccp/prompt.py` and
@@ -78,7 +79,8 @@ Measured at `3b571a5f`:
 - The texts that name these keys as settings say what the plane does: `lifecycle`'s no-gate-lane reason in
   `ccp/lifecycle.py` names the gate role's lane without `(suite.roles)`; `plugin/skills/writing-tasks/SKILL.md`
   (the small-task line count and the lanes of the gate and full roles) and `plugin/skills/review-triage/SKILL.md`
-  (the small-task line count) stop naming `health.small_task_lines` and `suite.roles` as settings.
+  (the small-task line count) and `docs/design/architect.md` (the small-task line count, its value in
+  `HEALTH_DEFAULTS`) stop naming `health.small_task_lines` and `suite.roles` as settings.
 - F12: `ccp/doclang/CLAUDE.md` says `for_tests(cfg)` is the one lookup of a pack's test facts, with no list of
   callers.
 
@@ -90,7 +92,7 @@ the moved and required keys, not on constants; recorded as a clash because both 
 - **In:** `ccp/config.py`; `ccp/cli.py` (the timeout help line); `ccp/wt.py`, `ccp/suite.py`, `ccp/health.py`,
   `ccp/mutate.py`, `ccp/notify.py` (docstrings, and branches only another value reached); `contracts/plane_config.schema.json`;
   `ccp/doclang/CLAUDE.md`; `ccp/lifecycle.py` (a reason's text); `plugin/skills/writing-tasks/SKILL.md`,
-  `plugin/skills/review-triage/SKILL.md`; the test modules in `paths`; the SPEC, signed:
+  `plugin/skills/review-triage/SKILL.md`, `docs/design/architect.md`; the test modules in `paths`; the SPEC, signed:
 
   CURRENT (`docs/spec/02-delivery.md` at `3b571a5f`), §12.1:
   > COMMAND still running after `--timeout` seconds (default plane.json `env.timeout_seconds`) is killed with its process group: exit 124.
