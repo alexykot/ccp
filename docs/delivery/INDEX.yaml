@@ -1777,3 +1777,28 @@ tasks:
     title: Whether a mutant row carries failed_kinds is one ccp/mutate.py function tested on plain values, including failing tests whose every kind is None, and test_mutate's end-to-end twin of the other-task worktree refusal goes
     depends_on: []
     path: tasks/0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes.md
+  - id: 0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end
+    status: pending
+    title: An ended constant is a removed key that names its constant, so the ended flag and its branches go and the two prompt keys are plain removed keys; the task-log, package-doc, ADR, review-point, estimate and workers constants no bound product sets end, with their load checks, the branches only another value reached, their tests' knobs and their signed §5.7 and §21.3 sentences; the audit's no-body assert stays in the writer and one wiring test, and the package docs name the prune's decision
+    depends_on: []
+    path: tasks/0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end.md
+  - id: 0362-the-suite-gate-health-and-timeout-constants-end
+    status: pending
+    title: The suite, gate-time, health and command-timeout constants no bound product sets end as removed keys through 0361's mechanism, with their load checks, the branches only another value reached, their tests' knobs and their signed §12.1, §14.3 and §27.1 sentences; the language-pack doc stops listing for_tests' callers
+    depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
+    path: tasks/0362-the-suite-gate-health-and-timeout-constants-end.md
+  - id: 0363-the-allowance-parallel-and-usage-advice-constants-end
+    status: pending
+    title: The session park and wake figures, the usage windows, the lead's expected model, the parallel session ceiling and the usage-advice thresholds, constants no bound product sets, end as removed keys through 0361's mechanism, with their load checks, the branches only another value reached, their tests' knobs and their signed §24.6, §25.2 and §27.1 sentences
+    depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
+    path: tasks/0363-the-allowance-parallel-and-usage-advice-constants-end.md
+  - id: 0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone
+    status: pending
+    title: The architect seat's tuning constants, the board's refresh and the binding's three runner limits, set by no bound product, end as removed keys, so the binding constants' registry goes and a runner rotates by its task count alone, with their load checks, the branches only another value reached, their tests' knobs, the runner brief and their signed §2.6, §10.2 and §20.4 sentences; the tombstone test of a renamed gate verb goes
+    depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
+    path: tasks/0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone.md
+  - id: 0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run
+    status: pending
+    title: E4's long-literal count reads only an assert's compared arguments, never its msg, prints its count and figure on every run, and its figure is the count at triage ar-20261201T043621Z-0ea1's head plus 10
+    depends_on: []
+    path: tasks/0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run.md

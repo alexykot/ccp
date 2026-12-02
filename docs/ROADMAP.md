@@ -67,8 +67,11 @@ All reshape phases have landed.
     the bound or makes it a knob records the expiry as its own field and matches on that (§11.1 then states the rule
     without the figure), or a double abandon is seen in a ledger.
   - Follow-ups the lead passed to `ar-20261125T094654Z-c8a0`, each with its trigger:
-    - `ccp tasks check`'s Scope-path warning reads paths inside a quoted CURRENT or PROPOSED passage (0336). Raised
-      once, a warning only, and leaving quotes out narrows §5.6's stated rule. Trigger: a second brief draws it.
+    - `ccp tasks check`'s Scope-path warning reads paths inside a quoted CURRENT or PROPOSED passage (0336). Drawn
+      twice (0336, 0359; `ar-20261201T043621Z-0ea1` F07): a warning only, gone once the task is done, and leaving
+      quotes out narrows §5.6's stated rule. Its one known cause is a SPEC retirement note naming a retired path,
+      which that triage's question 3 (F08) would cut. Trigger: a brief draws it after that answer; then a task with a
+      signed §5.6 passage.
     - `kind_forbids` forbids `adr_refs` for a configured kind whose own `refs_any` leaves it out (0338). Trigger: a
       bound product configures a kind with its own `refs_any`; then §5.4 rules whether a kind forbids what it omits.
     - `ccp report`'s follow-ups near-miss warning reads a fenced heading (0332). Trigger: the next task that touches
@@ -87,15 +90,19 @@ All reshape phases have landed.
       product's `ccp adr migrate --markers --dry-run` changes nothing.
     - `ccp review-points migrate` (§22.7). Trigger: every bound product's `--dry-run` changes nothing (no point
       outside the register is left to rename).
-  - `ar-20261125T202431Z-1a86` F04, a deviation from the operator's answer (2026-11-26, "Sign it"): the answer
-    removes the readers of every constant key no bound product sets, but triage `ar-20261130T163933Z-c749` tasked
-    only `prompts.keep_body` and `prompts.audit_keep_days` (0356, which also builds the ending). The reason: tests set
-    the other plane.json constants and a binding's three runner limits as fixture knobs, and ending them all at once
-    failed 51 test modules in that triage's trial, more than one task can carry. They end by block. Trigger: 0356 is merged; then each triage with a free
-    slot tasks the next blocks, each task re-reading which keys a bound product sets, ending the rest through 0356's
-    mechanism and turning its tests' knobs into patches of the constant.
-  - `ar-20261130T163933Z-c749` F04: E4's long-literal figure counts every argument, the `msg` included, and sits at the
-    count with no headroom. Trigger: the operator's answer to question 1 of that triage; the next triage tasks it.
+  - Constant keys (§29.3; the operator's answer of 2026-11-30 to `ar-20261130T163933Z-c749`, "Do them all soon"):
+    every constant key no bound product sets ends in 0361 to 0364 (R41), as removed keys. Three stay constants because
+    a bound product sets them: `worktrees.dir`, `task_log.required` and `task_log.refs_any`. Trigger: no bound
+    product sets one (`ccp upgrade status` in each); then a task ends it through 0361's mechanism.
+  - `ar-20261201T043621Z-0ea1` F03, with 0357's two end-to-end pins the lead passed to it: team.py's bind, rotate
+    and stop refusals (each written twice, on the slots and single-runner paths) and gate open's class check and
+    `standing` record move into `ccp/runnerscope.py` and `ccp/gateledger.py`, each branch then tested on plain
+    values; the pins are `refusing(gateledger.closed, g)` before `gate ask-operator` and `_runner_scope`'s
+    `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys).
+  - `ar-20261201T043621Z-0ea1` F05: the binding resolver still falls back to `QUEUE_ROOT/project.yaml`, the retired
+    queue copy. At that triage most bound queues still held one, each superseded by a binding. Trigger: no bound
+    queue holds a `project.yaml` a binding does not supersede, and R41's constant tasks are merged; then a task
+    drops the fallback and the tests' queue copies.
   - `ar-20261130T163933Z-c749` F11: the `steerer` wait and the `steerer` and `quota` question routes are read for
     older queues (`WAIT_READ_ONLY`, `scripts/observability/spec_maintainer.py`, four contracts' enums) and no fix-up
     rewrites them. Trigger: no bound queue holds a `steerer` wait or a `steerer` or `quota` route (at that triage, one

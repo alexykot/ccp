@@ -1,0 +1,152 @@
+---
+task_id: 0362-the-suite-gate-health-and-timeout-constants-end
+title: The suite, gate-time, health and command-timeout constants no bound product sets end as removed keys through 0361's mechanism, with their load checks, the branches only another value reached, their tests' knobs and their signed §12.1, §14.3 and §27.1 sentences; the language-pack doc stops listing for_tests' callers
+status: pending
+kind: feature
+depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end"]
+spec_refs: ["S12", "S14", "S27", "S29"]
+review_refs: ["ar-20261201T043621Z-0ea1#F12"]
+review_point: R41
+paths: ["ccp/config.py", "ccp/cli.py", "ccp/wt.py", "ccp/suite.py", "ccp/health.py", "ccp/mutate.py", "ccp/notify.py", "contracts/plane_config.schema.json", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "ccp/doclang/CLAUDE.md", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_config_unknown_keys.py", "tests/test_full_lane_prompt.py", "tests/test_gate_lane_required.py", "tests/test_gate_time.py", "tests/test_health.py", "tests/test_health_suite.py", "tests/test_merge_base.py", "tests/test_mutate.py", "tests/test_notify.py", "tests/test_suite.py", "tests/test_suite_affected.py", "tests/test_suite_cold.py", "tests/test_suite_stages.py", "tests/test_tasklog_refactor_gate.py", "tests/test_verify_cache.py", "tests/test_wt.py"]
+clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end", "0363-the-allowance-parallel-and-usage-advice-constants-end", "0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone"]
+sign_off: brief
+adopt: "none"
+created: 2026-12-01
+updated: 2026-12-01
+---
+
+# Task: 0362-the-suite-gate-health-and-timeout-constants-end
+
+## Intent
+
+The suite's lane roles, its log age and summary patterns and sizes, the gate's time limits, the health summary's
+figures and the command timeouts of `env`, `auth_check`, `mutate` and `notify` are the plane's constants with no
+second path: a product that sets one gets the removed key's warning naming the constant and the value is ignored. The
+tests hold the constants instead of setting them as knobs, and the SPEC no longer names these keys as settings. A
+reader of the language-pack doc learns that `for_tests(cfg)` is the one lookup of a pack's test facts, without a
+list of callers that goes stale.
+
+## Context (not checked)
+
+The operator's answer of 2026-11-30 ("Do them all soon", recorded under triage `ar-20261130T163933Z-c749`'s questions):
+every constant key no bound product sets ends now. This is the second of four tasks by block; 0361 rules the
+mechanism (an ended key is a `REMOVED` outcome built from `_ENDED_KEYS`, its value kept in its block's defaults dict
+for its readers, its schema property holding only `default`, `deprecated` and a `Removed (SPEC §29.3)` description)
+and this task builds on it, so it depends on 0361. It shares `ccp/config.py`, the schema and
+`tests/test_plane_json_constants.py` with 0361, 0363 and 0364, so the four are in `clashes_with`.
+
+Also finding F12 of architect pass `ar-20261201T043621Z-0ea1` (`docs/delivery/reviews/ar-20261201T043621Z-0ea1.md`):
+`ccp/doclang/CLAUDE.md` names `ccp suite` and `ccp mutate` as `for_tests`' users, and `ccp/prompt.py` and
+`ccp/tasklog.py` call it too.
+
+**The keys** (16), each set by no bound product's `docs/delivery/plane.json` at its integration branch (the triage's
+read-only scan, recorded in 0361's Context): `suite.roles`, `suite.log_keep_days`; `suite.summary`'s `ran_re`,
+`cached_re`, `cached_tests_re`, `tail_lines` and `max_chars` (its `failed_re`, `skipped_re`, `section_re` and
+`show_re` stay settings); `gate.shell_limit_seconds`, `gate.cut_line_seconds`; `health`'s `small_task_lines`,
+`slowest_modules` and `suite_trend_runs`; and `timeout_seconds` of `env`, `auth_check`, `mutate` and `notify`. The
+implementer re-reads which keys a bound product sets at its base and stops with a scope question if one of these is
+now set.
+
+**The tests that set them as knobs.** The triage's trial at `3b571a5f` (a scratch clone, every constant but the three
+kept ones ignored, `GATE_COLD=1 scripts/gate.sh`), for this task's keys, failing tests per module:
+`tests.test_suite` 14, `tests.test_gate_time` 11, `tests.test_health_suite` 11, `tests.test_notify` 4,
+`tests.test_suite_affected` 4, `tests.test_gate_lane_required` 3, `tests.test_health` 3, `tests.test_wt` 3,
+`tests.test_full_lane_prompt` 2, `tests.test_suite_stages` 2, and 1 each in `tests.test_merge_base`,
+`tests.test_suite_cold`, `tests.test_tasklog_refactor_gate` and `tests.test_verify_cache`; `tests.test_mutate`
+stalled on the mutate timeout its tests lower (it did not finish). `tests.test_config_unknown_keys` and
+`tests.test_plane_json_constants` set keys of all four tasks.
+
+Measured at `3b571a5f`:
+- the load checks of these keys: `git grep -cE '(suite\.(roles|log_keep_days)|gate\.(shell_limit_seconds|cut_line_seconds)|health\.(small_task_lines|\{k\})|(env|auth_check|mutate|notify)\.timeout_seconds) must|suite\.summary\.\{k\} must be an integer' -- ccp/config.py`
+  at `3b571a5f`: 12 lines.
+- `git grep -n 'env.timeout_seconds' -- ccp ':!ccp/config.py'` at `3b571a5f`: 3 lines (`ccp/cli.py`'s help, two
+  `ccp/wt.py` docstrings naming it as plane.json's).
+- `git grep -nE 'mutate. use' -- ccp/doclang/CLAUDE.md` at `3b571a5f`: 1 line.
+
+**Ruled.**
+- Each key moves from `_CONSTANT_KEYS` to `_ENDED_KEYS` (0361's mechanism); its value stays in its block's defaults
+  dict and its readers read it from the loaded block as now. Its schema property holds only `default`, `deprecated`
+  and the `Removed (SPEC §29.3)` description naming the constant.
+- Each load check of these keys goes (the loader drops the value before it), and so does each branch only a value
+  other than the constant reached, each named in the implementer's report; the remaining `suite.summary` patterns
+  keep their check. `ccp/cli.py`'s help and `ccp/wt.py`'s docstrings stop calling the timeout plane.json's.
+- Tests: as 0361 rules (patch the block's defaults dict in process where the branch is still reachable with the
+  constant; a test that proved only that a set value applied, or was refused at load, goes). A test that named its
+  own lanes through `suite.roles` uses the default lane names. New test:
+  `tests.test_plane_json_constants.EndedKeys.test_the_suite_gate_health_and_timeout_keys_are_ended` (each of the 16
+  keys is a `REMOVED` outcome and none is a `CONSTANT` one).
+- F12: `ccp/doclang/CLAUDE.md` says `for_tests(cfg)` is the one lookup of a pack's test facts, with no list of
+  callers.
+
+**How this fits with 0191** (on hold; its `paths` hold `ccp/config.py`, the schema and all of `tests/`): it rules on
+the moved and required keys, not on constants; recorded as a clash because both change the loader.
+
+## Scope
+
+- **In:** `ccp/config.py`; `ccp/cli.py` (the timeout help line); `ccp/wt.py`, `ccp/suite.py`, `ccp/health.py`,
+  `ccp/mutate.py`, `ccp/notify.py` (docstrings, and branches only another value reached); `contracts/plane_config.schema.json`;
+  `ccp/doclang/CLAUDE.md`; the test modules in `paths`; the SPEC, signed:
+
+  CURRENT (`docs/spec/02-delivery.md` at `3b571a5f`), §12.1:
+  > COMMAND still running after `--timeout` seconds (default plane.json `env.timeout_seconds`) is killed with its process group: exit 124.
+
+  PROPOSED:
+  > COMMAND still running after `--timeout` seconds (by default the plane's hook time limit) is killed with its
+  > process group: exit 124.
+
+  CURRENT (`docs/spec/02-delivery.md` at `3b571a5f`), §14.3:
+  > No pattern reads the units ran or cached from the output unless a product still sets `suite.summary`'s `ran_re`, `cached_re` or `cached_tests_re` (§29.3): those (a pattern or a list, first group a number, summed) give the units ran and cached and the tests behind the cached units. The older keys `suite.summary.modules_ran_re` and `modules_cached_re` are removed keys (§29.3).
+
+  PROPOSED:
+  > No pattern reads the units ran or cached from the output. `suite.summary`'s `ran_re`, `cached_re`,
+  > `cached_tests_re`, `modules_ran_re` and `modules_cached_re` are removed keys (§29.3).
+
+  CURRENT (`docs/spec/04-observability.md` at `3b571a5f`), §27.1:
+  > - **Small tasks:** the share of the tasks merged in the window whose diff (lines added plus deleted, summed over all of a task's merges in the window) is strictly fewer than `health.small_task_lines` lines, with the count and the line, so the task-log owner sees follow-ups drifting into one task each (bundle them by area, the writing-tasks skill); `small_tasks` in `--json`.
+
+  PROPOSED:
+  > - **Small tasks:** the share of the tasks merged in the window whose diff (lines added plus deleted,
+  >   summed over all of a task's merges in the window) is strictly fewer than the plane's small-task line count,
+  >   with the count and the line, so the task-log owner sees follow-ups drifting into one task each (bundle them by
+  >   area, the writing-tasks skill); `small_tasks` in `--json`.
+
+  Retired: §12.1's "default plane.json `env.timeout_seconds`", §14.3's "unless a product still sets …" and §27.1's
+  `health.small_task_lines` as a setting. §29.3 is unchanged.
+- **Out:** the keys of 0361, 0363 and 0364; `suite.summary`'s other patterns and every `suite`, `verify` and `mutate`
+  key that is no constant; `docs/ROADMAP.md` and `docs/ENGINEERING.md`.
+
+## dod_checks
+
+- id: `spec-01`
+  story: As the operator, §12.1, §14.3 and §27.1 say what I signed.
+  setup: A checkout of the PR head (any seat).
+  steps:
+    1. Run `CCP_DEV=1 ./bin/ccp verify spec-text 0362`.
+  expect: exit 0, every PROPOSED passage found.
+  dry run (`3b571a5f`): exit 1, none of the 3 PROPOSED passages found.
+- id: `code-01`
+  story: As an operator, the suite, gate, health and timeout keys are removed keys, and the tests that used them as knobs pass.
+  setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
+  steps:
+    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_plane_json_constants.EndedKeys.test_the_suite_gate_health_and_timeout_keys_are_ended tests.test_plane_json_constants tests.test_short_plane_json tests.test_plane_config_defaults tests.test_config_unknown_keys tests.test_full_lane_prompt tests.test_gate_lane_required tests.test_gate_time tests.test_health tests.test_health_suite tests.test_merge_base tests.test_mutate tests.test_notify tests.test_suite tests.test_suite_affected tests.test_suite_cold tests.test_suite_stages tests.test_tasklog_refactor_gate tests.test_verify_cache tests.test_wt`.
+  expect: exit 0.
+  dry run (`3b571a5f`): exit 1, 672 tests, 1 error: the named new test does not exist; every other test in the named modules passed (`tests.test_mutate` included, 195 s).
+- id: `code-02`
+  story: As a maintainer, no load check is left for a value the loader drops, and no help line calls the timeout a plane.json setting.
+  setup: A checkout of the PR head (any seat).
+  steps:
+    1. Run `git grep -nE '(suite\.(roles|log_keep_days)|gate\.(shell_limit_seconds|cut_line_seconds)|health\.(small_task_lines|\{k\})|(env|auth_check|mutate|notify)\.timeout_seconds) must|suite\.summary\.\{k\} must be an integer' -- ccp/config.py`.
+    2. Run `git grep -n 'env.timeout_seconds' -- ccp ':!ccp/config.py'`.
+  expect: step 1 and step 2 each print nothing (git grep's exit 1).
+  dry run (`3b571a5f`): step 1 exit 0, 12 lines; step 2 exit 0, 3 lines (`ccp/cli.py`, two in `ccp/wt.py`).
+- id: `doc-01`
+  story: As a reader of the language-pack doc, I am not given a stale list of for_tests' callers.
+  setup: A checkout of the PR head (any seat).
+  steps:
+    1. Run `git grep -nE 'mutate. use' -- ccp/doclang/CLAUDE.md`.
+  expect: no output (git grep's exit 1).
+  dry run (`3b571a5f`): exit 0, 1 line (`ccp/doclang/CLAUDE.md:18`).
+
+## Implementation notes
+
+## Verification notes

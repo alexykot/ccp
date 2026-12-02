@@ -20,7 +20,7 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   that a retired name or a removed sentence is absent (a reader refusing old data is behaviour, and a retirement's
   absence check in a task leaves out the tests that pin the refusal of the old value).
   check: command — architect.checks `E4`: greps and scripts/house_checks.py `e4-imports`, each printing its hits, and its
-  `e4-count` of assert calls with a string argument of 40+ characters (plain, f-string or concatenated), naming count and figure when over, the figure set at each triage to the count at its head; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
+  `e4-count` of assert calls with a compared argument (never the msg) holding a string of 40+ characters (plain, f-string or concatenated), printing count and figure on every run, the figure set at each triage to the count at its head plus 10; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
 - **E15** Decision logic is separate from git, process and file I/O, so each branch is unit-tested on
   plain values. End-to-end tests cover the wiring, not every branch: a change that gives a branch a
   plain-value test cuts that branch's end-to-end test in the same change.
