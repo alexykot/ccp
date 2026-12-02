@@ -20,7 +20,7 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   that a retired name or a removed sentence is absent (a reader refusing old data is behaviour, and a retirement's
   absence check in a task leaves out the tests that pin the refusal of the old value).
   check: command — architect.checks `E4`: greps and scripts/house_checks.py `e4-imports`, each printing its hits, and its
-  `e4-count` of assert calls with a string argument of 40+ characters (plain, f-string or concatenated), naming count and figure when over, the figure set at each triage to the count at its head; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
+  `e4-count` of assert calls with a compared argument (never the msg) holding a string of 40+ characters (plain, f-string or concatenated), printing count and figure on every run, the figure set at each triage to the count at its head plus 10; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
 - **E15** Decision logic is separate from git, process and file I/O, so each branch is unit-tested on
   plain values. End-to-end tests cover the wiring, not every branch: a change that gives a branch a
   plain-value test cuts that branch's end-to-end test in the same change.
@@ -44,8 +44,7 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
 - **E5** Telemetry carries numbers and ids only: never prompt, response, command or file content, and the receiver keeps
   a field whitelist. A queue record may hold a worker's own short statement lines (friction, follow-ups, a proposal's
   need), each refused when it looks like a secret; such text never goes to the telemetry receiver.
-  check: pass — the architect looks for text fields on queue records without a secret refusal, and for
-  text in the receiver's whitelist
+  check: pass — the architect looks for text fields on queue records without a secret refusal, and for text in the receiver's whitelist
 
 ## Architecture
 
@@ -61,12 +60,13 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   check: pass
 - **E9** Readers accept every value a live queue may hold; writers emit only the current one. A renamed or retired value
   stays as a deprecated read-only alias in code and schema until the managed products have rewritten their data, and the
-  alias names that end in docs/ROADMAP.md as a fix-up does; then the alias is removed. A fix-up command a release ships
-  for a breaking change (§29.3) names its end in docs/ROADMAP.md: it is retired, with any compatibility reading it
-  serves, once no bound product's dry run changes anything. A plane.json key made a constant is read at a non-default
-  value only until every bound product's `ccp upgrade status` shows it unset; then its readers are removed. A contract
-  no code writes or reads is removed, not kept.
-  check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant
+  alias names that end in docs/ROADMAP.md as a fix-up does; then the alias is removed. A value in an append-only record
+  (the event ledger, §23) is never rewritten: its alias is listed in ccp/lib.py's legacy tables and names no end. A
+  fix-up command a release ships for a breaking change (§29.3) names its end in docs/ROADMAP.md: it is retired, with any
+  compatibility reading it serves, once no bound product's dry run changes anything. A plane.json key made a constant is
+  read at a non-default value only until every bound product's `ccp upgrade status` shows it unset; then its readers are
+  removed. A contract no code writes or reads is removed, not kept.
+  check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends
 - **E27** A seat's actor id (the lead's, the runner's, the verifier's) is named once, in the seat table, and code and tests
   read it by name. A command the SPEC gives to one seat refuses, through one shared guard, every ACTOR that does not name
   that seat (unset or unknown included), and a reader counts only that seat's records.
