@@ -581,7 +581,7 @@ class DryRunLines(unittest.TestCase):
         self.assertIn("`code-03`", errs[0])
 
     def test_a_dry_run_quoting_soft_words_is_not_soft_language(self):
-        soft = Product({"task_log": {"dry_run": True, "soft_words": ["should"]}})
+        soft = Product({"task_log": {"dry_run": True}})  # "should" is among the constant soft words
         try:
             soft.task("0001-a")
             f = soft.root / "docs/delivery/tasks/0001-a.md"

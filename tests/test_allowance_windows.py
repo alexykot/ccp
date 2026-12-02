@@ -158,7 +158,7 @@ class ConfigChecks(unittest.TestCase):
                 p.cleanup()
 
     def test_bad_estimate_inputs_are_refused(self):
-        for bad in ({"spec_paths": "SPEC.md"}, {"estimate": {"path_suffixes": ["py"]}}):
+        for bad in ({"spec_paths": "SPEC.md"},):
             p = Product(bad)
             try:
                 with self.assertRaises(config.ConfigError):
@@ -171,16 +171,14 @@ class EstimatorInputs(unittest.TestCase):
     def test_defaults_are_unchanged(self):
         p = Product()
         try:
-            self.assertEqual(estimate.suffixes(p.cfg), estimate.EXTS)
             self.assertEqual(estimate.family("0042-sf-store", p.cfg), "sf")
-            self.assertEqual(estimate.cited("see `a/b.py` and `x.rs`", p.cfg), ["a/b.py"])
+            self.assertEqual(estimate.cited("see `a/b.py` and `x.rs`"), ["a/b.py"])
         finally:
             p.cleanup()
 
-    def test_configured_suffixes_and_spec_paths(self):
-        p = Product({"estimate": {"path_suffixes": [".rs"]}, "spec_paths": ["design/*.md"]})
+    def test_configured_spec_paths(self):
+        p = Product({"spec_paths": ["design/*.md"]})
         try:
-            self.assertEqual(estimate.cited("see `x.rs` and `y.py`", p.cfg), ["x.rs"])
             p.write("design/rules.md", "# Rules\n\n## S7 — Seven\n\nbody seven\n")
             p.write("docs/SPEC.md", "# SPEC\n\n## S7 — other\n\nnot this one\n")
             out = estimator.spec_excerpts(p.cfg, ["S7"])

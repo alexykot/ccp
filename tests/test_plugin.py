@@ -262,17 +262,16 @@ class AgentTypes(unittest.TestCase):
 
 
 class Index(unittest.TestCase):
-    def setUp(self):
-        self.p = Product({"task_log": {"index": False}})
-        self.p.task("0001-a")
-
-    def tearDown(self):
-        self.p.cleanup()
-
-    def test_a_product_may_keep_no_index(self):
-        self.assertEqual(tasklog.check(self.p.cfg), [])
-        self.assertIn("no index", tasklog.write_index(self.p.cfg))
-        self.assertFalse(self.p.cfg.index_path.exists())
+    def test_a_task_log_index_a_product_sets_is_ignored_and_its_index_is_kept(self):
+        p = Product({"task_log": {"index": False}})
+        try:
+            p.task("0001-a")
+            p.cfg.index_path.unlink(missing_ok=True)
+            self.assertIn("missing", "\n".join(tasklog.check(p.cfg)))  # the index is required whatever it sets
+            self.assertEqual(tasklog.write_index(p.cfg), p.cfg.rel(p.cfg.index_path))
+            self.assertEqual(tasklog.check(p.cfg), [])
+        finally:
+            p.cleanup()
 
     def test_the_index_format_is_frozen(self):
         p = Product()
@@ -282,11 +281,6 @@ class Index(unittest.TestCase):
             self.assertEqual([ln.strip().split(":")[0] for ln in lines[4:]], ["- id", "status", "title", "depends_on", "path"])
         finally:
             p.cleanup()
-
-    def test_index_must_be_a_boolean(self):
-        self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "task_log": {"index": "no"}}))
-        with self.assertRaises(config.ConfigError):
-            config.load(self.p.root)
 
 
 class PlanePaths(unittest.TestCase):

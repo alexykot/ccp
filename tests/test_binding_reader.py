@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from ccp import config
 from ccp.queue import PLANE, lib
 from tests.binding_reader_fixture import BindingDir
 
@@ -200,12 +201,13 @@ class ReadersTest(BindingDir):
         (self.product / "docs/delivery/plane.json").write_text(text)
 
     def test_the_product_config_is_the_loaded_plane_json_at_the_bindings_product_root(self):
-        self.write_plane('{"project_id": "demo", "task_log": {"dir": "notes/log"}}')
+        self.write_plane('{"project_id": "demo", "spec_paths": ["notes/spec/"]}')
         cfg = lib.product_config(self.queue)
         self.assertEqual(cfg.root, self.product)
-        self.assertEqual(cfg.tasks_dir, self.product / "notes/log/tasks")
+        self.assertEqual(cfg.tasks_dir, self.product / "docs/delivery/tasks")
+        self.assertEqual(cfg.spec_paths, ("notes/spec/",))
         self.write_plane('{"project_id": "demo"}')
-        self.assertEqual(lib.product_config(self.queue).tasks_dir, self.product / "docs/delivery/tasks")
+        self.assertEqual(lib.product_config(self.queue).spec_paths, config.SPEC_PATHS_DEFAULT)
 
     def test_the_product_config_is_none_with_no_product_root_or_no_plane_json(self):
         self.assertIsNone(lib.product_config(self.queue))  # the product has no plane.json

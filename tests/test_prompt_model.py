@@ -116,16 +116,15 @@ class PickedModel(ToolkitFixture, unittest.TestCase):
 
 
 class SmallBound(ToolkitFixture, unittest.TestCase):
-    PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "workers": {"implementer_model": {"small": SONNET},
-                                                           "small_estimate_minutes": 60}}
+    PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "workers": {"implementer_model": {"small": SONNET}}}
 
-    def test_the_bound_is_the_knobs_and_a_refactor_without_its_arm_goes_by_size(self):
+    def test_the_bound_is_the_constants_and_a_refactor_without_its_arm_goes_by_size(self):
         self.ccp("tasks", "claim", "0002")
         task = self.runner / "docs/delivery/tasks/0002-second.md"
         task.write_text(task.read_text().replace("\nstatus:", "\nkind: refactor\nstatus:", 1))
         (self.q / "estimates").mkdir()
         (self.q / "estimates" / "0002-second.jsonl").write_text(json.dumps(
-            {"at": "2026-11-01T00:00:00Z", "source": "baseline", "version": 1, "total": {"p50_s": 3000, "p90_s": 6000}}) + "\n")
+            {"at": "2026-11-01T00:00:00Z", "source": "baseline", "version": 1, "total": {"p50_s": 1500, "p90_s": 3000}}) + "\n")
         code, body, out, err = self.ccp("prompt", "implement", "0002", "--base", "abc1234")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(body["agent_call"].get("model"), SONNET)
@@ -181,8 +180,7 @@ class Knob(unittest.TestCase):
         for bad in ({"implementer_model": {"small": "claude-sonnet-5-5"}},
                     {"implementer_model": {"refactor": "claude-opus-5-5"}}, {"implementer_model": {"small": "inherit"}},
                     {"implementer_model": {"small": "Sonnet"}}, {"implementer_model": {"small": ""}},
-                    {"implementer_model": {"small": None}}, {"implementer_model": "sonnet"},
-                    {"small_estimate_minutes": 0}, {"small_estimate_minutes": True}):
+                    {"implementer_model": {"small": None}}, {"implementer_model": "sonnet"}):
             with self.subTest(bad=bad), self.assertRaises(config.ConfigError):
                 self.load(bad)
 

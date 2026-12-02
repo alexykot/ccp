@@ -412,7 +412,7 @@ class Page(EstimatePage, Fixture, unittest.TestCase):
 
 class Config(unittest.TestCase):
     def test_the_estimate_block_is_checked(self):
-        for bad, msg in (({"k": 3}, "estimate.k"), ({"reference_since": "last week"}, "estimate.reference_since")):
+        for bad, msg in (({"reference_since": "last week"}, "estimate.reference_since"),):
             p = Product({"estimate": bad})
             try:
                 with self.assertRaises(config.ConfigError) as cm:
@@ -420,9 +420,9 @@ class Config(unittest.TestCase):
                 self.assertIn(msg, str(cm.exception))
             finally:
                 p.cleanup()
-        p = Product({"estimate": {"reference_since": "2026-10-21", "k": 8}})
+        p = Product({"estimate": {"reference_since": "2026-10-21"}})
         try:
-            self.assertEqual(p.cfg.estimate, {"reference_since": "2026-10-21", "k": 8, "auto": True,
+            self.assertEqual(p.cfg.estimate, {"reference_since": "2026-10-21", "k": 6, "auto": True,
                                               "path_suffixes": None,
                                               "calibration": {"half_life": 40, "min_pairs": 8, "k": None}})
         finally:

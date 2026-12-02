@@ -73,10 +73,6 @@ def stamp(days_ago: float) -> str:
 
 
 class PromptAudit(ToolkitFixture, unittest.TestCase):
-    def plane(self, **prompts) -> None:
-        pj = dict(self.PLANE_JSON, prompts={**self.PLANE_JSON["prompts"], **prompts})
-        (self.runner / "docs/delivery/plane.json").write_text(json.dumps(pj))
-
     def render(self) -> tuple[dict, dict, str]:
         code, _, out, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 0, out + err)
@@ -93,16 +89,6 @@ class PromptAudit(ToolkitFixture, unittest.TestCase):
         self.assertEqual((audit["task_id"], audit["session_id"]), ("0002-second", body["run_id"]))
         run = json.loads((self.q / "runs/0002-second/implement.json").read_text())
         self.assertEqual(run["prompt_ref"], body["prompt_ref"])  # the run binds without the text
-
-    def test_the_ended_keys_a_product_still_sets_keep_no_text_and_prune_no_audit(self):
-        d = self.q / "prompts" / "0001-first"
-        d.mkdir(parents=True)
-        old = d / f"{stamp(30)}_implement.json"
-        old.write_text(json.dumps({"prompt_sha256": "0" * 64}))
-        self.plane(keep_body=True, audit_keep_days=7)
-        _, audit, _ = self.render()
-        self.assertNotIn("prompt_body", audit)
-        self.assertTrue(old.exists())
 
     def test_the_audit_matches_its_schema(self):
         schema = json.loads((OBS.parent.parent / "contracts/prompt_audit.schema.json").read_text())
@@ -255,7 +241,6 @@ class EstimatorAudit(unittest.TestCase):
             self.assertEqual(argv[argv.index("-p") + 1], "Estimate this task.")  # whole: the writer does the redacting
             audit = json.loads(next((q / "prompts").rglob("*_estimate.json")).read_text())
         self.assertEqual(audit["argv"][audit["argv"].index("-p") + 1], "<prompt>")
-        self.assertNotIn("prompt_body", audit)
 
 
 if __name__ == "__main__":

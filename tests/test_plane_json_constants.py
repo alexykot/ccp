@@ -24,12 +24,9 @@ SCHEMA = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_tex
 
 # Every key that became a constant, by block: the keys a product would not change.
 CONSTANTS = {
-    "task_log": ("dir", "required", "refs_any", "sections", "kinds", "reviews_dir", "max_checks", "soft_words",
-                 "index"),
-    "package_docs": ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes", "no_delivery_ids"),
+    "task_log": ("required", "refs_any"),
     "architect": ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks", "refactor_in_scope",
                   "call_timeout_minutes"),
-    "prompts": ("keep_body", "audit_keep_days"),
     "worktrees": ("dir",),
     "env": ("timeout_seconds",),
     "auth_check": ("timeout_seconds",),
@@ -37,16 +34,23 @@ CONSTANTS = {
     "gate": ("shell_limit_seconds", "cut_line_seconds"),
     "health": ("small_task_lines", "slowest_modules", "suite_trend_runs"),
     "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share", "window_hours"),
-    "workers": ("small_estimate_minutes",),
     "suite.summary": ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"),
     "suite": ("log_keep_days", "roles"),
-    "adr": ("statuses", "transitions"),
-    "review_points": ("file",),
-    "estimate": ("k", "path_suffixes", "calibration"),
     "mutate": ("timeout_seconds",),
     "notify": ("timeout_seconds",),
     "telemetry": ("design_seat",),
 }
+# The constants no bound product set, which ended as removed keys (0361): each keeps its constant in its block's dict.
+ENDED = {
+    "task_log": ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words", "index"),
+    "package_docs": ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes", "no_delivery_ids"),
+    "workers": ("small_estimate_minutes",),
+    "adr": ("statuses", "transitions"),
+    "review_points": ("file",),
+    "estimate": ("k", "path_suffixes", "calibration"),
+}
+# Removed keys with no constant left in a dict: nothing reads them.
+PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days")
 # The default each of these keys had before it became a constant (read from the code at the merge base): a constant
 # moves the value into code and must not change it.
 WAS = {
@@ -66,7 +70,6 @@ WAS = {
     "package_docs.path_ref_suffixes": [".py", ".sql", ".json", ".md", ".sh"], "package_docs.no_delivery_ids": True,
     "architect.max_days": 14, "architect.drift_ratio": 1.5, "architect.grace_tasks": 1,
     "architect.triage_grace_tasks": 2, "architect.refactor_in_scope": "deps", "architect.call_timeout_minutes": 45,
-    "prompts.keep_body": False, "prompts.audit_keep_days": None,
     "worktrees.dir": ".plane-runtime",  # was null: ADR-0043 D9 names this default, and init wrote it
     "env.timeout_seconds": 600, "auth_check.timeout_seconds": 60, "board.refresh_minutes": 5,
     "gate.shell_limit_seconds": 600, "gate.cut_line_seconds": None,
@@ -125,23 +128,6 @@ class TheConstants(unittest.TestCase):
                 self.assertIs(prop.get("deprecated"), True)
                 self.assertTrue(prop["description"].startswith("Constant"), prop["description"])
 
-    def test_an_ended_constants_schema_description_says_the_value_is_ignored(self):
-        ended = [k for k, o in config.KEY_OUTCOMES.items() if o.ended]
-        self.assertEqual(ended, ["prompts.keep_body", "prompts.audit_keep_days"])
-        for key in self.keys():
-            desc = schema_prop(key)["description"]
-            with self.subTest(key=key):
-                self.assertEqual(desc.endswith("A value set here other than the constant is ignored, with a warning "
-                                               "naming the key."), key in ended, desc)
-                self.assertEqual("still applies" in desc, key not in ended, desc)
-
-    def test_an_ended_constants_schema_types_no_value(self):
-        for key in [k for k, o in config.KEY_OUTCOMES.items() if o.ended]:
-            prop = schema_prop(key)
-            with self.subTest(key=key):
-                self.assertEqual(set(prop) & {"type", "enum", "minimum", "maximum"}, set(), prop)  # nothing reads it
-                self.assertIn("default", prop)
-
     def test_no_other_key_is_a_constant_but_the_account_knobs(self):
         account = {"telemetry.session_park_pct", "telemetry.session_wake_arm_pct", "telemetry.session_wake_margin_s",
                    "telemetry.windows", "parallel.session_ceiling_pct"}
@@ -155,10 +141,11 @@ class TheConstants(unittest.TestCase):
                 self.assertIsNot(schema_prop(f"{block}.{key}").get("deprecated"), True)
 
     def test_a_constant_is_the_default_the_key_had(self):
-        self.assertEqual(set(WAS), set(self.keys()))
-        for key, was in WAS.items():
+        ended = [f"{block}.{key}" for block, ks in ENDED.items() for key in ks]
+        self.assertEqual(set(WAS), set(self.keys()) | set(ended))
+        for key in self.keys():
             with self.subTest(key=key):
-                self.assertEqual(config.KEY_OUTCOMES[key].value, was)
+                self.assertEqual(config.KEY_OUTCOMES[key].value, WAS[key])
         for key in self.keys():
             o = config.KEY_OUTCOMES[key]
             *path, name = key.split(".")
@@ -191,16 +178,55 @@ class TheConstants(unittest.TestCase):
             self.assertIn(f"{key} is a constant in code", err)
 
     def test_a_value_equal_to_the_constant_warns_that_the_key_can_go(self):
-        cfg, err = load({"architect": {"max_days": 14},
-                         "review_points": {"file": "docs/delivery/review-points.yaml"}})
+        cfg, err = load({"architect": {"max_days": 14}})
         self.assertEqual(cfg.architect["max_days"], 14)
         self.assertIn("architect.max_days is a constant in code (14) and is set to that value: delete it", err)
-        self.assertIn("review_points.file is a constant in code", err)
 
     def test_an_invalid_value_is_still_refused(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(config.ConfigError) as cm:
             load({"architect": {"max_days": 0, "shape_from_task": "0001"}})
         self.assertIn("max_days", str(cm.exception))
+
+
+class EndedKeys(unittest.TestCase):
+    """SPEC §29.3: a constant no bound product sets is ended as a removed key that names its constant; the block
+    holds the constant its readers go on reading."""
+
+    def ended(self):
+        return [f"{block}.{key}" for block, ks in ENDED.items() for key in ks]
+
+    def test_each_ended_key_is_removed_naming_its_constant_and_keeps_it_in_its_block(self):
+        self.assertEqual(set(config.ENDED), set(self.ended()))
+        in_constants = {f"{block}.{key}" for block, _, keys in config._CONSTANT_KEYS for key in keys}
+        for key in [*self.ended(), *PLAIN_REMOVED]:
+            with self.subTest(key=key):
+                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
+                self.assertNotIn(key, in_constants)
+        for key in self.ended():
+            block, name = key.split(".")
+            with self.subTest(key=key):
+                self.assertEqual(config.BLOCK_DEFAULTS[block][name], WAS[key])
+                self.assertEqual(config.KEY_OUTCOMES[key].why, f"a constant in code, {WAS[key]!r}")
+        for key in PLAIN_REMOVED:
+            block, name = key.split(".")
+            with self.subTest(key=key):
+                self.assertNotIn(key, config.ENDED)
+                self.assertNotIn(name, config.BLOCK_DEFAULTS[block])
+                self.assertTrue(config.KEY_OUTCOMES[key].why)
+
+    def test_an_ended_keys_schema_holds_only_default_deprecated_and_description(self):
+        for key in [*config.ENDED, *PLAIN_REMOVED]:
+            prop = schema_prop(key)
+            with self.subTest(key=key):
+                self.assertLessEqual(set(prop), {"default", "deprecated", "description"})
+                self.assertIs(prop["deprecated"], True)
+                self.assertTrue(prop["description"].startswith("Removed (SPEC §29.3)"), prop["description"])
+        for key in config.ENDED:
+            self.assertIn("default", schema_prop(key), key)
+            self.assertEqual(schema_prop(key)["default"], WAS[key], key)
+            self.assertIn("A constant in code", schema_prop(key)["description"], key)
+        for key in PLAIN_REMOVED:
+            self.assertNotIn("default", schema_prop(key), key)
 
 
 class TheSettingsAgain(unittest.TestCase):
