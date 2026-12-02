@@ -51,6 +51,13 @@ class Removed(unittest.TestCase):
         self.assertEqual(cfg.unknown_keys, ())
         self.assertEqual(sum("task_log.max_checks" in n for n in cfg.key_notes), 1)
 
+    def test_an_ended_keys_value_is_not_read_by_key_so_nothing_inside_it_is_unknown(self):
+        cfg, err = load({"task_log": {"kinds": {"feature": {"nope": 1}}}, "estimate": {"calibration": {"nope": 1}}})
+        self.assertEqual(cfg.unknown_keys, ())
+        self.assertNotIn("unknown key", err)
+        self.assertEqual(cfg.estimate["calibration"], config.ESTIMATE_DEFAULTS["calibration"])
+        self.assertEqual(cfg.task_log["kinds"], config.TASK_LOG_DEFAULTS["kinds"])
+
     def test_the_prompt_keys_are_plain_removed_keys_and_a_value_set_for_them_is_ignored(self):
         cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
         self.assertNotIn("keep_body", cfg.prompts)
