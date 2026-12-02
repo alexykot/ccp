@@ -42,21 +42,28 @@ def _literal(n: ast.AST) -> str:
     return ""
 
 
+ONE_ARGUMENT_ASSERTS = {"assertTrue", "assertFalse", "assertIsNone", "assertIsNotNone"}
+
+
 def _long_assert(n: ast.AST) -> bool:
-    """An `assert…` call with a string argument of 40 or more characters."""
+    """An `assert…` call with a compared argument holding a string of 40 or more characters, never its `msg`."""
     if not isinstance(n, ast.Call):
         return False
     f = n.func
     name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
-    return name.startswith("assert") and any(len(_literal(a)) >= 40 for a in n.args + [k.value for k in n.keywords])
+    if not name.startswith("assert"):
+        return False
+    compared = n.args[:1 if name in ONE_ARGUMENT_ASSERTS else 2] + [k.value for k in n.keywords if k.arg != "msg"]
+    return any(len(_literal(a)) >= 40 for a in compared)
 
 
 def e4_count(maximum: int, files: list[str]) -> int:
-    """E4: the long-literal asserts in `files` (none given: the tracked tests/*.py), named when over `maximum`."""
+    """E4: the long-literal asserts in `files` (none given: the tracked tests/*.py), named with `maximum` on every run."""
     count = sum(1 for _, t in parsed(files or tracked("tests/*.py"), "E4") for n in ast.walk(t) if _long_assert(n))
     if count > maximum:
         print(f"E4 long-literal asserts: {count} > {maximum}")
         return 1
+    print(f"E4 long-literal asserts: {count} of {maximum}")
     return 0
 
 
