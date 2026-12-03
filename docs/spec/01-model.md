@@ -142,8 +142,7 @@ After launching a worker the runner may end its turn.
 
 ### 2.6 Seat knobs
 
-- A runner's rotation is due after 4 tasks, or at a request context of a size that is off unless
-  a binding still sets one (§10.2 step 4, §29.3). With one runner, rotation reads
+- A runner's rotation is due after 4 tasks (§10.2 step 4). With one runner, rotation reads
   the single-runner fields of `work.json` whatever holder the claim names; only with several runners
   does the holder pick the slot.
 - `autoCompactWindow` (350000): `ccp init` writes it into the product's settings (§4.5).

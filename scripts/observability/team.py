@@ -184,7 +184,7 @@ def emit(root: Path, task_id: str, actor: str, typ: str, op: str, payload: dict[
 
 def refactor_log(root: Path, quiet: bool = False) -> tuple[Any, list[dict[str, Any]], Any] | None:
     """SPEC §20: the product's ccp config, its task log and ccp's tasklog module, when the product
-    runs `refactor_in_scope: "deps"`; None otherwise (no plane.json, no architect block, another mode).
+    has the architect seat on; None otherwise (no plane.json, no architect block).
     An unreadable plane.json or task log refuses (exit 2, before any write), or gives None when quiet."""
     prod = sm.product_root(root)
     if not prod or not (Path(prod) / "docs" / "delivery" / "plane.json").is_file():
@@ -192,7 +192,7 @@ def refactor_log(root: Path, quiet: bool = False) -> tuple[Any, list[dict[str, A
     from ccp import config as ccp_config, tasklog  # noqa: PLC0415
     try:
         cfg = ccp_config.load(Path(prod))
-        if not ccp_config.architect_on(cfg) or cfg.architect["refactor_in_scope"] != "deps":
+        if not ccp_config.architect_on(cfg):
             return None
         tasks = tasklog.load(cfg)
     except Exception as e:  # noqa: BLE001  (a bad plane.json or task file: refuse cleanly, write nothing)

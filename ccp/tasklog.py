@@ -19,7 +19,7 @@ A task has a kind (§20): `feature` (the default) or `refactor`. A refactor chan
 cites house rules or review findings (`rule_refs`, `review_refs`) instead of the spec, and proves
 itself by its own checks, never by re-running the gate or full lane (§21.1). With the
 architect seat adopted (§19.11), refactors get reserved capacity in `next_task`; by default a refactor joins a
-scope only when a task in it depends on the refactor (`refactor_in_scope: "deps"`), and the rest wait
+scope only when a task in it depends on the refactor (§20.4), and the rest wait
 for the top of the next review point's scope. New tasks citing an ADR need its shaping record (`reviews/sh-*.md`) or a waiver.
 
 A task carries `review_point` (§22.1, §22): the review point whose scope it belongs to, set by the
@@ -1471,22 +1471,19 @@ def scope_deps(tasks: list[dict[str, Any]], scope: list[str] | None) -> dict[str
 
 def refactor_reach(cfg: Config, tasks: list[dict[str, Any]], scope: list[str] | None) -> dict[str, str]:
     """§20: the refactors outside the scope that `next` widens it to, each with the reason:
-    every refactor under `refactor_in_scope: true`, the ones a scope task depends on under "deps",
-    none under false or unless the seat is adopted."""
-    a = cfg.architect
-    mode = a["refactor_in_scope"] if config.architect_adopted(cfg) else False
-    if not scope or mode is False:
+    the ones a scope task depends on, none unless the seat is adopted."""
+    if not scope or not config.architect_adopted(cfg):
         return {}
-    need = scope_deps(tasks, scope) if mode == "deps" else {}
-    return {str(t.get("task_id")): need.get(str(t.get("task_id")), "")
+    need = scope_deps(tasks, scope)
+    return {str(t.get("task_id")): need[str(t.get("task_id"))]
             for t in tasks if lane_refactor(cfg, t) and not in_scope(str(t.get("task_id")), scope)
-            and (mode is True or str(t.get("task_id")) in need)}
+            and str(t.get("task_id")) in need}
 
 
 def waiting_refactors(cfg: Config, scope: list[str] | None,
                       tasks: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """§20.4: outstanding (pending, ready or not) refactors that the scope neither names nor reaches,
-    in task order. Under "deps" these go to the top of the next review point's scope (§10.2)."""
+    in task order. These go to the top of the next review point's scope (§10.2)."""
     if not config.architect_adopted(cfg) or not scope:
         return []
     tasks = tasks if tasks is not None else load(cfg)
@@ -1522,9 +1519,8 @@ def ranked(cfg: Config, scope: list[str] | None = None, first: list[str] | None 
     and nothing else became ready. Row 0 is `next`'s pick now.
 
     Ready: pending, every dependency done (dependencies need not be in scope), in the scope or
-    reached by it (`refactor_reach`: all refactors under `refactor_in_scope: true`, the ones a scope
-    task depends on under "deps"). The order: `prefer` (the lead's preference list, each with its why:
-    the ready ones, in the lead's order); then `first` (work.json's `review_point_refactors`), lowest NNNN first; then a
+    reached by it (`refactor_reach`: the refactors a scope task depends on). The order: `prefer` (the lead's
+    preference list, each with its why: the ready ones, in the lead's order); then `first` (work.json's `review_point_refactors`), lowest NNNN first; then a
     ready refactor whenever `refactor_every` features have merged since the last refactor; then
     lowest NNNN.
 
@@ -1564,11 +1560,8 @@ def ranked(cfg: Config, scope: list[str] | None = None, first: list[str] | None 
             pick = ready[0]
             tid = str(pick.get("task_id"))
             need = reach.get(tid) if scope and not in_scope(tid, scope) else None
-            why = (f"outside the given scope: a refactor that in-scope task {need} depends on "
-                   '(plane.json architect.refactor_in_scope: "deps", SPEC §20.4)' if need else
-                   "outside the given scope: a refactor, and refactors belong to every scope "
-                   "(plane.json architect.refactor_in_scope: true, SPEC §20.4)"
-                   if scope and not in_scope(tid, scope) else "")
+            why = (f"outside the given scope: a refactor that in-scope task {need} depends on (SPEC §20.4)"
+                   if need else "")
         ready.remove(pick)
         since = 0 if lane_refactor(cfg, pick) else since + 1
         out.append((pick, why))

@@ -280,28 +280,19 @@
           "deprecated": true
         },
         "rotate_after_tasks": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Constant (SPEC §29.3): 4 (§10.2). A value set here still applies, with a warning, until the key is deleted.",
+          "default": 4,
           "deprecated": true,
-          "default": 4
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `4`."
         },
         "rotate_at_context_tokens": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "minimum": 1,
-          "description": "Constant (SPEC §29.3): off (§10.2). A value set here still applies, with a warning, until the key is deleted.",
+          "default": null,
           "deprecated": true,
-          "default": null
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A runner's rotation is due by its task count alone (§10.2)."
         },
         "idle_block_limit": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Constant (SPEC §29.3): 3 (§18.2). A value set here still applies, with a warning, until the key is deleted.",
+          "default": 3,
           "deprecated": true,
-          "default": 3
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `3`."
         }
       },
       "deprecated": true

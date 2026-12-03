@@ -2034,7 +2034,7 @@ def cmd_where(cfg: config.Config, _a: argparse.Namespace) -> int:
     from ccp.queue import CCP_BIN, PLANE, _main_worktree, lib  # noqa: PLC0415
     q = os.environ.get("QUEUE_ROOT")
     b = lib.binding_path(Path(q)) if q else product_binding(cfg)
-    idle = lib.runner_limits(Path(q))["idle_limit"] if q else None  # §18.2: the idle hook's, constant or the binding's
+    idle = lib.RUNNER_LIMITS["idle_limit"] if q else None  # §18.2: the idle hook's limit, a constant
     print(json.dumps({"project_id": cfg.project_id, "product_root": str(_main_worktree(cfg.root.resolve())),
                       "binding": str(b.resolve()) if b else None,
                       "queue_root": str(Path(q).expanduser().resolve()) if q else None,

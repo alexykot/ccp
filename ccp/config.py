@@ -376,7 +376,7 @@ class Outcome:
     lacks it). `constant`: the code uses `value`; a value the product sets other than it still applies, with a
     warning, until the key is deleted (`constant_override`); a value equal to it warns that the key can go,
     unless `quiet_equal` (a key `ccp init` used to write: a product adopted before still sets it, which is no
-    news); `shown`, when set, names the constant in its warnings in place of its value. A constant no bound
+    news). A constant no bound
     product sets is ended as a `removed` key (`_ENDED_KEYS`) whose `why` names the constant. `why` is what the
     warning adds."""
     kind: str
@@ -388,7 +388,6 @@ class Outcome:
     globs: bool = False
     machine: bool = False
     quiet_equal: bool = False
-    shown: str = ""
     why: str = ""
 
 
@@ -414,10 +413,7 @@ KEY_OUTCOMES: dict[str, Outcome] = {
 # dict holds (the readers still read it from the loaded block), and a value set other than it applies, with a warning.
 _CONSTANT_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("task_log", TASK_LOG_DEFAULTS, ("required", "refs_any")),
-    ("architect", ARCHITECT_DEFAULTS, ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks",
-                                       "refactor_in_scope", "call_timeout_minutes")),
     ("worktrees", WORKTREES_DEFAULTS, ("dir",)),
-    ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(defaults[key]))
                      for block, defaults, keys in _CONSTANT_KEYS for key in keys})
@@ -448,6 +444,10 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("telemetry", TELEMETRY_DEFAULTS, ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s")),
     ("parallel", PARALLEL_DEFAULTS, ("session_ceiling_pct",)),
     ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share")),
+    # the architect seat's tuning figures and refactor mode, and the board's refresh interval
+    ("architect", ARCHITECT_DEFAULTS, ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks",
+                                       "refactor_in_scope", "call_timeout_minutes")),
+    ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {defaults[key]!r}")
                      for block, defaults, keys in _ENDED_KEYS for key in keys})
@@ -543,23 +543,20 @@ def machine_account() -> dict[str, Any]:
     return out
 
 
-def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None = None, where: str = CONFIG_REL,
-                      registry: dict[str, Outcome] | None = None) -> Any:
-    """The value to use for `key`, an entry of `registry` (default `KEY_OUTCOMES`) with the outcome `constant`: its value
+def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None = None, where: str = CONFIG_REL) -> Any:
+    """The value to use for `key`, an entry of `KEY_OUTCOMES` with the outcome `constant`: its value
     when `given` is UNSET; else, with one warning naming the key and the constant, `given` when it is another
     value (it applies until the product deletes the key or the plane takes a proposal to keep it), or the
     constant when `given` is the constant's own value (the warning says the key can be deleted; none when the
     entry is `quiet_equal`). The warning
     goes to `notes` when that is given (once per key), else to stderr once per `where` and process. Every
-    reader of a constant calls this: plane.json's loader, the account knobs, the runner numbers (SPEC §29.3).
-    The binding's constants are a registry of their own (`lib.binding_constants`), since plane.json's
-    keys are another file's."""
-    out = (KEY_OUTCOMES if registry is None else registry)[key]
+    reader of a constant calls this: plane.json's loader (SPEC §29.3)."""
+    out = KEY_OUTCOMES[key]
     if out.kind != CONSTANT:
         raise KeyError(f"{key} is not a constant")
     if given is UNSET:
         return out.value
-    shown = out.shown or repr(out.value)
+    shown = repr(out.value)
     if _same(given, out.value):
         if out.quiet_equal:
             return out.value
@@ -680,8 +677,7 @@ LANE_PLACEHOLDER = "<your test command>"
 # from the root). The gate role's staged lane ends with the plane's doc checks under this name.
 SUITE_STAGE_KEYS = {"name", "cmd"}
 PLANE_DOCS_STAGE = "plane-docs"
-_INTS = {"rules_max_lines": 1, "every_n_tasks": 1, "max_days": 1, "notes_due": 1, "grace_tasks": 0,
-         "triage_grace_tasks": 0, "refactor_every": 0, "call_timeout_minutes": 1, "max_new_tasks": 0}
+_INTS = {"rules_max_lines": 1, "every_n_tasks": 1, "notes_due": 1, "refactor_every": 0, "max_new_tasks": 0}
 _STR_LISTS = ("probes", "metrics", "shape_only_dirs", "private_dirs")
 RULE_ID_RE = refs.DEFAULT.rule_id_re  # the default house-rule id; a product may set ids.rule (refs.py)
 PROJECT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -1107,12 +1103,8 @@ def _architect(given: Any, ids: refs.Ids = refs.DEFAULT, adr_on: bool = False) -
         v = a[k]
         if isinstance(v, bool) or not isinstance(v, int) or v < lo:
             bad.append(f"{k} must be an integer >= {lo}")
-    if isinstance(a["drift_ratio"], bool) or not isinstance(a["drift_ratio"], (int, float)) or a["drift_ratio"] <= 0:
-        bad.append("drift_ratio must be a number > 0")
     if not isinstance(a["shape_adrs"], bool):
         bad.append("shape_adrs must be true or false")
-    if not isinstance(a["refactor_in_scope"], bool) and a["refactor_in_scope"] != "deps":
-        bad.append('refactor_in_scope must be "deps", true or false')
     for k in _STR_LISTS:
         if not isinstance(a[k], list) or not all(isinstance(x, str) and x.strip() for x in a[k]):
             bad.append(f"{k} must be a list of non-empty strings")
@@ -1462,9 +1454,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
         bad.append("estimate.reference_since must be a date (YYYY-MM-DD) or null")
     if not isinstance(est["auto"], bool):
         bad.append("estimate.auto must be true or false")
-    rm = out["board"]["refresh_minutes"]
-    if isinstance(rm, bool) or not isinstance(rm, int) or rm < 1:
-        bad.append("board.refresh_minutes must be an integer >= 1")
     lanes = out["suite"]["lanes"]
     if not isinstance(lanes, dict) or not all(
             isinstance(k, str) and SUITE_LANE_RE.match(k) and (_str_list(v) and v or lane_stages(v) is not None)

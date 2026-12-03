@@ -43,8 +43,7 @@ only through its single writer (`ccp tasks wait|resume`, which call `set-waiting
    the prompt audit (`phase: runner-spawn`, task id `_runner`), emits `runner`/`spawn`, records
    `status: running`, `scope`, `review_point` and the runner slots in `work.json`, and prints the
    exact Agent call (name, agent type `delivery-runner`, a fixed spawn prompt naming the project,
-   the scope, the queue root and the slot). The spawn prompt holds nothing else. Unless a product
-   still sets `refactor_in_scope` to `true` or `false` (§20.4, §29.3), a spawn that starts a new
+   the scope, the queue root and the slot). The spawn prompt holds nothing else. A spawn that starts a new
    review point puts every waiting refactor
    at the top of the scope it records, names them in the prompt and the printed action, and lists
    them as `refactors_added` in the `runner`/`spawn` payload and as `review_point_refactors` in
@@ -65,9 +64,7 @@ only through its single writer (`ccp tasks wait|resume`, which call `set-waiting
    It reports to the lead in one message: what finished, what is waiting and why, and the next
    step. At a review point, (a) is the hard stop; the review pack is the lead's to prepare with the
    operator. With several runners the last runner to finish reports the stop.
-4. **Rotate.** When its slot's `tasks_done` reaches 4, or the
-   runner seat's request context reaches its limit (off unless a binding still sets one, §29.3), rotation is
-   due:
+4. **Rotate.** When its slot's `tasks_done` reaches 4, rotation is due:
    `ccp tasks claim` refuses the slot a new task until the lead rotates it, and from the rotation until the lead binds the fresh runner (`team.sh runner bind`), so the runner being rotated out takes no new task.
    The runner finishes
    the current phase, writes `work.json` and asks the lead to rotate it, as it also may sooner when
