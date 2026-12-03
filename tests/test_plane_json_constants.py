@@ -25,10 +25,7 @@ SCHEMA = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_tex
 # Every key that became a constant, by block: the keys a product would not change.
 CONSTANTS = {
     "task_log": ("required", "refs_any"),
-    "architect": ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks", "refactor_in_scope",
-                  "call_timeout_minutes"),
     "worktrees": ("dir",),
-    "board": ("refresh_minutes",),
 }
 # The constants no bound product set, which ended as removed keys (0361): each keeps its constant in its block's dict.
 ENDED = {
@@ -51,6 +48,10 @@ ENDED = {
     "telemetry": ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s"),
     "parallel": ("session_ceiling_pct",),
     "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share"),
+    # 0364
+    "architect": ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks", "refactor_in_scope",
+                  "call_timeout_minutes"),
+    "board": ("refresh_minutes",),
 }
 # Removed keys with no constant left in a dict: nothing reads them.
 PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days", "telemetry.windows", "telemetry.design_seat",
@@ -176,21 +177,22 @@ class TheConstants(unittest.TestCase):
         self.assertEqual(cfg.task_log["dir"], "docs/delivery")
 
     def test_a_value_other_than_the_constant_applies_with_one_warning_naming_the_key_and_the_constant(self):
-        cfg, err = load({"board": {"refresh_minutes": 9}})
-        self.assertEqual(cfg.board["refresh_minutes"], 9)
-        self.assertEqual(err.count("board.refresh_minutes"), 1, err)
-        self.assertIn("is a constant in code (5)", err)
-        self.assertIn("the value 9 set here still applies", err)
+        cfg, err = load({"worktrees": {"dir": "/elsewhere"}})
+        self.assertEqual(cfg.worktrees["dir"], "/elsewhere")
+        self.assertEqual(err.count("worktrees.dir"), 1, err)
+        self.assertIn("is a constant in code ('.plane-runtime')", err)
+        self.assertIn("the value '/elsewhere' set here still applies", err)
 
     def test_a_value_equal_to_the_constant_warns_that_the_key_can_go(self):
-        cfg, err = load({"architect": {"max_days": 14}})
-        self.assertEqual(cfg.architect["max_days"], 14)
-        self.assertIn("architect.max_days is a constant in code (14) and is set to that value: delete it", err)
+        cfg, err = load({"task_log": {"refs_any": ["spec_refs", "adr_refs"]}})
+        self.assertEqual(cfg.task_log["refs_any"], ["spec_refs", "adr_refs"])
+        self.assertIn("task_log.refs_any is a constant in code (['spec_refs', 'adr_refs']) and is set to that value: "
+                      "delete it", err)
 
     def test_an_invalid_value_is_still_refused(self):
         with redirect_stderr(io.StringIO()), self.assertRaises(config.ConfigError) as cm:
-            load({"architect": {"max_days": 0, "shape_from_task": "0001"}})
-        self.assertIn("max_days", str(cm.exception))
+            load({"worktrees": {"dir": ""}})
+        self.assertIn("worktrees.dir", str(cm.exception))
 
 
 class EndedKeys(unittest.TestCase):
@@ -248,6 +250,37 @@ class EndedKeys(unittest.TestCase):
                 self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
                 self.assertIn(key, config.ENDED)
                 self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+
+    ARCHITECT_BOARD = ("architect.max_days", "architect.drift_ratio", "architect.grace_tasks",
+                       "architect.triage_grace_tasks", "architect.refactor_in_scope",
+                       "architect.call_timeout_minutes", "board.refresh_minutes")
+
+    def test_the_architect_and_board_keys_are_ended(self):
+        self.assertEqual(len(self.ARCHITECT_BOARD), 7)
+        for key in self.ARCHITECT_BOARD:
+            with self.subTest(key=key):
+                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
+                self.assertIn(key, config.ENDED)
+                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+
+    def test_a_value_set_for_one_of_the_architect_and_board_keys_is_ignored_and_the_blocks_keep_the_constants(self):
+        cfg, err = load({"architect": {"max_days": 3, "drift_ratio": 9, "grace_tasks": 0, "triage_grace_tasks": 0,
+                                       "refactor_in_scope": True, "call_timeout_minutes": 1},
+                         "board": {"refresh_minutes": 9}})
+        self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"], cfg.architect["grace_tasks"],
+                          cfg.architect["triage_grace_tasks"], cfg.architect["refactor_in_scope"],
+                          cfg.architect["call_timeout_minutes"], cfg.board["refresh_minutes"]),
+                         (14, 1.5, 1, 2, "deps", 45, 5))
+        for key in self.ARCHITECT_BOARD:
+            self.assertIn(f"{key} is removed and ignored: a constant in code", err)
+        self.assertNotIn("unknown key", err)
+
+    def test_a_value_the_checks_once_refused_is_ignored_with_the_same_warning(self):
+        cfg, err = load({"architect": {"max_days": 0, "drift_ratio": -1, "refactor_in_scope": "never",
+                                       "call_timeout_minutes": "x"}, "board": {"refresh_minutes": 0}})
+        self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"],
+                          cfg.architect["refactor_in_scope"], cfg.board["refresh_minutes"]), (14, 1.5, "deps", 5))
+        self.assertIn("architect.max_days is removed and ignored", err)
 
     ALLOWANCE_PARALLEL_ADVICE = ("telemetry.session_park_pct", "telemetry.session_wake_arm_pct",
                                  "telemetry.session_wake_margin_s", "telemetry.windows", "telemetry.design_seat",
@@ -342,16 +375,17 @@ class TheSettingsAgain(unittest.TestCase):
 
 class TheUpgradeStatus(UpgradeFixture, unittest.TestCase):
     def test_a_constant_set_to_another_value_is_listed_and_one_set_to_the_constant_is_not(self):
-        self.product_json(language="none", board={"refresh_minutes": 9}, architect={"max_days": 14, "drift_ratio": 2})
+        self.product_json(language="none", worktrees={"dir": "/elsewhere"},
+                          task_log={"refs_any": ["spec_refs", "adr_refs"], "required": ["task_id"]})
         code, body, err = self.ccp("upgrade", "status")
         self.assertEqual(code, 0, err)
         step = next(s for s in body["steps"] if s["task"] == "plane.json keys")
         listed = {k["key"]: k for k in step["keys"]}
-        self.assertEqual(set(listed), {"board.refresh_minutes", "architect.drift_ratio"})
-        self.assertEqual((listed["board.refresh_minutes"]["constant"], listed["board.refresh_minutes"]["set"]),
-                         (5, 9))
-        self.assertEqual(listed["board.refresh_minutes"]["outcome"], "constant")
-        self.assertIn("delete `board.refresh_minutes`", step["change"])
+        self.assertEqual(set(listed), {"worktrees.dir", "task_log.required"})
+        self.assertEqual((listed["worktrees.dir"]["constant"], listed["worktrees.dir"]["set"]),
+                         (".plane-runtime", "/elsewhere"))
+        self.assertEqual(listed["worktrees.dir"]["outcome"], "constant")
+        self.assertIn("delete `worktrees.dir`", step["change"])
 
 
 class TheNewDefaults(unittest.TestCase):

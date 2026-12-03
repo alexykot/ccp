@@ -33,7 +33,7 @@ class ArchitectOn(unittest.TestCase):
         self.assertIs(config.architect_on(load({})), True)
 
     def test_a_block_with_keys_turns_it_on(self):
-        self.assertIs(config.architect_on(load({"grace_tasks": 3})), True)
+        self.assertIs(config.architect_on(load({"every_n_tasks": 3})), True)
 
 
 class AdoptionPoint(unittest.TestCase):

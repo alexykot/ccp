@@ -309,7 +309,7 @@ class ArchitectConfig(unittest.TestCase):
 
     def test_defaults(self):
         a = self.load({}).architect
-        self.assertEqual((a["every_n_tasks"], a["grace_tasks"], a["triage_grace_tasks"], a["refactor_every"]), (4, 1, 2, 4))
+        self.assertEqual((a["every_n_tasks"], a["grace_tasks"], a["triage_grace_tasks"], a["refactor_every"]), (4, 1, 2, 4))  # the constants the block holds
         p = Product()
         self.assertIsNone(p.cfg.architect)
         p.cleanup()
@@ -370,10 +370,10 @@ class ArchitectConfig(unittest.TestCase):
                 self.assertEqual([c["id"] for c in a["checks"]], ["E1", "E2"])
 
     def test_example_binding_from_the_spec_loads(self):
-        a = self.load({"rules_doc": "docs/ENGINEERING.md", "rules_max_lines": 150, "every_n_tasks": 4, "max_days": 14,
-                       "notes_due": 3, "drift_ratio": 1.5, "grace_tasks": 1, "triage_grace_tasks": 2,
-                       "shape_adrs": True, "shape_from_task": "0133", "refactor_every": 4, "refactor_in_scope": True,
-                       "call_timeout_minutes": 45, "max_new_tasks": 5, "probes": ["app -h"],
+        a = self.load({"rules_doc": "docs/ENGINEERING.md", "rules_max_lines": 150, "every_n_tasks": 4,
+                       "notes_due": 3,
+                       "shape_adrs": True, "shape_from_task": "0133", "refactor_every": 4,
+                       "max_new_tasks": 5, "probes": ["app -h"],
                        "checks": [{"id": "E3", "cmd": "true"}], "budgets": [{"id": "E7", "glob": "src/**/*.py", "max_lines": 800}],
                        "areas": {"code": ["src/**"], "tests": ["tests/**"], "docs": ["docs/**", "**/*.md"]},
                        "private_dirs": [".env", "reference"]}).architect

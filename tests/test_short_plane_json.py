@@ -234,11 +234,6 @@ class Constants(unittest.TestCase):
         self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
         self.assertEqual(config.constant_override(CONSTANT_KEY), 5)
 
-    def test_the_value_is_still_checked(self):
-        with self.assertRaisesRegex(config.ConfigError, "board.refresh_minutes must be an integer"), \
-                redirect_stderr(io.StringIO()):
-            load({"board": {"refresh_minutes": "often"}})
-
     def test_any_reader_gets_the_value_to_use_and_the_warning_in_the_notes_it_passes(self):
         notes: list[str] = []
         self.assertEqual(config.constant_override(CONSTANT_KEY, 9, notes=notes, where="the binding"), 9)
