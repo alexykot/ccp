@@ -124,4 +124,21 @@ schema's deprecated properties. **With 0370**: both change how the ended keys ar
 
 ## Implementation notes
 
+- The seven keys leave `_ENDED_KEYS` and their blocks' dicts and are plain `REMOVED` entries in `KEY_OUTCOMES`, each
+  `why` the ruled text; `calibration` loses `k`. The loader knows the removed keys of `gate` and `package_docs` through
+  `_known(..., old=...)`, as it already did for `task_log`, `estimate` and `suite.summary`: it drops unknown keys before
+  it applies the outcomes, so without it a product setting `gate.cut_line_seconds` or `package_docs.no_delivery_ids`
+  would hear "unknown key" instead of the removed-key warning.
+- `config._as_json` (`json.dumps(value, sort_keys=True)`) gives an ended key's `why` and `constant_override`'s
+  constant. The value a product sets, in `constant_override`'s "the value … set here" clause, is still shown as
+  Python's repr: the narrowest reading of the ruling, which names the constant.
+- `suite.OUTPUT_FIELDS` (`failed`, `skipped`) are the fields `_field_patterns` builds; `SUMMARY_FIELDS` and the
+  result-file reading of all five stay. `TALLY_SUMMARY` keeps only its `show_re`; the all-cached and missing-count
+  tests run on plain `fields` and the summary line.
+- `tests.test_plane_json_constants.UNREAD` names the seven; `PLAIN_REMOVED` includes them, so the plain-removed
+  schema and load-warning tests cover them too.
+- Context's SPEC premise: `git grep -n 'cut_line_seconds\|no_delivery_ids\|path_suffixes\|cached_tests_re' --
+  docs/spec` prints `docs/spec/02-delivery.md:779` (at `dd76bb1c` too), the §14.3 line naming `cached_tests_re` a
+  removed key, so the no-SPEC-change conclusion holds.
+
 ## Verification notes
