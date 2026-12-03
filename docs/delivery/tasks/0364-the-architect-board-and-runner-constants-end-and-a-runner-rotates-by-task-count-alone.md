@@ -1,7 +1,7 @@
 ---
 task_id: 0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone
 title: The architect seat's tuning constants, the board's refresh and the binding's three runner limits, set by no bound product, end as removed keys, so the binding constants' registry goes and a runner rotates by its task count alone, with their load checks, the branches only another value reached, their tests' knobs, the runner brief and their signed §2.6, §10.2 and §20.4 sentences; the tombstone test of a renamed gate verb goes
-status: pending
+status: done
 kind: feature
 depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end"]
 spec_refs: ["S2", "S10", "S20", "S29"]
@@ -12,7 +12,7 @@ clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-remov
 sign_off: brief
 adopt: "none"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Task: 0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone
@@ -222,3 +222,5 @@ binding reader and the runner brief.
   keeps its test-only constant (`board.refresh_minutes` patched into the registry) for the mechanism's own tests.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #446 head `1bfa029` (squash `4551bac`): APPROVE. Passed: spec-01, code-01, code-02, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone.json.
+

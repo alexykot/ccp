@@ -1793,7 +1793,7 @@ tasks:
     depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
     path: tasks/0363-the-allowance-parallel-and-usage-advice-constants-end.md
   - id: 0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone
-    status: pending
+    status: done
     title: The architect seat's tuning constants, the board's refresh and the binding's three runner limits, set by no bound product, end as removed keys, so the binding constants' registry goes and a runner rotates by its task count alone, with their load checks, the branches only another value reached, their tests' knobs, the runner brief and their signed §2.6, §10.2 and §20.4 sentences; the tombstone test of a renamed gate verb goes
     depends_on: [0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end]
     path: tasks/0364-the-architect-board-and-runner-constants-end-and-a-runner-rotates-by-task-count-alone.md
