@@ -4,9 +4,8 @@ from __future__ import annotations
 import json
 import re
 import unittest
-from unittest import mock
 
-from ccp import config, parallel, tasklog
+from ccp import parallel, tasklog
 from tests.helpers import PLANE_ROOT, Product
 
 SCHEMA = json.loads((PLANE_ROOT / "contracts/task_file.schema.json").read_text())
@@ -86,36 +85,6 @@ class Sections(unittest.TestCase):
             self.assertEqual(tasklog.section(new.read_text(), "Context (not verified)").strip(), "- background")
         finally:
             p.cleanup()
-
-    def test_a_product_may_require_an_extra_section(self):
-        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"sections": [*tasklog.SECTIONS, "Rollout"]}):
-            p = Product()
-            try:
-                p.task("0001-a")
-                p.index()
-                self.assertIn("missing section `## Rollout`", "\n".join(tasklog.check(p.cfg)))
-            finally:
-                p.cleanup()
-
-
-class Kinds(unittest.TestCase):
-    def test_a_configured_kind_sets_its_own_refs(self):
-        kinds = {**config.TASK_LOG_DEFAULTS["kinds"], "chore": {"refs_any": ["review_refs"], "forbid": ["spec_refs"]}}
-        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"kinds": kinds}):
-            p = Product({"architect": {"shape_from_task": "0001"}})
-            try:
-                p.task("0001-c")
-                front(p, "0001-c", 'spec_refs: ["S1"]', "kind: chore")
-                p.index()
-                errs = "\n".join(tasklog.check(p.cfg))
-                self.assertIn("a chore cites review_refs (finding ids)", errs)
-                self.assertNotIn("missing `spec_refs`", errs)  # forbidden for a chore, so not required
-                front(p, "0001-c", "kind: chore", 'kind: chore\nreview_refs: ["ar-20261014T000000Z-abcd#F01"]')
-                self.assertEqual(tasklog.check(p.cfg), [])
-                self.assertEqual(tasklog.kind_refs(p.cfg, "chore"), ["review_refs"])
-                self.assertEqual(tasklog.kind_refs(p.cfg, "feature"), ["spec_refs", "adr_refs"])
-            finally:
-                p.cleanup()
 
 
 class DeclaredPaths(unittest.TestCase):

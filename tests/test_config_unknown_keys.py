@@ -38,7 +38,7 @@ EVERY_LEVEL = {
     "verify": {"accept_cache": {"max_age_days": 7, "cold_tasks": [], "review": False},
                "skip_review": {"paths": ["docs"], "proof": "true"},
                "provers": [{"name": "p", "command": "true", "skips": "review"}]},
-    "estimate": {"calibration": {"half_life": 40, "min_pairs": 8, "k": None}},
+    "estimate": {"calibration": {"half_life": 40, "min_pairs": 8}},
     "report": {"required_fields": [{"name": "Docs", "values": ["yes", "no"]}]},
     "notify": {"lead": {"tool": "t", "to": "x"}},
     "upgrade": {"declined": {"0001-x": "why"}, "taken": {}},

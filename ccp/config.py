@@ -38,7 +38,7 @@ TASK_LOG_DEFAULTS: dict[str, Any] = {
     # At least one of these must be non-empty: a task that cites nothing is not traceable. An accepted ADR decision
     # is as traceable as a SPEC section, so neither list is required on its own (§5.4).
     "refs_any": ["spec_refs", "adr_refs"],
-    # SPEC §5: the canonical sections, required by default; a product may require more.
+    # SPEC §5: the canonical sections, each required.
     "sections": ["Intent", "Context (not checked)", "Scope", "dod_checks",
                  "Implementation notes", "Verification notes"],
     # SPEC §5.5, §20.4: per kind, the ref lists it cites one of (`refs_any`, default the task log's)
@@ -49,8 +49,6 @@ TASK_LOG_DEFAULTS: dict[str, Any] = {
     "reviews_dir": "reviews",
     "max_checks": 6,
     "soft_words": ["should", "may", "might", "as appropriate", "gracefully", "robust", "robustly"],
-    # SPEC §5.7: INDEX.yaml is the product's choice. Its format is frozen; with false there is none.
-    "index": True,
     # SPEC §10: a not-done task's check that runs a command records its
     # writer's dry run, or says why there is none. Off unless the product turns it on.
     "dry_run": False,
@@ -89,8 +87,6 @@ PACKAGE_DOCS_DEFAULTS: dict[str, Any] = {
     "path_ref_suffixes": [".py", ".sql", ".json", ".md", ".sh"],
     # Files under these globs get the language pack's per-file checks (Python: a module docstring).
     "docstring_globs": [],
-    # No task, finding or ruling id in a package doc or a code comment (§21.3); false turns it off.
-    "no_delivery_ids": True,
     # The product's own id regexes (its findings, rulings, tickets), checked beside the plane's.
     "delivery_id_patterns": [],
     # Opt-in generic rules (ccp/docrules.py), each off until configured.
@@ -205,10 +201,10 @@ BOARD_DEFAULTS: dict[str, Any] = {"refresh_minutes": 5}
 # §15.2, ADR-0043 D9: the product's fragment of the worker prompts, when `prompts.fragment` names none and the file exists.
 WORKERS_FRAGMENT = "docs/delivery/WORKERS.md"
 # §14.6 the gate's time: `shell_limit_seconds` is the agent harness's foreground command limit, which a
-# cold gate run must fit; `cut_line_seconds` (null: 90% of the limit) the lower line above which the
-# gate is cut down. `ccp health` judges the latest cold gate run against both. Both are constants (`_ENDED_KEYS`).
-GATE_DEFAULTS: dict[str, Any] = {"shell_limit_seconds": 600, "cut_line_seconds": None}
-GATE_CUT_SHARE = 0.9  # the cut line's default, as a share of the limit
+# cold gate run must fit, a constant (`_ENDED_KEYS`); the cut line, `GATE_CUT_SHARE` of it, the lower line above
+# which the gate is cut down. `ccp health` judges the latest cold gate run against both.
+GATE_DEFAULTS: dict[str, Any] = {"shell_limit_seconds": 600}
+GATE_CUT_SHARE = 0.9  # the cut line, as a share of the limit
 # §27.1 `ccp health`: a merged task whose diff (lines added + deleted) is under `small_task_lines` counts
 # as small, and health reports the share of small tasks among those merged in its window. §27.2: from the
 # cold gate runs that carry `modules`, the `slowest_modules` slowest modules of the latest, and the median
@@ -233,11 +229,9 @@ MODELS_DEFAULTS: dict[str, Any] = {role: alias for role, (alias, _) in role_mode
 # §26.3 estimation: `reference_since` (YYYY-MM-DD, or null) leaves tasks merged before a process change
 # out of every reference class; `k` is the reference class's size (5 to 8).
 ESTIMATE_DEFAULTS: dict[str, Any] = {"reference_since": None, "k": 6, "auto": True,  # auto: §26.3 phase B triggers
-                                     # §26.3: which backticked suffixes count as cited paths (null: the built-in list)
-                                     "path_suffixes": None,
                                      # phase D (ccp/calibrate.py): half_life in merges, min_pairs per source and
-                                     # metric, k the shrinkage strength (null: fitted, empirical Bayes)
-                                     "calibration": {"half_life": 40, "min_pairs": 8, "k": None}}
+                                     # metric
+                                     "calibration": {"half_life": 40, "min_pairs": 8}}
 # §6.8: the product's ADRs (ccp/adr.py). The block is the opt-in: without it `ccp docs check` reads no
 # ADR and the board's register has ids only. `index` is the generated ADR index (a path), or None for
 # none; `transitions` the moves `ccp adr status` allows; `strict` turns the ADR warnings into failures;
@@ -281,22 +275,16 @@ PREGATE_LANE = "pregate"
 # `log_keep_days`, a constant (`_ENDED_KEYS`): suite-run logs in the queue older than this are removed when a
 # recording run starts (§14.4).
 # `suite.summary` (§14.1): what `ccp suite run` reads from the output when the gate writes no
-# result file (CCP_SUITE_RESULT, contracts/suite_result.schema.json). Each `*_re` is a regular
-# expression, or a list of them, whose first group is a number, summed over every matching line:
-# `failed` (failures and errors), `skipped`, and, for a product with a test cache, `ran`
-# and `cached` (units run and served from the cache, in the product's unit: tests, modules, files)
-# and `cached_tests` (the tests behind the cached units). `failed_re`, `skipped_re` and
-# `section_re` default to None, the language pack's (ccp/doclang, house rule E18); `ran`, `cached` and
-# `cached_tests` match nothing (constants, `[]`). `section_re` starts a
-# failing test's section (the line after a `====` rule); `show_re` lines are shown whatever the
-# result; `tail_lines` and `max_chars` bound what a failure shows. A key left out keeps its default. `ran_re`,
-# `cached_re`, `cached_tests_re`, `tail_lines` and `max_chars` are constants (`_ENDED_KEYS`): a value set is ignored.
+# result file (CCP_SUITE_RESULT, contracts/suite_result.schema.json). `failed_re` and `skipped_re` are each a
+# regular expression, or a list of them, whose first group is a number, summed over every matching line: the
+# failures (and errors) and the skips. Only a result file gives ran, cached and cached_tests (§14.3).
+# `failed_re`, `skipped_re` and `section_re` default to None, the language pack's (ccp/doclang, house rule E18).
+# `section_re` starts a failing test's section (the line after a `====` rule); `show_re` lines are shown whatever
+# the result; `tail_lines` and `max_chars` bound what a failure shows. A key left out keeps its default.
+# `tail_lines` and `max_chars` are constants (`_ENDED_KEYS`): a value set is ignored.
 SUITE_SUMMARY_DEFAULTS: dict[str, Any] = {
     "failed_re": None,
     "skipped_re": None,
-    "ran_re": [],
-    "cached_re": [],
-    "cached_tests_re": [],
     "section_re": None,
     "show_re": [],
     "tail_lines": 40,
@@ -377,8 +365,8 @@ class Outcome:
     warning, until the key is deleted (`constant_override`); a value equal to it warns that the key can go,
     unless `quiet_equal` (a key `ccp init` used to write: a product adopted before still sets it, which is no
     news). A constant no bound
-    product sets is ended as a `removed` key (`_ENDED_KEYS`) whose `why` names the constant. `why` is what the
-    warning adds."""
+    product sets is ended as a `removed` key (`_ENDED_KEYS`) whose `why` names the constant, or, once nothing reads
+    it, as a plain `removed` key whose `why` says what applies. `why` is what the warning adds."""
     kind: str
     into: str = ""
     value: Any = None
@@ -391,11 +379,16 @@ class Outcome:
     why: str = ""
 
 
+def _as_json(value: Any) -> str:
+    """A constant as plane.json spells it (`true`, `"docs/delivery"`), for a warning that names it."""
+    return json.dumps(value, sort_keys=True)
+
+
 _ACCOUNT_WHY = "the account is the machine's, not a product's: set it once in the machine file beside the bindings"
 KEY_OUTCOMES: dict[str, Outcome] = {
     "task_log.statuses": Outcome(REMOVED, why="a task file's statuses are fixed, pending, done and dropped (§5)"),
-    "suite.summary.modules_ran_re": Outcome(REMOVED, why="its name is `ran_re` (§14.1)"),
-    "suite.summary.modules_cached_re": Outcome(REMOVED, why="its name is `cached_re` (§14.1)"),
+    "suite.summary.modules_ran_re": Outcome(REMOVED, why="a result file gives ran and cached (§14.3)"),
+    "suite.summary.modules_cached_re": Outcome(REMOVED, why="a result file gives ran and cached (§14.3)"),
     "task_log.spec_paths": Outcome(MERGED, into="spec_paths"),
     "estimate.spec_paths": Outcome(MERGED, into="spec_paths", globs=True),
     "adapter.worktree_dir": Outcome(MERGED, into="worktrees.dir", exclusive=True, blank=True),
@@ -425,19 +418,17 @@ KEY_OUTCOMES["worktrees.dir"] = replace(KEY_OUTCOMES["worktrees.dir"], quiet_equ
 # its readers read it from there (`<BLOCK>_DEFAULTS[key]`); the loaded block holds it too, as the loader drops the
 # key's value.
 _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
-    ("task_log", TASK_LOG_DEFAULTS, ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words",
-                                     "index")),
-    ("package_docs", PACKAGE_DOCS_DEFAULTS, ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes",
-                                             "no_delivery_ids")),
+    ("task_log", TASK_LOG_DEFAULTS, ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words")),
+    ("package_docs", PACKAGE_DOCS_DEFAULTS, ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes")),
     ("workers", WORKERS_DEFAULTS, ("small_estimate_minutes",)),
     ("adr", ADR_DEFAULTS, ("statuses", "transitions")),
     ("review_points", REVIEW_POINTS_DEFAULTS, ("file",)),
-    ("estimate", ESTIMATE_DEFAULTS, ("k", "path_suffixes", "calibration")),
+    ("estimate", ESTIMATE_DEFAULTS, ("k", "calibration")),
     ("env", ENV_DEFAULTS, ("timeout_seconds",)),
     ("auth_check", AUTH_CHECK_DEFAULTS, ("timeout_seconds",)),
-    ("gate", GATE_DEFAULTS, ("shell_limit_seconds", "cut_line_seconds")),
+    ("gate", GATE_DEFAULTS, ("shell_limit_seconds",)),
     ("health", HEALTH_DEFAULTS, ("small_task_lines", "slowest_modules", "suite_trend_runs")),
-    ("suite.summary", SUITE_SUMMARY_DEFAULTS, ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars")),
+    ("suite.summary", SUITE_SUMMARY_DEFAULTS, ("tail_lines", "max_chars")),
     ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
     ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
     ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
@@ -450,12 +441,20 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
                                        "refactor_in_scope", "call_timeout_minutes")),
     ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
 )
-KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {defaults[key]!r}")
+KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {_as_json(defaults[key])}")
                      for block, defaults, keys in _ENDED_KEYS for key in keys})
 ENDED = frozenset(f"{block}.{key}" for block, _, keys in _ENDED_KEYS for key in keys)
 # Keys with no constant left in a dict: nothing reads them (a prompt audit keeps no body, §23.8, and `ccp prompt`
 # prunes no audit, §23.9; the usage windows are the built-in two, §25.2; the lead's expected model is `models.lead`'s,
-# §24.5; the advice has no hours window, §24.6).
+# §24.5; the advice has no hours window, §24.6; the cache tally, the index, the delivery ids, the cited suffixes and
+# the cut line below).
+_TALLY_WHY = "a result file gives ran, cached and cached_tests (§14.3)"
+KEY_OUTCOMES.update({f"suite.summary.{k}": Outcome(REMOVED, why=_TALLY_WHY)
+                     for k in ("ran_re", "cached_re", "cached_tests_re")})
+KEY_OUTCOMES["task_log.index"] = Outcome(REMOVED, why="every product keeps the generated index (§5.7)")
+KEY_OUTCOMES["package_docs.no_delivery_ids"] = Outcome(REMOVED, why="a package doc never names a delivery id (§21.3)")
+KEY_OUTCOMES["estimate.path_suffixes"] = Outcome(REMOVED, why="the estimator's own suffix list")
+KEY_OUTCOMES["gate.cut_line_seconds"] = Outcome(REMOVED, why="the cut line is 90% of the gate's limit (§14.6)")
 KEY_OUTCOMES["prompts.keep_body"] = Outcome(REMOVED, why="no prompt audit keeps the prompt text (§23.8)")
 KEY_OUTCOMES["prompts.audit_keep_days"] = Outcome(REMOVED, why="`ccp prompt` prunes no audit (§23.9)")
 KEY_OUTCOMES["telemetry.windows"] = Outcome(REMOVED, why="the usage windows are the built-in `seven_day` and "
@@ -557,7 +556,7 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
         raise KeyError(f"{key} is not a constant")
     if given is UNSET:
         return out.value
-    shown = repr(out.value)
+    shown = _as_json(out.value)
     if _same(given, out.value):
         if out.quiet_equal:
             return out.value
@@ -1343,7 +1342,7 @@ def _models(given: Any) -> dict[str, Any]:
 
 def _workers_problems(w: dict[str, Any]) -> list[str]:
     """§2.4 the `workers` block: `implementer_model` null or an object of `small` and `refactor`, each an alias
-    the Agent call's `model` accepts (`WORKER_MODEL_ALIASES`), `small_estimate_minutes` an integer >= 1."""
+    the Agent call's `model` accepts (`WORKER_MODEL_ALIASES`)."""
     bad = []
     im = w["implementer_model"]
     if im is not None:
@@ -1658,8 +1657,8 @@ def _known(keys: Any, *, old: str = "", **nested: Any) -> dict[str, Any]:
 # shape. A key outside it is unknown: `load` ignores it with a warning and `ccp docs check` refuses it.
 _BLOCK_KEYS: dict[str, Any] = {
     "task_log": _known(TASK_LOG_DEFAULTS, old="task_log"),
-    "package_docs": _known(PACKAGE_DOCS_DEFAULTS, rules={n: None if k is None else _known(sorted(k))
-                                                         for n, k in DOC_RULES.items()}),
+    "package_docs": _known(PACKAGE_DOCS_DEFAULTS, old="package_docs",
+                           rules={n: None if k is None else _known(sorted(k)) for n, k in DOC_RULES.items()}),
     "architect": _known(ARCHITECT_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
     "prompts": _known(PROMPTS_DEFAULTS, old="prompts"),
     "reconcile": _known(RECONCILE_DEFAULTS, log=_known(sorted(RECONCILE_LOG_KEYS))),
@@ -1671,7 +1670,7 @@ _BLOCK_KEYS: dict[str, Any] = {
     "auth_check": _known(AUTH_CHECK_DEFAULTS, probes=_Each(_known(PROBE_KEYS))),
     "telemetry": _known(TELEMETRY_DEFAULTS, old="telemetry"),
     "board": _known(BOARD_DEFAULTS),
-    "gate": _known(GATE_DEFAULTS),
+    "gate": _known(GATE_DEFAULTS, old="gate"),
     "health": _known(HEALTH_DEFAULTS),
     "usage": _known(USAGE_DEFAULTS, advice=_known(USAGE_DEFAULTS["advice"], old="usage.advice")),
     "workers": _known(WORKERS_DEFAULTS, implementer_model=_known(WORKER_MODEL_ARMS)),

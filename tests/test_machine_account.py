@@ -161,7 +161,7 @@ class TheConstants(MachineCase):
                 self.assertEqual(getattr(cfg, block)[key], default)
                 lines = [x for x in err.splitlines() if f"{block}.{key} " in x]
                 self.assertEqual(len(lines), 1, err)
-                self.assertIn(f"is removed and ignored: a constant in code, {default!r}", lines[0])
+                self.assertIn(f"is removed and ignored: a constant in code, {json.dumps(default)}", lines[0])
 
     def test_a_product_park_of_90_parks_at_95_with_the_warning_naming_95(self):
         cfg, err = self.load({"telemetry": {"session_park_pct": 90}})

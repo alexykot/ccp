@@ -8,9 +8,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from unittest import mock
 
-from ccp.config import SUITE_SUMMARY_DEFAULTS
 from tests.helpers import PLANE_ROOT
 from tests.toolkit_fixture import ToolkitFixture
 
@@ -30,20 +28,10 @@ def ccp_proc(cwd: Path, *args: str, env: dict | None = None, stdin: bytes | None
 
 
 # A gate that prints its own cache tally (`<name>: N modules ran, N cached; …the cached modules' last runs: N
-# tests…`) and writes no result file is read with these patterns. `ran_re`, `cached_re` and `cached_tests_re` are
-# constants no product sets (SPEC §29.3): `tallied()` holds them in process; `show_re` is a setting.
+# tests…`) shows it with these `show_re` patterns; only a result file gives the counts (SPEC §14.3).
 TALLY_SUMMARY = {
-    "ran_re": r"^\S+: (\d+) modules? ran, \d+ cached",
-    "cached_re": r"^\S+: \d+ modules? ran, (\d+) cached",
-    "cached_tests_re": r"^\S+: \d+ modules? ran, .*\bcached modules' last runs: (\d+) tests?\b",
     "show_re": [r"^\S+: \d+ modules? ran, \d+ cached", r"^\S+: failed: ", r"^exit [1-9]\d*: "],
 }
-
-
-def tallied() -> "mock._patch_dict":
-    """The plane's `ran_re`, `cached_re` and `cached_tests_re` constants, in process, as `TALLY_SUMMARY` has them."""
-    return mock.patch.dict(SUITE_SUMMARY_DEFAULTS, {k: TALLY_SUMMARY[k] for k in ("ran_re", "cached_re",
-                                                                                  "cached_tests_re")})
 
 
 def writes_result(result: dict, code: int = 0) -> str:

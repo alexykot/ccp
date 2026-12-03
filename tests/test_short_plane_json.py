@@ -72,8 +72,8 @@ class Removed(unittest.TestCase):
         cfg, err = load({"suite": {"summary": {"modules_ran_re": r"(\d+) ran", "modules_cached_re": r"(\d+) hit",
                                                "failed_re": r"(\d+) bad"}}})
         self.assertEqual(cfg.suite["summary"], {"failed_re": r"(\d+) bad"})
-        self.assertIn("suite.summary.modules_ran_re is removed and ignored: its name is `ran_re`", err)
-        self.assertIn("suite.summary.modules_cached_re is removed and ignored: its name is `cached_re`", err)
+        for key in ("modules_ran_re", "modules_cached_re"):
+            self.assertIn(f"suite.summary.{key} is removed and ignored: a result file gives ran and cached (§14.3)", err)
 
     def test_the_warning_shows_in_the_checks_too(self):
         cfg, _ = load({"task_log": {"statuses": []}})

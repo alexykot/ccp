@@ -158,11 +158,6 @@ class Register(unittest.TestCase):
         self.assertIn("review point 'PM' is not R<number>", out)
         self.assertIn("warning: docs/delivery/plane.json: task_log.review_point_pattern is ignored", out)
 
-    def test_a_custom_register_path(self):
-        self.p.write("docs/RP.yaml", REGISTER)
-        with mock.patch.dict(config.REVIEW_POINTS_DEFAULTS, {"file": "docs/RP.yaml"}):  # the constant, held elsewhere
-            self.assertEqual(reviewpoints.known(reviewpoints.load(self.p.cfg)[0]), {"R7", "R8", "R10"})
-
 
 class Adrs(unittest.TestCase):
     def setUp(self):

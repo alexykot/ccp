@@ -1,5 +1,5 @@
 """The gate's time against the agent's shell limit (SPEC §14.6): the plane's constants hold the limit and
-the cut line (`GATE_DEFAULTS`; a plane.json `gate` is ignored, §29.3), every suite run records whether it was cold, `ccp health` judges the latest cold
+the cut line (`GATE_DEFAULTS`, `GATE_CUT_SHARE`; a plane.json `gate` is ignored, §29.3), every suite run records whether it was cold, `ccp health` judges the latest cold
 gate run against both, naming its slowest stage, and reports gate runs killed at the limit."""
 from __future__ import annotations
 

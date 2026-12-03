@@ -423,8 +423,7 @@ class Config(unittest.TestCase):
         p = Product({"estimate": {"reference_since": "2026-10-21"}})
         try:
             self.assertEqual(p.cfg.estimate, {"reference_since": "2026-10-21", "k": 6, "auto": True,
-                                              "path_suffixes": None,
-                                              "calibration": {"half_life": 40, "min_pairs": 8, "k": None}})
+                                              "calibration": {"half_life": 40, "min_pairs": 8}})
         finally:
             p.cleanup()
 

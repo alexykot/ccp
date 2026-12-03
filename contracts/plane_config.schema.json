@@ -143,9 +143,8 @@
           "description": "Merged into `ids.review_point.pattern` (SPEC §29.3): read there, and at this old place while that is unset, with a warning; ignored, with a warning, when it is set or once the product keeps a review-point register (SPEC §22)."
         },
         "index": {
-          "default": true,
           "deprecated": true,
-          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `true`."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. Every product keeps the generated index (SPEC §5.7)."
         },
         "dry_run": {
           "type": "boolean",
@@ -236,9 +235,8 @@
           "default": []
         },
         "no_delivery_ids": {
-          "default": true,
           "deprecated": true,
-          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `true`."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A package doc never names a delivery id (SPEC §21.3)."
         },
         "delivery_id_patterns": {
           "type": "array",
@@ -868,9 +866,8 @@
           "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `600`."
         },
         "cut_line_seconds": {
-          "default": null,
           "deprecated": true,
-          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, null, 90% of the gate's shell limit."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. The cut line is 90% of the gate's limit (SPEC §14.6)."
         }
       }
     },
@@ -1048,19 +1045,16 @@
             "failed_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "First group a failure count, summed. Default: the language pack's (Python: unittest's `FAILED (failures=N` and `errors=N`)."},
             "skipped_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "First group a skip count, summed. Default: the language pack's (Python: unittest's `skipped=N`)."},
             "ran_re": {
-              "default": [],
               "deprecated": true,
-              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran, cached and cached_tests (SPEC §14.3)."
             },
             "cached_re": {
-              "default": [],
               "deprecated": true,
-              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran, cached and cached_tests (SPEC §14.3)."
             },
             "cached_tests_re": {
-              "default": [],
               "deprecated": true,
-              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran, cached and cached_tests (SPEC §14.3)."
             },
             "modules_ran_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is ran_re."},
             "modules_cached_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is cached_re."},
@@ -1089,12 +1083,11 @@
         "k": {"default": 6, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `6`."},
         "auto": {"type": "boolean", "default": true, "description": "Phase B: `ccp tasks check` and `ccp tasks index` start the estimator seat in the background for open tasks whose agent estimate is missing or stale (at most 10 per batch, one batch at a time). On by default; false leaves it to `ccp tasks estimate --all` by hand"},
         "spec_paths": {"type": "array", "items": {"type": "string", "minLength": 1}, "deprecated": true, "description": "Merged into `spec_paths` (SPEC §29.3): read there, and at this old place while that is unset, with a warning"},
-        "path_suffixes": {"default": null, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, null, the built-in list."},
+        "path_suffixes": {"deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. The estimator's own suffix list."},
         "calibration": {
           "default": {
             "half_life": 40,
-            "min_pairs": 8,
-            "k": null
+            "min_pairs": 8
           },
           "deprecated": true,
           "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, the default below."
