@@ -205,45 +205,59 @@ review_points:
   - id: R35
     name: fourteenth architect pass fixes
     goal: "The roadmap's deferral F17 and the findings of architect pass ar-20261124T234643Z-3c95, with the follow-ups of 0327, 0328, 0329 and 0330 the lead passed to it: ccp holding the ledger library and the architect's review kit and importing nothing from scripts/, with E7 checking it, a triage held to its contract, the telemetry commands and the docs sync reading a binding by project id through the one resolver, and two queue files written atomically, with its signed §8.3, §10.6 and §23.4 passages; one fence-aware Markdown section helper, with E22 checking it, and ccp spec show printing a cited section; every docs/cli part in one table shape, with E25 reading every line, the command-reference checker tests building their own docs, and the signed §24.6 and §27.1 passages; the worker definitions leaving their phase template's instructions to it, with E13 saying so, and the Lanes line naming suite run --affected through the worker's ccp; and absence checks allowing indented forms, the repo's task rules pointing at E2 and E21, and init counting only files git keeps, with its signed §4.5 passage; and, from an accepted plane proposal, suite affected and suite run --affected leaving out the paths plane.json suite.affected_exclude names."
-    status: current
+    status: closed
     opened: "2026-11-25"
+    closed: "2026-11-25"
   - id: R36
     name: accepted plane proposals, batch 1
     goal: "The first batch of accepted plane proposals: architect.rules_max_lines, notes_due and max_new_tasks, task_log.dry_run and docs.workers as plane.json settings again, and a feature task citing adr_refs in place of spec_refs, both on the operator's ruling of 2026-11-24 with their §31.1 passages; a suite run judged live by its recording process, read by the board, with a reported or abandoned worker's live runs ended; a pending run whose agent never started expiring after 10 minutes; and an exclusive lane's cache probe letting a fully cached run skip the lock."
-    status: planned
+    status: closed
     opened: "2026-11-25"
+    closed: "2026-11-25"
   - id: R37
     name: fifteenth architect pass fixes
     goal: "The operator's retirement of ccp tasks migrate and the findings of architect pass ar-20261125T094654Z-c8a0, with the follow-ups of 0331, 0338, 0339 and 0340 the lead passed to it: ccp tasks migrate gone with its signed §5.3 and §21.1 passages, the managed task template naming adr_refs, the writing-tasks skill on count steps and ccp/CLAUDE.md mapping the section helper and the SPEC resolver; the reviewer and verifier definitions leaving their templates' instructions to them, the Lanes line giving whole commands, the runner brief naming a pending run's expiry and §11.1 listing expired_told_at; suite run --affected covering the tests that drive ccp suite by subprocess, and one current run clock for the tests; contracts leaving id shapes to the ids knobs, the architect report checked by its contract and the review kit without Kind, with E12 saying so; and verify spec-text reading the working tree, with its signed §15.2 passage, plane built taking a task number, the observability doc and team.py tidied and release.sh fast-forwarding from a fetched ref."
-    status: planned
+    status: closed
     opened: "2026-11-25"
+    closed: "2026-11-25"
   - id: R38
     name: sixteenth architect pass fixes
     goal: "The operator's ruling that a cold suite run takes the exclusive lane's lock, and the findings of architect pass ar-20261125T184522Z-c248, with the follow-ups of 0343, 0344, 0345 and 0346 the lead passed to it: a run given --cold taking the lock whatever its tree or cache probe says, with its signed §16.6 sentence, ccp mutate naming the lines of an ambiguous old text and verify spec-text saying what it read; the runner and verifier briefs leaving refusal conditions to their commands and the SPEC, the hand-mutation fallback written once, the review prompt's pre-rule line gone and the verify prompt's two cut sentences back; no test asserting a retired name is absent, with E4 saying so, and the run clock and the docs sync's refusal tested; and the architect's claude override named and fenced as CCP_ARCHITECT_CLAUDE_BIN, the architect report checked once by its contract as §19.7 says, envvars.py without for_child, and the architect note and the ADR README describing what is there."
-    status: planned
+    status: closed
     opened: "2026-11-25"
+    closed: "2026-11-25"
   - id: R39
     name: seventeenth architect pass fixes
     goal: "The operator's answers to triage ar-20261125T184522Z-c248 and the findings of architect pass ar-20261125T202431Z-1a86, with the follow-ups of R38 the lead passed to it: the runner seat's scope, slot and readiness decisions in a ccp module tested on plain values, as E7 now says; a fix-up command naming its end, with its signed §29.3 sentence, and the docs sync only reporting leftover managed copies; the prompt tests pinning rendered values rather than sentences, ccp prompt render printing a phase's prompt with placeholders, and the Lanes line naming the pack's test-module form; ccp mutate keeping each failing test's kind, with its signed §20.6 passage, and a capped line list, and the cold-run lock tests asserting on their own run; and one headless argv builder, one prompt-audit writer and an architect report's missing rule reported once."
-    status: planned
+    status: closed
     opened: "2026-11-25"
+    closed: "2026-11-30"
   - id: R40
     name: eighteenth architect pass fixes
     goal: "The operator's answer to triage ar-20261125T202431Z-1a86 question 1 and the findings of architect pass ar-20261130T163933Z-c749, with the follow-ups of R39 the lead passed to it: a constant key ending once no bound product sets it, with its signed §29.3 sentence, the two prompt-audit keys ended, one stamp-based prune and the audit tests in one module; the runner-scope change and the gate ledger's decisions in ccp, tested on plain values; ccp prompt render's values a dry run runs, the prompt tests building on them and the language-pack doc naming module_example and the kind group; the docs sync retired, with its signed §4.3, §9.5 and §19.12 sentences, and a retirement's absence check leaving out the refusal's tests; and a mutant row's kinds decided on plain values."
-    status: planned
+    status: closed
     opened: "2026-11-30"
+    closed: "2026-11-30"
   - id: R41
     name: nineteenth architect pass fixes
     goal: "The operator's answers to triage ar-20261130T163933Z-c749 and the findings of architect pass ar-20261201T043621Z-0ea1, with the follow-ups of 0356 the lead passed to it: every constant key no bound product sets ended as a removed key, the ended constant folded into the removed outcome and the tests holding the constants instead of setting them as knobs, by block (the task log, docs, ADR and estimate keys; the suite, gate, health and timeout keys; the allowance, parallel and usage-advice keys; the architect, board and runner keys, a runner rotating by task count alone), with their signed SPEC passages; the no-body audit asserted once and the package docs naming the prune's decision and for_tests as the one lookup of a pack's test facts; a tombstone test gone; and E4's count reading only compared arguments, printing its count and figure every run, with its figure ten over the count."
-    status: planned
+    status: closed
     opened: "2026-12-01"
+    closed: "2026-12-03"
   - id: R42
     name: twentieth architect pass fixes
     goal: "The findings of architect pass ar-20261203T013536Z-6c2a, with the follow-ups of R41 the lead passed to it and the two signed items of triage ar-20261201T043621Z-0ea1: errors, docstrings, contracts, design notes and skills naming the plane's constants instead of ended keys, and §12.2 without an own-hooks worktree's hook timeout; the ended keys nothing reads as plain removed keys, suite run reading only failed and skipped from output and an ended key's constant shown as JSON; the prompt audit without its stripped keys and wallet and the SPEC without its four retirement notes, as signed; a text mutant that may name its line, with its §20.6 sentence for the operator to sign; and every ended constant read from one place, with the tests deriving the ended keys from the registry."
-    status: planned
+    status: closed
     opened: "2026-12-03"
+    closed: "2026-12-03"
   - id: R43
     name: twenty-first architect pass fixes
     goal: "The operator's signed allowance windows of triage ar-20261203T013536Z-6c2a and the findings of architect pass ar-20261203T094014Z-c7b0, with the follow-ups of R42 the lead passed to it: one weekly and one session window and a park always at 95%, with the signed §25.2, §25.4 and §26.5 passages; the plane reading no managed copy, with §9.1, §17.2, §19.3 and §19.7 for the operator to sign, and no worker prompt naming a file no product has; the post-R42 sweep of ended-key readers, unread config parameters, mutate's output order and line bound, the constant warning's JSON value and stale descriptions and tests; the SPEC without its single removed-key notes and the board and rotation without their one-value fields, for the operator to sign; and unused module names, the kind check's unreachable branches and the standing DoD's citations gone."
+    status: closed
+    opened: "2026-12-03"
+    closed: "2026-12-03"
+  - id: R44
+    name: twenty-second architect pass fixes
+    goal: "The findings of architect pass ar-20261203T142044Z-e7ee, with the follow-ups of R43 the lead passed to it: a review point made only of architect pass fixes calling no closing pass while its tasks still count toward the cadence, with its signed §19.6 trigger 2, and the test module asserting that retired managed copies stay retired gone; the post-R43 sweep of a usage window's unread rule fields, with its signed §25.2 opening and its stale forecast clause reworded, removed keys known from their place in the key map, the ten repeated ignore tests, the weekly stop's boundary and the refactor capacity comment; and three test-only functions, calibrate.model's unread cfg, a digit bound on revert ranges and the telemetry and plugin notes stating what is."
     status: planned
     opened: "2026-12-03"
