@@ -52,7 +52,7 @@ def sandbox_of(directory: Path) -> Path | None:
     return d if marker.is_file() and not marker.is_symlink() else None
 
 
-def _binding(root: Path, sandbox: Path) -> Path | None:
+def _sandbox_binding(root: Path, sandbox: Path) -> Path | None:
     """The sandbox's binding for the product at `root`: `<project_id>.yaml` in its bindings directory,
     the id from the checkout's loaded plane.json; None when it does not load or the binding is missing."""
     from ccp import config  # noqa: PLC0415
@@ -81,7 +81,7 @@ def seal(root: Path) -> Path | None:
                                "a sandbox ccp uses the sandbox's own binding and queue (SPEC §29.3)")
     os.environ["CCP_BINDINGS_DIR"] = str(sandbox / BINDINGS)
     os.environ["QUEUE_ROOT"] = str(sandbox / QUEUE)
-    if (b := _binding(root, sandbox)) is not None:
+    if (b := _sandbox_binding(root, sandbox)) is not None:
         os.environ["PROJECT_YAML"] = str(b)
     return sandbox
 

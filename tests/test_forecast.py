@@ -688,15 +688,11 @@ class SessionWindow(unittest.TestCase):
                                {"r5": 1.0, "park": 95.0, "margin": 0.0, "w_end": NOW + 600, "pct_now": 96.0})
         self.assertEqual(pts, [(NOW, 600.0)])
 
-    def test_collect_with_the_park_off_is_the_old_forecast(self):
+    def test_collect_without_a_session_is_the_old_forecast(self):
         order, dur, x, burn = self.setup(6)
         r1 = forecast.simulate(order, {}, dur, x, [0.0], NOW, {}, trials=100, targets={"t": order}, burn=burn)
         r2 = forecast.simulate(order, {}, dur, x, [0.0], NOW, {}, trials=100, targets={"t": order}, burn=burn, session=None)
         self.assertEqual(r1["targets"]["t"]["end"], r2["targets"]["t"]["end"])
-        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):  # the park constant held off
-            sess, info = forecast._session(SimpleNamespace(telemetry={}), {"session": {"r5": 6.0, "n": 9}}, burn, {}, NOW)
-        self.assertIsNone(sess)
-        self.assertIn("null", info["note"])
         sess, info = forecast._session(SimpleNamespace(telemetry={}), {"session": {"r5": None, "n": 1, "note": "too few"}}, burn, {}, NOW)
         self.assertIsNone(sess)
         sess, info = forecast._session(SimpleNamespace(telemetry={}), {"session": {"r5": 6.0, "n": 9}}, burn,
@@ -744,7 +740,7 @@ class SessionWindow(unittest.TestCase):
 
 
 class SessionReviewFixes(unittest.TestCase):
-    def test_no_sink_is_not_floored_and_a_null_park_prints_as_before(self):
+    def test_no_sink_is_not_floored_and_no_session_section_prints_as_before(self):
         rows, samples = [], []
         for i in range(8):
             samples.append({"at": iso(NOW + i * 3600), "seven_day": 10.0 + i, "resets_at": "2027-01-05T04:00:00+00:00"})
@@ -757,7 +753,7 @@ class SessionReviewFixes(unittest.TestCase):
                "crossings": {}, "fit": {**{k: fit.get(k) for k in ("chosen", "per_unit_text", "loo_rmse", "n", "mean_interval_h",
                                                                    "mean_delta", "baseline_pct_per_h", "baseline_floored")},
                                         "models": {}}}
-        f = {"trials": 10, "allowance": alw, "throughput": {}, "session": {"park_pct": None, "note": "null park"}}
+        f = {"trials": 10, "allowance": alw, "throughput": {}, "session": {}}
         out = forecast.text(f)
         self.assertNotIn("averaged as", out)
         self.assertNotIn("5-hour", out)

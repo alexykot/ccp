@@ -96,12 +96,6 @@ class ReaderFixture(ToolkitFixture):
 
 class SharedReading(ReaderFixture, unittest.TestCase):
     def test_two_claims_within_the_ttl_read_once(self):
-        real = usage.account  # a rule beyond the built-in two, for the choice of the gating window (`usage.project`)
-        patch = mock.patch.object(usage, "account", lambda cfg: {
-            **real(cfg), "windows": {**real(cfg)["windows"], "week": {"kind": "weekly", "stop_pct": 90,
-                                                                      "park_pct": None}}})
-        patch.start()
-        self.addCleanup(patch.stop)
         self.stub(json.dumps({"windows": [{"name": "seven_day", "pct": 85, "resets_at": utc(T0 + 5 * 86400)},
                                           {"name": "week", "pct": 80, "resets_at": utc(T0 + 6 * 86400)},
                                           {"name": "five_hour", "pct": 20, "resets_at": utc(T0 + 4 * 3600)}]}))
@@ -125,7 +119,8 @@ class SharedReading(ReaderFixture, unittest.TestCase):
         self.assertEqual(len(theirs), 1)
         self.assertTrue(theirs[0]["reused"])
         self.assertEqual(theirs[0]["at"], mine[0]["at"])
-        self.assertEqual(theirs[0]["weekly_window"], "week")  # its own `project`, from the shared raw windows
+        self.assertEqual(theirs[0]["weekly_window"], "seven_day")  # its own `project`, from the shared raw windows
+        self.assertEqual([w["name"] for w in theirs[0]["windows"]], ["seven_day", "week", "five_hour"])
 
     def test_a_failed_read_backs_off(self):
         self.stub(err="secret-text", code=1)
