@@ -161,5 +161,6 @@ Measured at `281adec2`:
 - F05: the ten tests are deleted; `EndedKeys.test_a_value_set_for_any_ended_key_is_ignored_with_one_warning` asserts each warning through its `; delete it (SPEC §29.3)` ending. `io` and `redirect_stderr` imports left unused in `tests/test_allowance_windows.py` are dropped.
 - Boundary: `Windows.test_a_weekly_figure_at_its_checkpoint_stops_a_claim`.
 - The `refactor_every` comment reads as ruled. §25.2 carries the two signed passages.
+- Fix round 1: removed `ccp/config.py-E`, a stray backup copy of `ccp/config.py` that BSD `sed -i -E` had left in the commit; it was outside the task's paths and doubled every grep over `ccp/`. No other change.
 
 ## Verification notes
