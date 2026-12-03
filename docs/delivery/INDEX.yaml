@@ -1802,3 +1802,28 @@ tasks:
     title: E4's long-literal count reads only an assert's compared arguments, never its msg, prints its count and figure on every run, and its figure is the count at triage ar-20261201T043621Z-0ea1's head plus 10
     depends_on: []
     path: tasks/0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run.md
+  - id: 0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks
+    status: pending
+    title: Errors, docstrings, contract descriptions, design notes and skills stop naming ended keys as plane.json or binding settings and name the plane's constant instead, the runner hook stops naming a second rotation trigger, and §12.2 stops giving an own-hooks worktree its own hook timeout
+    depends_on: []
+    path: tasks/0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks.md
+  - id: 0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output
+    status: pending
+    title: The seven ended keys nothing reads (the three cache-tally patterns, task_log.index, package_docs.no_delivery_ids, estimate.path_suffixes, gate.cut_line_seconds) become plain removed keys saying what applies, so suite run reads only failed and skipped from output and the tally fixture goes; calibration's unread k goes; an ended key's warning shows its constant as JSON; the loader's stale reasons and docstring are rewritten; the tests of choices a product can no longer make go
+    depends_on: []
+    path: tasks/0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output.md
+  - id: 0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes
+    status: pending
+    title: A prompt audit no longer records the stripped environment keys or the wallet, with §23.8's signed sentence, and the SPEC's four retirement notes are cut as signed (§19.12 with its heading, §18.4's backstop, §23.4's snapshot scripts, §29.4's vendored copy), the code and docs citing §19.12 citing ADR-0034 D5 instead and the orientation note's managed-copies section one sentence
+    depends_on: []
+    path: tasks/0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes.md
+  - id: 0369-a-text-mutant-may-name-the-line-its-old-text-starts-on
+    status: pending
+    title: A text mutant may name the line its old text starts on (<file>:<line>:<old>=><new>), so an old text that occurs more than once is placed in one try, with its signed §20.6 sentence, the ambiguity refusal naming the form, and the CLI help and the worker prompt giving it
+    depends_on: []
+    path: tasks/0369-a-text-mutant-may-name-the-line-its-old-text-starts-on.md
+  - id: 0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry
+    status: pending
+    title: Every reader of an ended constant takes it from its block's defaults dict, with no fallback literal or second module constant, and the tests derive the ended keys from config.ENDED and KEY_OUTCOMES instead of restating the registry, its values and per-task key lists
+    depends_on: []
+    path: tasks/0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry.md

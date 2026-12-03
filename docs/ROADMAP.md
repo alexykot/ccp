@@ -70,8 +70,8 @@ All reshape phases have landed.
     - `ccp tasks check`'s Scope-path warning reads paths inside a quoted CURRENT or PROPOSED passage (0336). Drawn
       twice (0336, 0359; `ar-20261201T043621Z-0ea1` F07): a warning only, gone once the task is done, and leaving
       quotes out narrows §5.6's stated rule. Its one known cause is a SPEC retirement note naming a retired path,
-      which that triage's F08 cut (signed) removes. Trigger: a brief draws it after that cut lands; then a task with a
-      signed §5.6 passage.
+      which 0368 cuts (signed; its own brief draws the warning for the notes it quotes). Trigger: a brief draws it
+      after 0368 lands; then a task with a signed §5.6 passage.
     - `ccp report`'s follow-ups near-miss warning reads a fenced heading (0332). Trigger: the next task that touches
       the report's follow-ups reading moves both patterns to `ccp/mdsection.py` (E22).
     - `ccp/suite.py`'s `_alive` mixes process I/O with its judgement (0339, E15). Trigger: the next task that changes
@@ -96,22 +96,30 @@ All reshape phases have landed.
     and stop refusals (each written twice, on the slots and single-runner paths) and gate open's class check and
     `standing` record move into `ccp/runnerscope.py` and `ccp/gateledger.py`, each branch then tested on plain
     values; the pins are `refusing(gateledger.closed, g)` before `gate ask-operator` and `_runner_scope`'s
-    `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys).
-  - `ar-20261201T043621Z-0ea1` F06, signed by the operator (2026-12-02, question 2 (a)): the prompt audit's
-    `env_stripped` and `wallet` fields go from `scripts/observability/write-prompt-audit.sh`, the contract and §23.8,
-    whose sentence becomes "- The file holds the argv, the git head, the worktree, the task's path and spec refs, and
-    the prompt's sha256 and length (`prompt_chars`)." (its CURRENT and PROPOSED are in that review record). Signed,
-    tasked at the next triage with a free slot.
-  - `ar-20261201T043621Z-0ea1` F08, signed by the operator (2026-12-02, question 3 (a)): the SPEC's four retirement
-    notes are cut (§19.12 with its heading; §18.4's "The twelve-hour runaway backstop is retired (ADR-0032)."; §23.4's
-    retired snapshot scripts, keeping "The board is the status; `emit-event.sh` and `set-waiting-on.sh` remain as
-    single writers built on `ccp`'s own library (§10.6)."; and §29.4's note on `.control-plane/` and `vendor`),
-    and `docs/design/orientation.md`'s managed-copies section shrinks to one sentence naming the plugin. The CURRENT
-    text is in that review record. Signed, tasked at the next triage with a free slot.
+    `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys, R42's to
+    `ar-20261203T013536Z-6c2a`'s findings and the signed items of `ar-20261201T043621Z-0ea1`).
   - `ar-20261201T043621Z-0ea1` F05: the binding resolver still falls back to `QUEUE_ROOT/project.yaml`, the retired
     queue copy. At that triage most bound queues still held one, each superseded by a binding. Trigger: no bound
     queue holds a `project.yaml` a binding does not supersede, and R41's constant tasks are merged; then a task
     drops the fallback and the tests' queue copies.
+  - `ar-20261203T013536Z-6c2a` F01, signed by the operator (2026-12-03, question 1 (a)): with `telemetry.windows` and
+    `session_park_pct` ended (0363), `ccp/usage.py`'s stable choice among several windows of a kind and the null-park
+    branches in `ccp/usage.py` (among them `free = park is None or` at `ccp/usage.py:1238`, `dd76bb1c`) and
+    `ccp/forecast.py` go with their tests, keeping the reading of recorded samples and
+    decisions that name a window and of a reading with no session figure. §25.2's first two bullets become "- The
+    **weekly** window has a stop (§25.3) and the **session** window a park (§25.4)." and "- `seven_day` gates as the
+    weekly window and `five_hour` as the session window. Their figures and resets are recorded in the sample's
+    `seven_day`/`resets_at` and `five_hour`/`five_hour_resets_at`, with their names (`weekly_window`,
+    `session_window`); every reading in this part reads those fields, and the sample keeps the full `windows` list. A
+    window with no figure keeps its reset."; §25.4's park opens "- **The park.** 95% of the session window. `ccp tasks
+    claim`"; §26.5's pauses open "- **Session pauses.** For the session window: its percentage per weekly percentage"
+    (the CURRENT text is in that review record). The task also rewords the remaining "gating" mentions in §25.3,
+    §25.4 and §26.5 to match, as a §31.1 description of the signed change. Signed, tasked at the next triage with a
+    free slot.
+  - `ar-20261203T013536Z-6c2a`, the operator's question 4: 0368 keeps a prompt audit's `env_stripped` and `wallet` as
+    deprecated read-only properties of `contracts/prompt_audit.schema.json`, an E9 alias, so an audit written before
+    it still validates. Trigger: 0368 is merged and no bound queue's `prompts/` holds an audit with either field;
+    then a task removes both properties.
   - `ar-20261130T163933Z-c749` F11: the `steerer` wait and the `steerer` and `quota` question routes are read for
     older queues (`WAIT_READ_ONLY`, `scripts/observability/spec_maintainer.py`, four contracts' enums) and no fix-up
     rewrites them. Trigger: no bound queue holds a `steerer` wait or a `steerer` or `quota` route (at that triage, one
@@ -125,10 +133,6 @@ All reshape phases have landed.
   - `ar-20261125T202431Z-1a86` F07, its second half: whether a mutant killed only by erroring tests counts as
     `killed` (§20.6). Trigger: a review or verify that judges such a kill false, read from the kinds 0354 records;
     then a signed task rules it.
-  - `ar-20261125T184522Z-c248` F11, its second half: a mutant anchored to a line (`<file>:<line>:<old>=><new>`)
-    changes §20.6's signed mutant grammar. Trigger, restated at `ar-20261130T163933Z-c749` F12 (one note of one
-    retry after 0347's refusal named the lines did not fire it): a placement that takes more than one retry, or a
-    second note of a retry; then a signed task adds the form.
   - T102 at triage `ar-20261124T205520Z-4ce8`: init's starter `citations` rule covers `docs/*.md`, so a product
     doc that names its own stages `S1`, `S2` reads as SPEC citations. A product fixes it with
     `package_docs.rules.citations.ignore` (§21.6). Trigger: a second product hits it; then the starter globs leave
