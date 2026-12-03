@@ -313,11 +313,6 @@ class SmallTasks(unittest.TestCase):
         self.assertEqual((s["small"], s["tasks"], s["share"]), (0, 0, None))
         self.assertIsNone(health.small_text(s))
 
-    def test_a_line_a_product_sets_is_ignored(self):
-        self.build({"health": {"small_task_lines": 30}})
-        s = json.loads(self.health("--json"))["small_tasks"]
-        self.assertEqual((s["line"], s["small"], s["tasks"]), (100, 2, 3))
-
 
 class NoteAndRecord(unittest.TestCase):
     def setUp(self):

@@ -1858,7 +1858,7 @@ tasks:
     depends_on: []
     path: tasks/0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes.md
   - id: 0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go
-    status: pending
+    status: done
     title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with its signed §25.2 opening and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
     depends_on: []
     path: tasks/0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go.md

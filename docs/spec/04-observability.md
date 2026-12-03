@@ -284,7 +284,7 @@ exits 0 and at least one window has a figure.
 
 ### 25.2 Usage windows
 
-Each window has a rule: `{kind: weekly|session, stop_pct, park_pct}`. There are two: `seven_day` (weekly, `stop_pct` = the machine's `allowance_stop_weekly`) and `five_hour` (session, `park_pct` 95). So a
+There are two windows: `seven_day`, the weekly window, stopping at its `stop_pct`, the machine's `allowance_stop_weekly`, and `five_hour`, the session window, parking at 95%. So a
 reading with a `five_hour` figure parks claims and prompts at 95% of it. A window that is not built in is recorded and otherwise ignored.
 
 - The **weekly** window has a stop (§25.3) and the **session** window a park (§25.4).
@@ -294,7 +294,7 @@ reading with a `five_hour` figure parks claims and prompts at 95% of it. A windo
   fields, and the sample keeps the full `windows` list. A window with no figure keeps its reset.
 - Everything is per window: a decision records the window it was taken for (`window`; one recorded
   without a name is `seven_day`'s) and raises only that window's checkpoint; a counter reset compares
-  samples of the same window; the forecast joins only samples whose gating windows are the same.
+  samples of the same window, and the forecast's fits join only samples of one window (§26.5).
 - A window with no figure gates nothing. A reading with a weekly figure and no session figure means
   no session limit: the park and wake stay off, the forecast models no pauses, and the parallel
   claim rule's session condition passes (§16).

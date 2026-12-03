@@ -1,7 +1,7 @@
 ---
 task_id: 0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go
 title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with its signed §25.2 opening and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S8", "S25", "S29"]
@@ -155,4 +155,14 @@ Measured at `281adec2`:
 
 ## Implementation notes
 
+- Measured premises at 53294301 matched the task's figures: 4 rule lines, 3 `window_rules(` readers, 10 `old="` lines, 1 `gating windows are the same` line, 10 duplicate tests, 1 `delete it (SPEC` line in tests.
+- F06: `usage.account`'s `windows` is `{"seven_day": {"stop_pct": stop}, "five_hour": {"stop_pct": None}}`; `account` and `window_rules` docstrings say so. The three readers are unchanged.
+- F03: `_known` takes no `old`; `_add_old_keys` walks `_BLOCK_KEYS` once after it is built and adds `old_keys(<dotted path>)` to every dict at every path (blocks and nested objects; `_Each` shapes are not walked, as before: their item paths are not fixed). It uses `setdefault`, so a key a block already names keeps its shape.
+- F05: the ten tests are deleted; `EndedKeys.test_a_value_set_for_any_ended_key_is_ignored_with_one_warning` asserts each warning through its `; delete it (SPEC §29.3)` ending. `io` and `redirect_stderr` imports left unused in `tests/test_allowance_windows.py` are dropped.
+- Boundary: `Windows.test_a_weekly_figure_at_its_checkpoint_stops_a_claim`.
+- The `refactor_every` comment reads as ruled. §25.2 carries the two signed passages.
+- Fix round 1: removed `ccp/config.py-E`, a stray backup copy of `ccp/config.py` that BSD `sed -i -E` had left in the commit; it was outside the task's paths and doubled every grep over `ccp/`. No other change.
+
 ## Verification notes
+- 2026-12-03 — verifier, PR #460 head `ae1b0c9` (squash `b468cd2`): APPROVE. Passed: spec-01, code-01, code-02, test-01, test-02. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go.json.
+

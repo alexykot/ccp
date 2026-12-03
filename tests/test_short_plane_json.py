@@ -43,30 +43,12 @@ class Removed(unittest.TestCase):
         self.assertIn("task_log.statuses is removed and ignored", err)
         self.assertEqual(cfg.unknown_keys, ())
 
-    def test_an_ended_key_set_in_plane_json_is_ignored_with_a_warning_naming_the_constant(self):
-        cfg, err = load({"task_log": {"max_checks": 3}})
-        self.assertEqual(cfg.task_log["max_checks"], 6)  # the block's constant, not the value set
-        self.assertEqual(err.count("task_log.max_checks"), 1, err)
-        self.assertIn("task_log.max_checks is removed and ignored: a constant in code, 6; delete it (SPEC §29.3)", err)
-        self.assertEqual(cfg.unknown_keys, ())
-        self.assertEqual(sum("task_log.max_checks" in n for n in cfg.key_notes), 1)
-
     def test_an_ended_keys_value_is_not_read_by_key_so_nothing_inside_it_is_unknown(self):
         cfg, err = load({"task_log": {"kinds": {"feature": {"nope": 1}}}, "estimate": {"calibration": {"nope": 1}}})
         self.assertEqual(cfg.unknown_keys, ())
         self.assertNotIn("unknown key", err)
         self.assertEqual(cfg.estimate["calibration"], config.ESTIMATE_DEFAULTS["calibration"])
         self.assertEqual(cfg.task_log["kinds"], config.TASK_LOG_DEFAULTS["kinds"])
-
-    def test_the_prompt_keys_are_plain_removed_keys_and_a_value_set_for_them_is_ignored(self):
-        cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
-        self.assertNotIn("keep_body", cfg.prompts)
-        self.assertNotIn("audit_keep_days", cfg.prompts)
-        self.assertIn("prompts.keep_body is removed and ignored: no prompt audit keeps the prompt text (§23.8)", err)
-        self.assertIn("prompts.audit_keep_days is removed and ignored: `ccp prompt` prunes no audit (§23.9)", err)
-        self.assertEqual(cfg.unknown_keys, ())
-        cfg, err = load({"prompts": {"keep_body": "yes", "audit_keep_days": 0}})  # no check: nothing reads them
-        self.assertNotIn("keep_body", cfg.prompts)
 
     def test_the_old_suite_summary_names_are_ignored_with_a_warning_each(self):
         cfg, err = load({"suite": {"summary": {"modules_ran_re": r"(\d+) ran", "modules_cached_re": r"(\d+) hit",

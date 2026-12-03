@@ -118,7 +118,8 @@ ARCHITECT_DEFAULTS: dict[str, Any] = {
     # and a product turns the check off by setting it to False.
     "shape_adrs": False,
     "shape_from_task": None,
-    # Refactor lane (§20): a refactor joins a scope only when a scope task depends on it.
+    # Refactor capacity (§20.3): once `refactor_every` features have merged since the last refactor, a ready
+    # refactor goes first (0 turns it off).
     "refactor_every": 4,
     # The run (§19.7) and its triage (§19.8).
     "call_timeout_minutes": 45,
@@ -1642,42 +1643,41 @@ class _Each:
     shape: Any
 
 
-def _known(keys: Any, *, old: str = "", **nested: Any) -> dict[str, Any]:
-    """An object's known keys (a defaults dict's, or a sequence, and the `KEY_OUTCOMES` keys under the dotted
-    path `old`), each with no shape of its own but `nested`'s."""
-    return {**dict.fromkeys(keys), **dict.fromkeys(old_keys(old)), **nested}
+def _known(keys: Any, **nested: Any) -> dict[str, Any]:
+    """An object's known keys (a defaults dict's, or a sequence), each with no shape of its own but `nested`'s."""
+    return {**dict.fromkeys(keys), **nested}
 
 
 # §8.1: the keys plane.json may hold, at every level `ccp` reads by key. A dict maps each known key to the
 # shape of its value (None: not read by key here); `_Each` is a list or a map of named items, each of that
 # shape. A key outside it is unknown: `load` ignores it with a warning and `ccp docs check` refuses it.
 _BLOCK_KEYS: dict[str, Any] = {
-    "task_log": _known(TASK_LOG_DEFAULTS, old="task_log"),
-    "package_docs": _known(PACKAGE_DOCS_DEFAULTS, old="package_docs",
+    "task_log": _known(TASK_LOG_DEFAULTS),
+    "package_docs": _known(PACKAGE_DOCS_DEFAULTS,
                            rules={n: None if k is None else _known(sorted(k)) for n, k in DOC_RULES.items()}),
-    "architect": _known(ARCHITECT_DEFAULTS, old="architect", checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
-    "prompts": _known(PROMPTS_DEFAULTS, old="prompts"),
+    "architect": _known(ARCHITECT_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
+    "prompts": _known(PROMPTS_DEFAULTS),
     "reconcile": _known(RECONCILE_DEFAULTS, log=_known(sorted(RECONCILE_LOG_KEYS))),
-    "adapter": _known(ADAPTER_DEFAULTS, old="adapter"),
+    "adapter": _known(ADAPTER_DEFAULTS),
     "worktrees": _known(WORKTREES_DEFAULTS),
     "env": _known(ENV_DEFAULTS),
     "merge": _known(MERGE_DEFAULTS),
     "pr_host": _known(PR_HOST_DEFAULTS),
     "auth_check": _known(AUTH_CHECK_DEFAULTS, probes=_Each(_known(PROBE_KEYS))),
-    "telemetry": _known(TELEMETRY_DEFAULTS, old="telemetry"),
+    "telemetry": _known(TELEMETRY_DEFAULTS),
     "board": _known(BOARD_DEFAULTS),
-    "gate": _known(GATE_DEFAULTS, old="gate"),
+    "gate": _known(GATE_DEFAULTS),
     "health": _known(HEALTH_DEFAULTS),
-    "usage": _known(USAGE_DEFAULTS, advice=_known(USAGE_DEFAULTS["advice"], old="usage.advice")),
+    "usage": _known(USAGE_DEFAULTS, advice=_known(USAGE_DEFAULTS["advice"])),
     "workers": _known(WORKERS_DEFAULTS, implementer_model=_known(WORKER_MODEL_ARMS)),
     "models": None,  # not read by key here: `_models` refuses a key that is no role, naming it
     "suite": _known(SUITE_DEFAULTS, lanes=_Each(_Each(_known(sorted(SUITE_STAGE_KEYS)))),
-                    summary=_known(SUITE_SUMMARY_DEFAULTS, old="suite.summary")),
+                    summary=_known(SUITE_SUMMARY_DEFAULTS)),
     "adr": _known(ADR_DEFAULTS),
     "verify": _known(VERIFY_DEFAULTS, accept_cache=_known(ACCEPT_CACHE_DEFAULTS),
                      skip_review=_known(sorted(SKIP_REVIEW_KEYS)), provers=_Each(_known(sorted(PROVER_KEYS)))),
     "review_points": _known(REVIEW_POINTS_DEFAULTS),
-    "estimate": _known(ESTIMATE_DEFAULTS, old="estimate"),
+    "estimate": _known(ESTIMATE_DEFAULTS),
     "parallel": _known(PARALLEL_DEFAULTS),
     "ids": {k: _known(v) for k, v in refs.IDS_DEFAULTS.items()},
     "docs": _known(DOCS_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), starter_rules=_known(["declined"])),
@@ -1686,6 +1686,21 @@ _BLOCK_KEYS: dict[str, Any] = {
     "notify": _known(NOTIFY_DEFAULTS, lead=_known(NOTIFY_LEAD_KEYS)),
     "upgrade": _known(UPGRADE_DEFAULTS),
 }
+
+
+def _add_old_keys(shape: dict[str, Any], path: str) -> None:
+    """Add to `shape`, and to each object in it, the `KEY_OUTCOMES` keys under its dotted `path`: a block's
+    removed keys are known from where it sits, so none names its own path."""
+    for k in old_keys(path):
+        shape.setdefault(k, None)
+    for k, v in shape.items():
+        if isinstance(v, dict):
+            _add_old_keys(v, f"{path}.{k}")
+
+
+for _block, _shape in _BLOCK_KEYS.items():
+    if isinstance(_shape, dict):
+        _add_old_keys(_shape, _block)
 PLANE_KEYS: dict[str, Any] = {"$schema": None, "_note": None, **dict.fromkeys(REQUIRED_KEYS),
                               **dict.fromkeys(OPTIONAL_TOP_KEYS),
                               **{b: _BLOCK_KEYS[b] for b in BLOCKS}}

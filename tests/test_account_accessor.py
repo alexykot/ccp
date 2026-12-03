@@ -24,9 +24,7 @@ class AccountTests(unittest.TestCase):
                              (95, 50, 180, 60))
             self.assertEqual(a["stop_weekly"], 90)
             self.assertIsNone(a["allowance_cmd"])
-            self.assertEqual(a["windows"], {
-                "seven_day": {"kind": "weekly", "stop_pct": 90, "park_pct": None},
-                "five_hour": {"kind": "session", "stop_pct": None, "park_pct": 95.0}})
+            self.assertEqual(a["windows"], {"seven_day": {"stop_pct": 90}, "five_hour": {"stop_pct": None}})
 
     def test_the_built_in_defaults_give_the_same(self):
         a = usage.account(cfg_with(copy.deepcopy(config.TELEMETRY_DEFAULTS), copy.deepcopy(config.PARALLEL_DEFAULTS)))
@@ -42,14 +40,12 @@ class AccountTests(unittest.TestCase):
         self.assertEqual((a["allowance_cmd"], a["stop_weekly"], a["park_pct"], a["wake_arm_pct"],
                           a["wake_margin_s"], a["ceiling_pct"]), ("echo {}", 88, 90.0, 40.0, 30, 45))
         self.assertEqual(a["windows"]["seven_day"]["stop_pct"], 88)
-        self.assertEqual(a["windows"]["five_hour"]["park_pct"], 90.0)
 
     def test_the_windows_are_the_built_in_two_whatever_the_blocks_hold(self):
         tel = {"allowance_stop_weekly": 85, "session_park_pct": 50, "session_wake_margin_s": 5,
                "windows": {"seven_day": {"stop_pct": 70}, "extra": {"kind": "session", "park_pct": 80}}}
         w = usage.account(cfg_with(tel, {"session_ceiling_pct": 10}))
-        self.assertEqual(w["windows"], {"seven_day": {"kind": "weekly", "stop_pct": 85, "park_pct": None},
-                                        "five_hour": {"kind": "session", "stop_pct": None, "park_pct": 95.0}})
+        self.assertEqual(w["windows"], {"seven_day": {"stop_pct": 85}, "five_hour": {"stop_pct": None}})
         self.assertEqual((w["park_pct"], w["wake_margin_s"], w["ceiling_pct"]), (95.0, 180, 60))
         self.assertEqual(usage.window_rules(cfg_with(tel)), w["windows"])
 

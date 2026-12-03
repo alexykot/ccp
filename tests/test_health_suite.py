@@ -272,11 +272,3 @@ class SlowestModules(Fixture, unittest.TestCase):
     def test_the_architects_summary_carries_them(self):
         self.three_runs()
         self.assertIn("tests.test_b", health.summary_text(health.collect(self.p.cfg, self.q)))
-
-    def test_a_value_a_product_sets_is_ignored(self):
-        p = Product({"health": {"slowest_modules": 2, "suite_trend_runs": 2}})
-        self.addCleanup(p.cleanup)
-        self.assertEqual({k: p.cfg.health[k] for k in ("slowest_modules", "suite_trend_runs")},
-                         {"slowest_modules": 5, "suite_trend_runs": 10})
-        self.assertEqual({k: self.p.cfg.health[k] for k in ("slowest_modules", "suite_trend_runs")},
-                         {"slowest_modules": 5, "suite_trend_runs": 10})
