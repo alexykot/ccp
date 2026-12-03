@@ -598,7 +598,7 @@ REF_LABELS = {"rule_refs": "rule_refs (house-rule ids)", "review_refs": "review_
 def kind_refs(cfg: Config, kind: str) -> list[str]:
     """The ref lists a task of `kind` must cite one of: the kind's own `refs_any`, else the task
     log's (`task_log.kinds`, §20)."""
-    rule = (cfg.task_log.get("kinds") or {}).get(kind) or {}
+    rule = config.TASK_LOG_DEFAULTS["kinds"].get(kind) or {}
     own = rule.get("refs_any")
     return list(own) if own else list(cfg.task_log["refs_any"])
 
@@ -606,7 +606,7 @@ def kind_refs(cfg: Config, kind: str) -> list[str]:
 def kind_forbids(cfg: Config, kind: str) -> list[str]:
     """The ref lists a task of `kind` must leave empty: the kind's `forbid`, plus, for a kind with
     its own `refs_any`, the task log's `refs_any` lists it does not share."""
-    rule = (cfg.task_log.get("kinds") or {}).get(kind) or {}
+    rule = config.TASK_LOG_DEFAULTS["kinds"].get(kind) or {}
     own = rule.get("refs_any")
     extra = [k for k in cfg.task_log["refs_any"] if own and k not in own]
     return list(dict.fromkeys([*(rule.get("forbid") or []), *extra]))
@@ -616,7 +616,7 @@ def _check_kind(cfg: Config, t: dict[str, Any], rel: str) -> list[str]:
     """§20, §5: a task's kind sets which refs it cites (`task_log.kinds`). By default a refactor
     changes no rule: it cites house rules or findings, never the spec or an ADR."""
     kind = kind_of(t)
-    kinds = cfg.task_log.get("kinds") or {}
+    kinds = config.TASK_LOG_DEFAULTS["kinds"]
     if kind not in kinds:
         return [f"{rel}: kind {kind!r} is not one of {', '.join(kinds)}"]
     errs = []
@@ -1271,7 +1271,8 @@ def _requires_lines(cfg: Config, tasks: list[dict[str, Any]], strict: bool) -> l
 def check(cfg: Config) -> list[str]:
     """Everything the structure promises, enforced. Returns the failures."""
     tl = cfg.task_log
-    soft_re = re.compile(r"\b(" + "|".join(re.escape(w) for w in tl["soft_words"]) + r")\b", re.I)
+    soft_words = config.TASK_LOG_DEFAULTS["soft_words"]
+    soft_re = re.compile(r"\b(" + "|".join(re.escape(w) for w in soft_words) + r")\b", re.I)
     errs: list[str] = []
     if not cfg.tasks_dir.is_dir():
         return [f"{cfg.rel(cfg.tasks_dir)}: missing — the task log lives here"]
@@ -1297,10 +1298,10 @@ def check(cfg: Config) -> list[str]:
             continue
         # Kinds are read with the architect seat on, for tasks from its adoption point; otherwise `kind:` is not (§19.11).
         judged = seat_reads(cfg, t)
-        own_refs = judged and bool(((tl.get("kinds") or {}).get(kind_of(t)) or {}).get("refs_any"))
+        own_refs = judged and bool((config.TASK_LOG_DEFAULTS["kinds"].get(kind_of(t)) or {}).get("refs_any"))
         for k in tl["required"]:
             # A kind with its own refs (a refactor) may leave out the ones it is not allowed to fill (§20).
-            own = ((tl.get("kinds") or {}).get(kind_of(t)) or {}).get("refs_any") or []
+            own = (config.TASK_LOG_DEFAULTS["kinds"].get(kind_of(t)) or {}).get("refs_any") or []
             if k not in t and not (own_refs and k in tl["refs_any"] and k not in own):
                 errs.append(f"{rel}: frontmatter is missing `{k}`")
         if "paths" in t:   # §5: an inline list of repo-relative paths or globs
@@ -1342,14 +1343,15 @@ def check(cfg: Config) -> list[str]:
             errs.append(f"{rel}: gate {t.get('gate')!r} is not `cold`, the one value it takes (§15.3)")
         errs += _check_shaping(cfg, t, rel, shaped)
         errs += _check_placeholders(t, rel)
-        for s in tl["sections"]:  # the canonical six by default; a product may require more
+        for s in config.TASK_LOG_DEFAULTS["sections"]:  # the canonical six by default; a product may require more
             if section(t["_text"], s) is None:
                 errs.append(f"{rel}: missing section `## {s}`")
         checks = t["_checks"]
         if not checks:
             errs.append(f"{rel}: no dod_checks — a task with nothing to verify is not a task")
-        if len(checks) > tl["max_checks"]:
-            errs.append(f"{rel}: {len(checks)} dod_checks — more than {tl['max_checks']} means this is "
+        max_checks = config.TASK_LOG_DEFAULTS["max_checks"]
+        if len(checks) > max_checks:
+            errs.append(f"{rel}: {len(checks)} dod_checks — more than {max_checks} means this is "
                         "more than one task (WRITING-tasks.md)")
         if len(set(checks)) != len(checks):
             errs.append(f"{rel}: duplicate dod_check ids")

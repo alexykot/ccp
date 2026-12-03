@@ -546,15 +546,15 @@ def suite_modules(cfg: Config | None, q: Path, rows: list[dict[str, Any]] | None
     tests, and the seconds per test (the run's seconds over its tests) of the last
     `HEALTH_DEFAULTS["suite_trend_runs"]` of them: their median, the first and the latest. With `start`, only the
     runs started at or after it."""
-    h = getattr(cfg, "health", None) or HEALTH_DEFAULTS
     rows = _folded(q) if rows is None else rows
     lane, cold = cold_gate_runs(cfg, q, rows, start)
     timed = [(s, mods) for s in cold if (mods := [m for m in s.get("modules") or [] if isinstance(m, dict)
                                                    and isinstance(m.get("name"), str) and _num(m.get("seconds"))])]
     latest, mods = timed[-1] if timed else (None, [])
-    slowest = sorted(mods, key=lambda m: -m["seconds"])[:h["slowest_modules"]]
+    slowest = sorted(mods, key=lambda m: -m["seconds"])[:HEALTH_DEFAULTS["slowest_modules"]]
     per = [{"suite_id": s.get("suite_id"), "started_at": s.get("started_at"),
-            "seconds_per_test": round(s["seconds"] / s["tests"], 4)} for s, _m in timed[-h["suite_trend_runs"]:]]
+            "seconds_per_test": round(s["seconds"] / s["tests"], 4)}
+           for s, _m in timed[-HEALTH_DEFAULTS["suite_trend_runs"]:]]
     return {"lane": lane, "runs": len(timed),
             "latest": {k: latest.get(k) for k in ("suite_id", "task_id", "started_at", "tests")}
             | {"seconds": _seconds(latest["seconds"])} if latest else None,
@@ -853,7 +853,7 @@ def trend(rows: list[dict[str, Any]], ratio: float) -> dict[str, Any]:
 
 def small_tasks(cfg: Config, rows: list[dict[str, Any]]) -> dict[str, Any]:
     """How many of the merged tasks' rows changed fewer lines than the plane's small-task line count (`HEALTH_DEFAULTS`), and their share."""
-    line = (getattr(cfg, "health", None) or HEALTH_DEFAULTS)["small_task_lines"]
+    line = HEALTH_DEFAULTS["small_task_lines"]
     small = sum(1 for r in rows if r["lines"] < line)
     return {"line": line, "tasks": len(rows), "small": small,
             "share": round(small / len(rows), 2) if rows else None}
@@ -1078,7 +1078,7 @@ def collect(cfg: Config, q: Path | None, since: str | None = None, files: bool =
         r["metrics"] = metrics.get(r["task_id"], {})
         del r["_at"]
     out_rows = list(rows.values())
-    out: dict[str, Any] = {"tasks": out_rows, "trend": trend(out_rows, a["drift_ratio"]), "suite": suite_trend(entries),
+    out: dict[str, Any] = {"tasks": out_rows, "trend": trend(out_rows, ARCHITECT_DEFAULTS["drift_ratio"]), "suite": suite_trend(entries),
                            "queue": str(q) if q else None}
     if from_adoption:
         out.update(adopted_at=adopted, before_adoption=before)
@@ -1122,7 +1122,7 @@ def usage_advice(cfg: Config, q: Path, since: float | None = None) -> tuple[list
     """§24.6: `ccp usage`'s cost advice for the queue's usage, at the plane's thresholds, and its
     start (UTC, None for every request): `since` (epoch seconds) when given."""
     from ccp import usage  # noqa: PLC0415
-    knobs = (getattr(cfg, "usage", None) or USAGE_DEFAULTS)["advice"]
+    knobs = USAGE_DEFAULTS["advice"]
     r = usage.fold(q, None, None, knobs, since)
     return r["advice"], r["advice_since"]
 

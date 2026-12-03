@@ -8,8 +8,9 @@ text. A test names the worktrees directory as `config.WORKTREES_DIR`.
 The constants and builders are each named for what they make: `PLANE_ROOT` (the plane checkout, and the only name
 a test gives it), `GIT_ENV` (git's identity: a test identity, no global or system config), `LEAD_ENV` and
 `as_lead()` (the environment with the lead's `ACTOR`, for a command only the lead may run), `as_actor(value)`
-(`ACTOR` set to another value, or unset), `run_clock(case, *where)` (the one run clock: the stamps a test's runs
-open and report at, a minute apart from the real time unless the test names its `start`), `file_tree` and the rest.
+(`ACTOR` set to another value, or unset), `defaults_at(path)` (the defaults dict under a dotted plane.json path),
+`run_clock(case, *where)` (the one run clock: the stamps a test's runs open and report at, a minute apart from the
+real time unless the test names its `start`), `file_tree` and the rest.
 
 This module loads no `ccp` module on import, so the fence in `tests/__init__.py` comes first. It imports none of
 the four `*_helpers.py` modules, and a test module imports a helper from the module that holds it: an edit to one
@@ -121,6 +122,20 @@ def binding(**keys) -> str:
 def merged_plane(cfg: dict | None = None) -> dict:
     """BASE_PLANE with `cfg` over it, block by block: a block `cfg` gives replaces the base's block."""
     return {**copy.deepcopy(BASE_PLANE), **copy.deepcopy(cfg or {})}
+
+
+def defaults_at(path: str) -> dict:
+    """The defaults dict that holds the keys under a dotted plane.json path (`worktrees`, `usage.advice`,
+    `suite.summary`): the block's dict in `config.BLOCK_DEFAULTS`, walked down its nested objects, or the dict the
+    code keeps apart for a nested object (`suite.summary`, `verify.accept_cache`)."""
+    from ccp import config  # noqa: PLC0415  (this module loads no ccp module on import)
+    apart = {"suite.summary": config.SUITE_SUMMARY_DEFAULTS, "verify.accept_cache": config.ACCEPT_CACHE_DEFAULTS}
+    if path in apart:
+        return apart[path]
+    node = config.BLOCK_DEFAULTS
+    for part in path.split("."):
+        node = node[part]
+    return node
 
 
 class Product:

@@ -432,7 +432,7 @@ def init(root: Path, project_id: str | None, queue_root: str | None, branch: str
         out.setdefault("warnings", []).append(
             f"{len(old_files)} task file(s) in {cfg.rel(cfg.tasks_dir)} have no frontmatter: `ccp tasks check` names "
             "each (SPEC §5.2)")
-    index = f"{cfg.task_log['dir']}/INDEX.yaml"
+    index = f"{config.TASK_LOG_DEFAULTS['dir']}/INDEX.yaml"
     if force or not (root / index).exists():
         tasklog.write_index(cfg)
         out["written"].append(index)
@@ -497,7 +497,7 @@ def machine_telemetry(cfg: config.Config, flag: str | None) -> dict[str, Any]:
     else:
         out["services"] = "not installed: only macOS has a service definition"
         _note("no service definition on this OS: run `ccp otel serve` yourself, and `ccp --root "
-              f"{cfg.root} board build --quiet` every {int((cfg.board or {}).get('refresh_minutes') or 5)} minutes")
+              f"{cfg.root} board build --quiet` every {int(config.BOARD_DEFAULTS['refresh_minutes'])} minutes")
     out["receiver_up"] = otel.receiver_up(port, 3 if _macos() else 0)
     if not out["receiver_up"]:
         _note(f"the receiver does not answer on port {port}: run `ccp otel install` in a normal terminal "

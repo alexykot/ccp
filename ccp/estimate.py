@@ -58,7 +58,6 @@ PHASES = ("implement", "review", "fix", "verify")   # what an estimate bands (th
 ACTUAL_PHASES = (*PHASES, "merge", "ruling")        # what an actual measures: merge and ruling rounds their own
 FIX_BAND = ("fix", "merge", "ruling")               # an actual's phases (and rounds) the fix band counts
 SOURCES = ("baseline", "agent")
-K_DEFAULT = 6
 K_MIN = 3
 HALF_LIFE = 30          # completed tasks: a task this many completions older weighs half
 NOTES = tasklog.NOTES_SECTIONS  # written during the work, not by the task's writer (SPEC §5)
@@ -314,7 +313,7 @@ def _pick(target: dict[str, Any], pool: list[dict[str, Any]], k: int) -> tuple[l
     return [], "none"
 
 
-def baseline(target: dict[str, Any], pool: list[dict[str, Any]], k: int = K_DEFAULT) -> dict[str, Any] | None:
+def baseline(target: dict[str, Any], pool: list[dict[str, Any]], k: int) -> dict[str, Any] | None:
     """The estimate's numbers for features `target` from `pool` (history entries with `actual`, oldest
     first). None when the pool has no task with a wall time."""
     walled = [c for c in pool if (c["actual"].get("wall_s") or 0) > 0]
@@ -479,7 +478,7 @@ def _featured(cfg: Config, hist: list[dict[str, Any]]) -> None:
 
 def _row(tid: str, src: str, version: int, thash: str, feats: dict[str, Any], b: dict[str, Any],
          cfg: Config, deps_done: list[str], as_of: str, notes: str, **extra: Any) -> dict[str, Any]:
-    k = int((cfg.estimate or {}).get("k") or K_DEFAULT)
+    k = int(config.ESTIMATE_DEFAULTS["k"])
     return {"at": iso(), "as_of": as_of, "task_id": tid, "source": src, "version": version, "task_hash": thash,
             "inputs": {"features": feats, "novelty": b["novelty"], "reference_tasks": b["reference_tasks"],
                        "reference_tasks_tokens": b["reference_tasks_tokens"], "deps_done": deps_done,
@@ -552,7 +551,7 @@ def estimate_tasks(cfg: Config, q: Path, ids: list[str] | None, dry_run: bool = 
             pool = _pool(hist, not_id=None)
             _featured(cfg, pool)
         feats = features(cfg, t)
-        b = baseline(feats, [h for h in pool if h["task_id"] != tid], int((cfg.estimate or {}).get("k") or K_DEFAULT))
+        b = baseline(feats, [h for h in pool if h["task_id"] != tid], int(config.ESTIMATE_DEFAULTS["k"]))
         if b is None:
             out.append({"task_id": tid, "action": "skipped", "reason": "no completed task with a wall time to compare with"})
             continue
@@ -589,7 +588,7 @@ def backfill(cfg: Config, q: Path, dry_run: bool = False) -> dict[str, Any]:
     tasks = tasklog.load(cfg)
     hist = history(cfg, q, tasks)
     _featured(cfg, hist)
-    k = int((cfg.estimate or {}).get("k") or K_DEFAULT)
+    k = int(config.ESTIMATE_DEFAULTS["k"])
     by = all_rows(q)
     made: list[dict[str, Any]] = []
     stats = {"baselines": 0, "actuals": 0, "kept": 0, "no_pool": 0}

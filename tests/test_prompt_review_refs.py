@@ -35,11 +35,11 @@ class CitedRefs(unittest.TestCase):
                           f"sh-20261002T080000Z-1a2b ({record_path(cfg, 'sh-20261002T080000Z-1a2b')})"])
 
     def test_the_record_is_in_the_products_own_reviews_directory(self):
-        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"reviews_dir": "findings"}):  # the constant, held elsewhere
+        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"reviews_dir": "findings"}):  # the constant, read as it is used
             cfg = self.p.cfg
-        self.assertEqual(cfg.rel(cfg.reviews_dir), "docs/delivery/findings")
-        self.assertEqual(prompt_mod.cited_refs(cfg, {"review_refs": [FINDING]}),
-                         f"{FINDING} ({record_path(cfg, RECORD)})")
+            self.assertEqual(cfg.rel(cfg.reviews_dir), "docs/delivery/findings")
+            self.assertEqual(prompt_mod.cited_refs(cfg, {"review_refs": [FINDING]}),
+                             f"{FINDING} ({record_path(cfg, RECORD)})")
 
     def test_a_task_citing_nothing_reads_none(self):
         self.assertEqual(prompt_mod.cited_refs(self.p.cfg, {}), "none")

@@ -6,7 +6,7 @@ The command is `estimate calibration` (`docs/cli`): the factors, their sample si
 `estimate._pair`: the latest row of the source made before the start, a live one ahead of a backfilled
 one). Per source (baseline, agent) and per metric (wall, tokens, cost) a pair is (actual, P50, P90),
 with the estimate's kind and family; oldest merge first. Each pair weighs 0.5 ** (age / half_life),
-its age counted in merges among the source's pairs (`HALF_LIFE`, 40):
+its age counted in merges among the source's pairs (`ESTIMATE_DEFAULTS["calibration"]["half_life"]`, 40):
 recent tasks weigh more, and a process change shows within a few dozen merges.
 
 **The bias** (`bias`): the weighted median of actual/P50, overall and by kind and by family. A group's
@@ -66,13 +66,12 @@ import random
 from pathlib import Path
 from typing import Any
 
+from ccp import config
 from ccp import estimate as est
 from ccp.queue import lib
 
 CALIB_V = 4
 METRICS = ("wall", "tokens", "cost")
-HALF_LIFE = 40          # merges: a pair this many merges older weighs half
-MIN_PAIRS = 8           # fewer scored pairs for a source and metric: factors 1.0
 GROUP_MIN = 2           # a kind or family with fewer pairs takes its prior
 K_DEFAULT = 10.0        # the shrinkage strength when too few groups to fit it
 K_BOUNDS = (5.0, 100.0)  # a group of 5 pairs carries at most half its own weight
@@ -96,8 +95,10 @@ ROW_KEY = {"wall": "total", "tokens": "tokens", "cost": "cost_usd"}
 
 
 def settings(cfg: Any = None) -> dict[str, Any]:
-    c = ((getattr(cfg, "estimate", None) or {}).get("calibration") or {}) if cfg is not None else {}
-    return {"half_life": float(c.get("half_life") or HALF_LIFE), "min_pairs": int(c.get("min_pairs") or MIN_PAIRS)}
+    """The half-life in merges (a pair this many merges older weighs half) and the fewest scored pairs for a source
+    and metric (fewer: factors 1.0): the plane's constants, `ESTIMATE_DEFAULTS["calibration"]`; `cfg` is not read."""
+    c = config.ESTIMATE_DEFAULTS["calibration"]
+    return {"half_life": float(c["half_life"]), "min_pairs": int(c["min_pairs"])}
 
 
 # ------------------------------------------------------------------------------------ maths

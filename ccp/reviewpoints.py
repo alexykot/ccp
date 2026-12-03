@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import Any
 
 from ccp import refs
-from ccp.config import Config
+from ccp.config import REVIEW_POINTS_DEFAULTS, Config
 
 ID_RE = refs.DEFAULT.review_point_re  # the default; a product may set ids.review_point (refs.py)
 TOKEN_RE = re.compile(r"^[A-Za-z0-9._-]{1,32}$")  # a legacy value `migrate --from` accepts
@@ -71,7 +71,7 @@ class RegisterError(Exception):
 
 
 def path(cfg: Config) -> Path:
-    return cfg.root / ((cfg.review_points or {}).get("file") or "docs/delivery/review-points.yaml")
+    return cfg.root / REVIEW_POINTS_DEFAULTS["file"]
 
 
 def number(rp: Any, ids: refs.Ids = refs.DEFAULT) -> int | None:
