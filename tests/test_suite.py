@@ -17,7 +17,8 @@ from pathlib import Path
 from ccp import board, config, suite
 from tests.helpers import Product, PLANE_ROOT
 from tests.report_helpers import done_report
-from tests.suite_fixture import CCP, FAILING_MODULE, PY, SuiteFixture, TALLY_SUMMARY, _start_log, ccp_proc
+from tests.suite_fixture import (CCP, FAILING_MODULE, PY, SuiteFixture, TALLY_SUMMARY, _start_log, ccp_proc, tallied,
+                                 writes_result)
 
 
 def _kill(pid: int) -> None:
@@ -431,9 +432,9 @@ class ReplacedLane(SuiteFixture, unittest.TestCase):
     """§14.2: a command after `--` that replaces the argv plane.json gives the full or gate role's lane still
     runs, after one warning naming the lane's own command."""
 
-    def lanes(self, lanes: dict, roles: dict | None = None) -> None:
+    def lanes(self, lanes: dict) -> None:
         cfg = json.loads((self.runner / "docs/delivery/plane.json").read_text())
-        cfg["suite"] = {"lanes": lanes, **({"roles": roles} if roles else {})}
+        cfg["suite"] = {"lanes": lanes}
         (self.runner / "docs/delivery/plane.json").write_text(json.dumps(cfg))
 
     @staticmethod
@@ -456,13 +457,12 @@ class ReplacedLane(SuiteFixture, unittest.TestCase):
         self.assertEqual([x["exit_code"] for x in self.rows() if x["op"] == "ended"], [0, 0, 0, 0])
 
     def test_the_gate_roles_lane_warns_by_its_own_name_and_an_undeclared_or_part_lane_does_not(self):
-        self.lanes({"formal": ["sh", "-c", "exit 0"], "subset": ["sh", "-c", "exit 0"]},
-                   roles={"gate": "formal", "part": "subset"})
-        r = self.run_suite("--lane", "formal", "--", PY, "-c", "print(1)")
+        self.lanes({"gate": ["sh", "-c", "exit 0"], "part": ["sh", "-c", "exit 0"]})
+        r = self.run_suite("--lane", "gate", "--", PY, "-c", "print(1)")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(len(self.told(r)), 1, r.stderr)
-        self.assertIn("--lane formal", self.told(r)[0])
-        for lane in ("subset", "full"):  # the part role's lane; the full role's, which plane.json does not declare
+        self.assertIn("--lane gate", self.told(r)[0])
+        for lane in ("part", "full"):  # the part role's lane; the full role's, which plane.json does not declare
             r = self.run_suite("--lane", lane, "--", PY, "-c", "print(1)")
             self.assertEqual(r.returncode, 0, (lane, r.stderr))
             self.assertEqual(self.told(r), [], lane)
@@ -816,18 +816,6 @@ class Summary(SuiteFixture, unittest.TestCase):
         self.assertTrue(link.is_symlink())
         self.assertTrue(_start_log(r.stdout).exists())  # this run's own log
         self.assertEqual(suite.prune_logs(self.q / "nonexistent", 14), 0)
-        cfg = json.loads((self.runner / "docs/delivery/plane.json").read_text())
-        cfg["suite"] = {"log_keep_days": 100}
-        (self.runner / "docs/delivery/plane.json").write_text(json.dumps(cfg))
-        f = runs / "_suite-logs" / "st-4.log"
-        f.write_text("x")
-        os.utime(f, (old, old))
-        self.run_suite("--", PY, "-c", "pass")
-        self.assertTrue(f.exists())
-        for bad in (0, "14", True):
-            self.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "suite": {"log_keep_days": bad}}))
-            with self.assertRaises(config.ConfigError, msg=bad):
-                config.load(self.main)
 
     def test_a_terminal_defaults_to_full(self):
         a = type("A", (), {"output": None})()
@@ -843,14 +831,13 @@ class Summary(SuiteFixture, unittest.TestCase):
 
     def test_config_refuses_bad_summary_patterns(self):
         for bad in ({"summary": {"failed_re": "no group"}}, {"summary": {"skipped_re": "("}},
-                    {"summary": {"tail_lines": -1}}, {"summary": {"max_chars": 10}},
                     {"summary": "x"}, {"summary": {"failed_re": []}}):
             self.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "suite": bad}))
             with self.assertRaises(config.ConfigError, msg=bad):
                 config.load(self.main)
         self.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "suite": {"summary": {
-            "failed_re": [r"(\d+) failed"], "show_re": "^summary", "tail_lines": 0}}}))
-        self.assertEqual(config.load(self.main).suite["summary"]["tail_lines"], 0)
+            "failed_re": [r"(\d+) failed"], "show_re": "^summary"}}}))
+        self.assertEqual(config.load(self.main).suite["summary"]["show_re"], "^summary")
 
 
 class GateFromSuite(SuiteFixture, unittest.TestCase):
@@ -874,9 +861,7 @@ class GateFromSuite(SuiteFixture, unittest.TestCase):
         return self.ccp("verify", "record", str(f))
 
     def gate(self, code: int = 0) -> str:
-        self.tally()
-        script = ("import sys; print('Ran 5 tests in 0.1s'); print('OK (skipped=2)');"
-                  f"print('gate: 2 modules ran, 3 cached; 5 tests ran in 0 s'); sys.exit({code})")
+        script = writes_result({"tests": 5, "skipped": 2, "ran": 2, "cached": 3}, code)
         self.run_suite("--run", "0002-second/verify", "--lane", "gate", "--", PY, "-c", script)
         return self.rows()[-1]["suite_id"]
 
@@ -948,8 +933,7 @@ class GateFromSuite(SuiteFixture, unittest.TestCase):
         t.write_text(t.read_text().replace("status: pending", "status: pending\ngate: cold", 1))
 
     def gate_cached(self, cached: int) -> str:
-        self.tally()
-        script = f"print('Ran 5 tests in 0.1s'); print('OK'); print('gate: 5 modules ran, {cached} cached; 5 tests ran in 0 s')"
+        script = writes_result({"tests": 5, "ran": 5, "cached": cached})
         self.run_suite("--run", "0002-second/verify", "--lane", "gate", "--", PY, "-c", script)
         return self.rows()[-1]["suite_id"]
 
@@ -1067,10 +1051,11 @@ class Digest(unittest.TestCase):
         return suite.render_summary("st-1", log, code, lane, 1.0, tests, fields, None, dig, scfg["max_chars"])
 
     def test_a_cache_tally_gives_the_module_counts(self):
-        tests, fields = counts_of(self.TALLIED, TALLY_SUMMARY)
+        with tallied():
+            tests, fields = counts_of(self.TALLIED, TALLY_SUMMARY)
+            out = self.summary(self.TALLIED, TALLY_SUMMARY)
         self.assertEqual((tests, fields["ran"], fields["cached"], fields["skipped"], fields["cached_tests"]),
                          (3, 1, 1, 1, 4))
-        out = self.summary(self.TALLIED, TALLY_SUMMARY)
         self.assertIn("3 tests, 1 skipped; ran 1, cached 1", out)
         self.assertIn("\ngate: 1 modules ran, 1 cached; 3 tests ran", out)  # the product's own tally line
         self.assertNotIn("run: tests.test_a", out)
@@ -1085,12 +1070,21 @@ class Digest(unittest.TestCase):
         tests, fields = counts_of(b"Ran 1 test in 0.1s\ng: 2 modules ran, 5 cached\n", old)
         self.assertEqual((fields["ran"], fields["cached"]), (None, None))
 
+    def test_the_ended_summary_keys_a_config_holds_are_read_as_their_constants(self):
+        held = {"ran_re": r"^ran (\d+)", "cached_re": r"^cached (\d+)", "tail_lines": 3, "max_chars": 1000}
+        scfg = suite._summary_cfg(product(held))
+        self.assertEqual((scfg["ran_re"], scfg["cached_re"], scfg["tail_lines"], scfg["max_chars"]),
+                         ([], [], 40, 40000))
+        tests, fields = counts_of(b"Ran 2 tests in 0.1s\nran 5\ncached 7\n", held)
+        self.assertEqual((tests, fields["ran"], fields["cached"]), (2, None, None))
+
     def test_an_all_cached_gate_counts_zero_tests_ran_and_its_cached_tests(self):
         # no unittest ran, so no `Ran N tests` line
-        tests, fields = counts_of(self.ALL_CACHED, TALLY_SUMMARY)
+        with tallied():
+            tests, fields = counts_of(self.ALL_CACHED, TALLY_SUMMARY)
+            out = self.summary(self.ALL_CACHED, TALLY_SUMMARY)
         self.assertEqual((tests, fields["ran"], fields["cached"], fields["cached_tests"]), (None, 0, 2, 9))
         self.assertEqual(suite.all_cached_tests(tests, fields), 0)
-        out = self.summary(self.ALL_CACHED, TALLY_SUMMARY)
         self.assertIn("passed, exit 0, lane gate", out)
         self.assertIn("; 0 tests; ran 0, cached 2; 9 tests behind the cached results", out)
         self.assertNotIn("no test count found", out)
@@ -1099,14 +1093,16 @@ class Digest(unittest.TestCase):
         # a worker that died before its result: the module ran, so 0 would be false
         text = (b"gate: 1 modules ran, 2 cached; 0 tests ran in 0 s, 0 skipped; the cached modules' last runs: "
                 b"9 tests, 0 skipped; a warm run\n")
-        tests, fields = counts_of(text, TALLY_SUMMARY)
+        with tallied():
+            tests, fields = counts_of(text, TALLY_SUMMARY)
         self.assertEqual((tests, fields["cached_tests"]), (None, 9))
         self.assertIsNone(suite.all_cached_tests(tests, fields))
 
     def test_a_quoted_tally_inside_a_line_is_not_counted(self):
         text = (b"AssertionError: 'gate: 0 modules ran, 2 cached; the cached modules' last runs: 9 tests'\n"
                 b"Ran 4 tests in 0.1s\n")
-        tests, fields = counts_of(text, TALLY_SUMMARY)
+        with tallied():
+            tests, fields = counts_of(text, TALLY_SUMMARY)
         self.assertEqual((tests, fields["cached_tests"]), (4, None))
 
     def test_no_tally_still_means_no_count(self):
@@ -1356,15 +1352,6 @@ class ResultForTheVerifier(SuiteFixture, unittest.TestCase):
 
 
 class ReviewFixes(SuiteFixture, unittest.TestCase):
-    def test_the_new_knob_name_is_read_and_the_removed_one_is_flagged(self):
-        self.tally({"modules_ran_re": r"^m: (\d+) old", "ran_re": r"^m: \d+ old, (\d+) new"})
-        r = self.run_suite("--lane", "gate", "--", PY, "-c", "print('Ran 1 test in 0.1s'); print('m: 7 old, 3 new')")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.rows()[-1]["ran"], 3)
-        c = config.load(self.runner)
-        from ccp import tasklog
-        self.assertTrue(any("suite.summary.modules_ran_re is removed and ignored" in w for w in tasklog.warnings(c)))
-
     def test_usual_seconds_reads_an_unlabelled_run_as_the_full_roles_lane(self):
         rows = [{"op": "started", "suite_id": "s1", "lane": None}, {"op": "ended", "suite_id": "s1", "exit_code": 0, "seconds": 8},
                 {"op": "started", "suite_id": "s2", "lane": "ci"}, {"op": "ended", "suite_id": "s2", "exit_code": 0, "seconds": 4}]
@@ -1373,37 +1360,16 @@ class ReviewFixes(SuiteFixture, unittest.TestCase):
         self.assertEqual(suite.usual_seconds(self.q, "ci", default="ci"), 8.0)  # median of 4 and 8: index 1
         self.assertEqual(suite.usual_seconds(self.q, None), 8.0)
 
-    def test_two_roles_may_not_share_a_lane(self):
-        p = self.runner / "docs/delivery/plane.json"
-        cfg = json.loads(p.read_text())
-        cfg.setdefault("suite", {})["roles"] = {"gate": "full"}
-        p.write_text(json.dumps(cfg))
-        with self.assertRaises(config.ConfigError):
-            config.load(self.runner)
-
-
 class LaneRoles(SuiteFixture, unittest.TestCase):
-    def test_roles_rename_the_lanes_in_prompts_and_defaults(self):
-        p = self.runner / "docs/delivery/plane.json"
-        cfg = json.loads(p.read_text())
-        cfg.setdefault("suite", {})["roles"] = {"gate": "formal"}
-        p.write_text(json.dumps(cfg))
+    def test_the_roles_name_the_lanes_in_prompts_and_defaults(self):
         c = config.load(self.runner)
-        self.assertEqual(c.suite["roles"], {"full": "full", "gate": "formal", "part": "part"})
+        self.assertEqual(c.suite["roles"], {"full": "full", "gate": "gate", "part": "part"})
         from ccp import prompt as prompt_mod
-        self.assertIn("`--lane formal` for the formal gate", prompt_mod.suite_lanes(c, "verify"))
-        cfg["suite"]["roles"] = {"gate": "Not A Lane"}
-        p.write_text(json.dumps(cfg))
-        with self.assertRaises(config.ConfigError):
-            config.load(self.runner)
+        self.assertIn("`--lane gate` with nothing after `--`: the formal gate", prompt_mod.suite_lanes(c, "verify"))
 
     def test_the_mutation_runs_name_the_part_roles_lane(self):
-        p = self.runner / "docs/delivery/plane.json"
-        cfg = json.loads(p.read_text())
-        cfg.setdefault("suite", {})["roles"] = {"part": "subset"}
-        p.write_text(json.dumps(cfg))
         self.ccp("tasks", "claim", "0002")
-        for phase, lane in (("verify", "`--lane subset`"),):
+        for phase, lane in (("verify", "`--lane part`"),):
             code, _, out, err = self.ccp("prompt", phase, "0002", "--pr", "7", "--head", "a" * 40)
             self.assertEqual(code, 0, out + err)
             text = (self.q / f"prompts/0002-second/{phase}-prompt.md").read_text()

@@ -738,11 +738,9 @@
           "description": "Prints a JSON list of {name, url}, any length: what the worktree serves (recorded on up; `ccp wt urls`)."
         },
         "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
           "default": 600,
           "deprecated": true,
-          "description": "Constant, 600 (SPEC §29.3). A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `600`."
         }
       }
     },
@@ -808,11 +806,9 @@
           "default": []
         },
         "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
           "default": 60,
           "deprecated": true,
-          "description": "Constant, 60 (SPEC §29.3). A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `60`."
         }
       }
     },
@@ -904,18 +900,38 @@
       "additionalProperties": false,
       "description": "SPEC \u00a714.6: the gate's time against the agent harness's foreground command limit. `ccp health` judges the latest cold run of the gate role's lane.",
       "properties": {
-        "shell_limit_seconds": {"type": "number", "exclusiveMinimum": 0, "default": 600, "deprecated": true, "description": "Constant, 600 (SPEC §29.3): The harness's foreground command limit; a cold gate run above it is a health breach. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-        "cut_line_seconds": {"type": ["number", "null"], "exclusiveMinimum": 0, "default": null, "deprecated": true, "description": "Constant, null (SPEC §29.3): The line above which ccp health reports the cold gate run as an advisory finding; at most shell_limit_seconds. Null: 90% of the limit. A value set here other than the constant still applies, with a warning, until the key is deleted."}
+        "shell_limit_seconds": {
+          "default": 600,
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `600`."
+        },
+        "cut_line_seconds": {
+          "default": null,
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, null, 90% of the gate's shell limit."
+        }
       }
     },
     "health": {
       "type": "object",
       "additionalProperties": false,
-      "description": "SPEC §27.1: `ccp health`'s own knobs.",
+      "description": "SPEC §27.1: `ccp health`'s figures, all constants in code (the keys below are removed).",
       "properties": {
-        "small_task_lines": {"type": "integer", "minimum": 1, "default": 100, "deprecated": true, "description": "Constant, 100 (SPEC §29.3): A merged task whose diff (lines added plus deleted) is under this many lines is small; ccp health reports the share of small tasks among those merged in its window (`small_tasks` in --json). A value set here other than the constant still applies, with a warning, until the key is deleted."},
-        "slowest_modules": {"type": "integer", "minimum": 1, "default": 5, "deprecated": true, "description": "Constant, 5 (SPEC §29.3): SPEC §27.2: how many of the latest cold gate run's slowest test modules ccp health shows, from the runs whose result carried `modules` (`suite_modules` in --json). A value set here other than the constant still applies, with a warning, until the key is deleted."},
-        "suite_trend_runs": {"type": "integer", "minimum": 1, "default": 10, "deprecated": true, "description": "Constant, 10 (SPEC §29.3): SPEC §27.2: ccp health's median seconds per test is taken over this many of the latest cold gate runs whose result carried `modules`, shown with the first and latest of them. A value set here other than the constant still applies, with a warning, until the key is deleted."}
+        "small_task_lines": {
+          "default": 100,
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `100`."
+        },
+        "slowest_modules": {
+          "default": 5,
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `5`."
+        },
+        "suite_trend_runs": {
+          "default": 10,
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `10`."
+        }
       }
     },
     "usage": {
@@ -1038,29 +1054,9 @@
           "description": "SPEC §14.3: a regular expression, or a list of them, matched per output line: the first pattern a line matches counts it, its first group as the count, or the line as one test when the pattern has no group; the counts are summed. Default: unittest's `Ran N tests in`."
         },
         "roles": {
-          "type": "object",
-          "additionalProperties": false,
-          "default": {
-            "full": "full",
-            "gate": "gate",
-            "part": "part"
-          },
-          "properties": {
-            "full": {
-              "type": "string",
-              "description": "The whole suite; a run with no --lane is this lane."
-            },
-            "gate": {
-              "type": "string",
-              "description": "The formal gate."
-            },
-            "part": {
-              "type": "string",
-              "description": "A subset of the tests."
-            }
-          },
+          "default": {"full": "full", "gate": "gate", "part": "part"},
           "deprecated": true,
-          "description": "Constant, the default below (SPEC §29.3): SPEC §14.1: the lane name the product gives each role the plane reads. Default: each role's own name. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, the default below."
         },
         "affected_map": {
           "type": "object",
@@ -1075,11 +1071,9 @@
           "description": "SPEC §14.7: globs of root-relative paths (matched with fnmatch, so `*` crosses `/`) the product's lanes do not run; `ccp suite affected` and `ccp suite run --affected` walk the product's files without them, so a test module a glob matches is never listed, run or counted in the suite. A changed path a glob matches is still part of the change. Default: none."
         },
         "log_keep_days": {
-          "type": "integer",
-          "minimum": 1,
           "default": 14,
           "deprecated": true,
-          "description": "Constant, 14 (SPEC §29.3): SPEC §14.4: suite-run logs in the queue (runs/<task>/*-suite-st-*.log, runs/_suite-logs/st-*.log) older than this many days are removed when a recording `ccp suite run` starts. Default 14. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `14`."
         },
         "summary": {
           "type": [
@@ -1092,15 +1086,35 @@
           "properties": {
             "failed_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "First group a failure count, summed. Default: the language pack's (Python: unittest's `FAILED (failures=N` and `errors=N`)."},
             "skipped_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "First group a skip count, summed. Default: the language pack's (Python: unittest's `skipped=N`)."},
-            "ran_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Constant, [] (SPEC §29.3): First group the units (tests, modules, files) that ran, for a product with a test cache. Default: none (set it, or write the gate's result file). A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "cached_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Constant, [] (SPEC §29.3): First group the units the product's cache served as hits. Default: none. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "cached_tests_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Constant, [] (SPEC §29.3): First group the tests behind the cached units, from their last runs, recorded as cached_tests. Default: none. A value set here other than the constant still applies, with a warning, until the key is deleted."},
+            "ran_re": {
+              "default": [],
+              "deprecated": true,
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+            },
+            "cached_re": {
+              "default": [],
+              "deprecated": true,
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+            },
+            "cached_tests_re": {
+              "default": [],
+              "deprecated": true,
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `[]`."
+            },
             "modules_ran_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is ran_re."},
             "modules_cached_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is cached_re."},
             "section_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "The line after a `====` rule that starts a failing test's section. Default: the language pack's (Python: `FAIL:`, `ERROR:`, `UNEXPECTED SUCCESS:`). A pattern may hold a group named `kind`: `ccp mutate` keeps its text beside each failing test's id (§20.6)."},
             "show_re": {"type": ["string", "array"], "items": {"type": "string"}, "description": "Lines shown whatever the result (at most 20). Default: none."},
-            "tail_lines": {"type": "integer", "minimum": 0, "deprecated": true, "description": "Constant, 40 (SPEC §29.3): The log's last lines a failure shows. Default 40. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "max_chars": {"type": "integer", "minimum": 1000, "deprecated": true, "description": "Constant, 40000 (SPEC §29.3): The cap on what a failure shows. Default 40000. A value set here other than the constant still applies, with a warning, until the key is deleted."}
+            "tail_lines": {
+              "default": 40,
+              "deprecated": true,
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `40`."
+            },
+            "max_chars": {
+              "default": 40000,
+              "deprecated": true,
+              "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `40000`."
+            }
           }
         }
       }
@@ -1334,11 +1348,9 @@
           "description": "A shell command run in the mutation worktree's root that runs the one test named by {test} (filled in shell-quoted); exit 0 = the test passed, anything else = it failed. A per-test runner names the test id, e.g. `python3 -m unittest {test}`; a product whose tests are whole scripts sets `sh {test}` (or the interpreter its scripts need) and names the script as --test. Default null: unset, the language pack's test command followed by {test}; with neither, `ccp mutate` refuses (exit 2)."
         },
         "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
           "default": 600,
           "deprecated": true,
-          "description": "Constant, 600 (SPEC §29.3): How long one run of the command may take; at the limit its process group is killed and the run counts as the test failing. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `600`."
         },
         "unbuilt_re": {
           "type": ["string", "array", "null"],
@@ -1393,11 +1405,9 @@
           "description": "A shell command run, with an empty stdin, in the checkout the call came from on each trigger (blocker, decision, review_point_done, allowance_checkpoint), given the trigger and ids only in its environment: CCP_NOTIFY_TRIGGER, CCP_PROJECT_ID, CCP_TASK_ID, CCP_NOTIFY_ID, CCP_NOTIFY_REASON and CCP_NOTIFY_LINE. A failure is a warning; it never stops the step."
         },
         "timeout_seconds": {
-          "type": "integer",
-          "minimum": 1,
           "default": 30,
           "deprecated": true,
-          "description": "Constant, 30 (SPEC §29.3): How long one run of the command may take; at the limit it is killed and the step warns. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `30`."
         },
         "lead": {
           "type": ["object", "null"],

@@ -30,9 +30,9 @@ class Missing(unittest.TestCase):
         self.addCleanup(p.cleanup)
         return p.cfg
 
-    def with_lanes(self, lanes: dict, roles: dict | None = None) -> config.Config:
+    def with_lanes(self, lanes: dict) -> config.Config:
         cfg = self.cfg({})  # the loader refuses an empty or placeholder lane itself; the rule is judged here too
-        return dataclasses.replace(cfg, suite={**cfg.suite, "lanes": lanes, **({"roles": roles} if roles else {})})
+        return dataclasses.replace(cfg, suite={**cfg.suite, "lanes": lanes})
 
     def test_no_suite_block_is_missing_naming_the_lane_and_the_key(self):
         why = config.gate_lane_missing(self.cfg({}))
@@ -47,12 +47,6 @@ class Missing(unittest.TestCase):
         self.assertIsNone(config.gate_lane_missing(self.cfg({"suite": {"lanes": {"gate": ["make", "test"]}}})))
         staged = {"suite": {"lanes": {"gate": [{"name": "unit", "cmd": "make test"}]}}}
         self.assertIsNone(config.gate_lane_missing(self.cfg(staged)))
-
-    def test_the_gate_role_names_the_lane(self):
-        renamed = self.cfg({"suite": {"roles": {"gate": "ci"}, "lanes": {"ci": ["make", "test"]}}})
-        self.assertIsNone(config.gate_lane_missing(renamed))
-        why = config.gate_lane_missing(self.cfg({"suite": {"roles": {"gate": "ci"}, "lanes": {"gate": ["true"]}}}))
-        self.assertIn("'ci'", why)
 
     def test_empty_blank_and_placeholder_lanes_are_missing(self):
         for lanes in ({"gate": []}, {"gate": ["  "]}, {"gate": [config.LANE_PLACEHOLDER]},
@@ -195,14 +189,8 @@ class Upgrade(UpgradeFixture, unittest.TestCase):
         steps, _ = self.lists(suite={"lanes": {"full": ["true"]}})
         self.assertEqual(len(steps), 1)
 
-    def test_a_product_with_a_gate_lane_has_taken_it_whatever_the_role_names(self):
+    def test_a_product_with_a_gate_lane_has_taken_it(self):
         self.assertEqual(self.lists(suite={"lanes": {"gate": ["make", "test"]}}), ([], [mock.ANY]))
-        renamed = {"roles": {"gate": "ci"}, "lanes": {"ci": ["make", "test"]}}
-        self.assertEqual(self.lists(suite=renamed), ([], [mock.ANY]))
-
-    def test_a_gate_key_naming_another_roles_lane_is_not_taken(self):
-        steps, _ = self.lists(suite={"roles": {"gate": "ci"}, "lanes": {"gate": ["make", "test"]}})
-        self.assertEqual(len(steps), 1)
 
 
 if __name__ == "__main__":

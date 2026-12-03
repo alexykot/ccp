@@ -19,7 +19,7 @@ The step that sets plane.json `language` (§8.1) gets the product's own change: 
 the block's language (`python` where the block relied on the old default) as the value to set; without
 one, the choice between a language pack and `none`, with what each costs. It proposes no value silently.
 The step that names plane.json `suite.lanes.gate` is taken when the product has a gate lane by the rule
-claim and next apply (`config.gate_lane_missing`, §14.1): the lane `suite.roles` gives the gate role,
+claim and next apply (`config.gate_lane_missing`, §14.1): the lane the plane names for the gate role,
 with a command that is not the placeholder.
 The step that names plane.json `architect.shape_from_task` (§19.11) is taken when plane.json records it or
 sets `"architect": false`; until then it proposes the product's next task number as the adoption point, or

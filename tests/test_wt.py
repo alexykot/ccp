@@ -281,10 +281,11 @@ class UpDownUrls(WtFixture, unittest.TestCase):
         self.assertFalse((self.q / "worktrees" / f"{name}.json").exists())
 
     def test_a_hook_that_hangs_is_killed_with_its_children(self):
-        self.plane(env={"up": "sleep 30 & sleep 30", "timeout_seconds": 1})
+        self.plane(env={"up": "sleep 30 & sleep 30"})
         name = self.wt("create", "--kind", "ver", "--task", "0002", "--sha", self.head())[1]["name"]
         t = time.time()
-        code, _, _, err = self.wt("up", name)
+        with mock.patch.dict(config.ENV_DEFAULTS, {"timeout_seconds": 1}):
+            code, _, _, err = self.wt("up", name)
         self.assertLess(time.time() - t, 10)
         self.assertEqual(code, 1)
         self.assertIn("timed out", err)
@@ -433,7 +434,7 @@ class Config(WtFixture, unittest.TestCase):
 
     def test_bad_blocks_are_refused(self):
         for bad in ({"worktrees": {"dir": ".x"}, "adapter": {"worktree_dir": config.WORKTREES_DIR}},  # both the block and the legacy key
-                    {"env": {"up": 3}}, {"env": {"timeout_seconds": 0}},
+                    {"env": {"up": 3}},
                     {"merge": {"command": "gh pr merge {pr} --squash"}},  # not pinned to the head
                     {"auth_check": {"probes": [{"id": "gh"}]}},
                     {"auth_check": {"probes": [{"id": "a", "cmd": "true"}, {"id": "a", "cmd": "true"}]}}):
@@ -476,6 +477,14 @@ class MergeAndAuth(WtFixture, unittest.TestCase):
         self.assertIn("token (exit 1)", err)
         self.assertFalse((self.q / "tasks" / "0002-second.json").exists() and
                          json.loads((self.q / "tasks" / "0002-second.json").read_text()).get("lease_holder"))
+
+    def test_a_probe_past_the_auth_time_limit_constant_fails_with_exit_124(self):
+        self.plane(auth_check={"probes": [{"id": "slow", "cmd": "sleep 20"}], "timeout_seconds": 60})
+        t = time.time()
+        with mock.patch.dict(config.AUTH_CHECK_DEFAULTS, {"timeout_seconds": 1}):
+            code, body, _, _ = self.ccp("auth", "check", root=self.main)
+        self.assertLess(time.time() - t, 15)
+        self.assertEqual((code, [(p["id"], p["exit"]) for p in body["probes"]]), (1, [("slow", 124)]))
 
     def test_no_probes_means_auth_check_is_ok(self):
         code, body, _, _ = self.ccp("auth", "check", root=self.main)
@@ -1068,11 +1077,13 @@ class OwnHooks(WtFixture, unittest.TestCase):
         self.assertFalse((self.main / config.WORKTREES_DIR / "ver-0002").exists())
         self.assertFalse((self.q / "worktrees" / "ver-0002.json").exists())
 
-    def test_the_hook_timeout_is_the_worktrees_own(self):
-        sha = self.own(setup="sleep 20", timeout_seconds=1)
+    def test_the_own_hooks_worktrees_hook_time_limit_is_the_planes(self):
+        sha = self.own(setup="sleep 20", timeout_seconds=1)  # a limit the head's plane.json sets is ignored
         t = time.time()
-        code, _, _, err = self.wt("create", "--kind", "ver", "--task", "0002", "--sha", sha, "--own-hooks")
+        with mock.patch.dict(config.ENV_DEFAULTS, {"timeout_seconds": 2}):
+            code, _, _, err = self.wt("create", "--kind", "ver", "--task", "0002", "--sha", sha, "--own-hooks")
         self.assertLess(time.time() - t, 15)
+        self.assertGreaterEqual(time.time() - t, 2)
         self.assertEqual(code, 1, err)
         self.assertIn("exited 124", err)
 

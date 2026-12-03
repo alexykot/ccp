@@ -28,16 +28,8 @@ CONSTANTS = {
     "architect": ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks", "refactor_in_scope",
                   "call_timeout_minutes"),
     "worktrees": ("dir",),
-    "env": ("timeout_seconds",),
-    "auth_check": ("timeout_seconds",),
     "board": ("refresh_minutes",),
-    "gate": ("shell_limit_seconds", "cut_line_seconds"),
-    "health": ("small_task_lines", "slowest_modules", "suite_trend_runs"),
     "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share", "window_hours"),
-    "suite.summary": ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"),
-    "suite": ("log_keep_days", "roles"),
-    "mutate": ("timeout_seconds",),
-    "notify": ("timeout_seconds",),
     "telemetry": ("design_seat",),
 }
 # The constants no bound product set, which ended as removed keys (0361): each keeps its constant in its block's dict.
@@ -48,6 +40,15 @@ ENDED = {
     "adr": ("statuses", "transitions"),
     "review_points": ("file",),
     "estimate": ("k", "path_suffixes", "calibration"),
+    # 0362
+    "env": ("timeout_seconds",),
+    "auth_check": ("timeout_seconds",),
+    "gate": ("shell_limit_seconds", "cut_line_seconds"),
+    "health": ("small_task_lines", "slowest_modules", "suite_trend_runs"),
+    "suite.summary": ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"),
+    "suite": ("log_keep_days", "roles"),
+    "mutate": ("timeout_seconds",),
+    "notify": ("timeout_seconds",),
 }
 # Removed keys with no constant left in a dict: nothing reads them.
 PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days")
@@ -151,7 +152,7 @@ class TheConstants(unittest.TestCase):
             *path, name = key.split(".")
             node: Any = config.BLOCK_DEFAULTS
             for part in path:
-                node = config.SUITE_SUMMARY_DEFAULTS if part == "summary" else node[part]
+                node = node[part]
             with self.subTest(key=key):
                 self.assertEqual(o.value, node[name])
 
@@ -163,19 +164,16 @@ class TheConstants(unittest.TestCase):
         self.assertEqual(cfg.task_log["dir"], "docs/delivery")
 
     def test_a_value_other_than_the_constant_applies_with_one_warning_naming_the_key_and_the_constant(self):
-        cfg, err = load({"gate": {"shell_limit_seconds": 99}})
-        self.assertEqual(cfg.gate["shell_limit_seconds"], 99)
-        self.assertEqual(err.count("gate.shell_limit_seconds"), 1, err)
-        self.assertIn("is a constant in code (600)", err)
-        self.assertIn("the value 99 set here still applies", err)
+        cfg, err = load({"board": {"refresh_minutes": 9}})
+        self.assertEqual(cfg.board["refresh_minutes"], 9)
+        self.assertEqual(err.count("board.refresh_minutes"), 1, err)
+        self.assertIn("is a constant in code (5)", err)
+        self.assertIn("the value 9 set here still applies", err)
 
     def test_a_nested_constant_applies_with_a_warning_too(self):
-        cfg, err = load({"usage": {"advice": {"window_hours": 6}}, "suite": {"summary": {"tail_lines": 5},
-                                                                             "roles": {"gate": "g"}}})
-        self.assertEqual((cfg.usage["advice"]["window_hours"], cfg.suite["summary"]["tail_lines"]), (6, 5))
-        self.assertEqual(cfg.suite["roles"]["gate"], "g")
-        for key in ("usage.advice.window_hours", "suite.summary.tail_lines", "suite.roles"):
-            self.assertIn(f"{key} is a constant in code", err)
+        cfg, err = load({"usage": {"advice": {"window_hours": 6}}})
+        self.assertEqual(cfg.usage["advice"]["window_hours"], 6)
+        self.assertIn("usage.advice.window_hours is a constant in code", err)
 
     def test_a_value_equal_to_the_constant_warns_that_the_key_can_go(self):
         cfg, err = load({"architect": {"max_days": 14}})
@@ -203,9 +201,10 @@ class EndedKeys(unittest.TestCase):
                 self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
                 self.assertNotIn(key, in_constants)
         for key in self.ended():
-            block, name = key.split(".")
+            block, name = key.rsplit(".", 1)
+            defaults = config.SUITE_SUMMARY_DEFAULTS if block == "suite.summary" else config.BLOCK_DEFAULTS[block]
             with self.subTest(key=key):
-                self.assertEqual(config.BLOCK_DEFAULTS[block][name], WAS[key])
+                self.assertEqual(defaults[name], WAS[key])
                 self.assertEqual(config.KEY_OUTCOMES[key].why, f"a constant in code, {WAS[key]!r}")
         for key in PLAIN_REMOVED:
             block, name = key.split(".")
@@ -227,6 +226,41 @@ class EndedKeys(unittest.TestCase):
             self.assertIn("A constant in code", schema_prop(key)["description"], key)
         for key in PLAIN_REMOVED:
             self.assertNotIn("default", schema_prop(key), key)
+
+    SUITE_GATE_HEALTH_TIMEOUT = ("suite.roles", "suite.log_keep_days", "suite.summary.ran_re", "suite.summary.cached_re",
+                                 "suite.summary.cached_tests_re", "suite.summary.tail_lines",
+                                 "suite.summary.max_chars", "gate.shell_limit_seconds", "gate.cut_line_seconds",
+                                 "health.small_task_lines", "health.slowest_modules", "health.suite_trend_runs",
+                                 "env.timeout_seconds", "auth_check.timeout_seconds", "mutate.timeout_seconds",
+                                 "notify.timeout_seconds")
+
+    def test_the_suite_gate_health_and_timeout_keys_are_ended(self):
+        self.assertEqual(len(self.SUITE_GATE_HEALTH_TIMEOUT), 16)
+        for key in self.SUITE_GATE_HEALTH_TIMEOUT:
+            with self.subTest(key=key):
+                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
+                self.assertIn(key, config.ENDED)
+                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+
+    def test_a_value_set_for_one_of_them_is_ignored_with_a_warning_and_the_block_keeps_the_constant(self):
+        cfg, err = load({"gate": {"shell_limit_seconds": 99}, "suite": {"roles": {"gate": "g", "bogus": 1}, "log_keep_days": 1,
+                                                                        "summary": {"tail_lines": 5}},
+                         "health": {"small_task_lines": 7}, "notify": {"timeout_seconds": 3}})
+        self.assertEqual((cfg.gate["shell_limit_seconds"], cfg.suite["roles"]["gate"], cfg.suite["log_keep_days"],
+                          cfg.health["small_task_lines"], cfg.notify["timeout_seconds"]), (600, "gate", 14, 100, 30))
+        self.assertNotIn("tail_lines", cfg.suite["summary"])
+        for key in ("gate.shell_limit_seconds", "suite.roles", "suite.log_keep_days", "suite.summary.tail_lines",
+                    "health.small_task_lines", "notify.timeout_seconds"):
+            self.assertIn(f"{key} is removed and ignored: a constant in code", err)
+        self.assertNotIn("unknown key", err)
+
+    def test_a_summary_that_is_not_an_object_names_only_the_keys_a_product_may_set(self):
+        with self.assertRaises(config.ConfigError) as raised:
+            load({"suite": {"summary": "x"}})
+        msg = str(raised.exception)
+        self.assertIn("suite.summary must be an object of failed_re", msg)
+        for ended in ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"):
+            self.assertNotIn(ended, msg)
 
 
 class TheSettingsAgain(unittest.TestCase):
@@ -266,17 +300,17 @@ class TheSettingsAgain(unittest.TestCase):
 
 class TheUpgradeStatus(UpgradeFixture, unittest.TestCase):
     def test_a_constant_set_to_another_value_is_listed_and_one_set_to_the_constant_is_not(self):
-        self.product_json(language="none", gate={"shell_limit_seconds": 99}, architect={"max_days": 14},
+        self.product_json(language="none", board={"refresh_minutes": 9}, architect={"max_days": 14},
                           telemetry={"design_seat": {"model": "sonnet"}})
         code, body, err = self.ccp("upgrade", "status")
         self.assertEqual(code, 0, err)
         step = next(s for s in body["steps"] if s["task"] == "plane.json keys")
         listed = {k["key"]: k for k in step["keys"]}
-        self.assertEqual(set(listed), {"gate.shell_limit_seconds", "telemetry.design_seat"})
-        self.assertEqual((listed["gate.shell_limit_seconds"]["constant"], listed["gate.shell_limit_seconds"]["set"]),
-                         (600, 99))
-        self.assertEqual(listed["gate.shell_limit_seconds"]["outcome"], "constant")
-        self.assertIn("delete `gate.shell_limit_seconds`", step["change"])
+        self.assertEqual(set(listed), {"board.refresh_minutes", "telemetry.design_seat"})
+        self.assertEqual((listed["board.refresh_minutes"]["constant"], listed["board.refresh_minutes"]["set"]),
+                         (5, 9))
+        self.assertEqual(listed["board.refresh_minutes"]["outcome"], "constant")
+        self.assertIn("delete `board.refresh_minutes`", step["change"])
 
 
 class TheNewDefaults(unittest.TestCase):

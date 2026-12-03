@@ -1725,11 +1725,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--shallow", action="store_true",
                    help="create --kind rev|ver|mut|mac: a depth-1 clone of --sha, with no git history, not a git worktree")
     p.add_argument("--own-hooks", action="store_true",
-                   help="create (any kind, not --baseline): take the env hooks and their timeout from the plane.json in "
+                   help="create (any kind, not --baseline): take the env hooks from the plane.json in "
                         "the worktree itself, not the caller's, so a head that changes them runs its own")
     p.add_argument("--timeout", metavar="SECONDS",
                    help="create --kind base: kill the command with its process group after this many seconds "
-                        "(exit 124; default plane.json env.timeout_seconds)")
+                        "(exit 124; by default the plane's hook time limit)")
     name_help = "remove, up, down, urls: the worktree (e.g. ver-0042); exec: the worktree whose ccp runs (default this checkout)"
     wts.add_parser("remove", help="remove a worktree").add_argument("name_arg", nargs="?", metavar="NAME", help=name_help)
     wts.add_parser("list", help="the recorded worktrees, or one task's").add_argument("--task", help=task_help)

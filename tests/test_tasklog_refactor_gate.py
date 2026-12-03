@@ -83,15 +83,14 @@ class RefactorRerunsTheGate(unittest.TestCase):
         self.assertIn("`gate`", errs[0])
         self.assertIn("`full`", errs[0])
 
-    def test_the_lanes_judged_are_those_suite_roles_names(self):
-        p = self.product({"lanes": {"verify": ["scripts/verify.sh"], "gate": ["scripts/quick.sh"]},
-                          "roles": {"gate": "verify", "full": "all"}})
+    def test_the_lanes_judged_are_those_of_the_gate_and_full_roles(self):
+        p = self.product({"lanes": {"gate": ["scripts/verify.sh"], "fast": ["scripts/quick.sh"]}})
         self.task("    1. Run `scripts/quick.sh`.", p=p)
         self.assertEqual(self.gate_errs(p), [])
         self.task("    1. Run `scripts/verify.sh`.", p=p)
         errs = self.gate_errs(p)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("`verify`", errs[0])
+        self.assertIn("`gate`", errs[0])
 
     def test_the_lane_command_run_as_a_whole_command_in_its_usual_forms(self):
         forms = ("    1. Run `./scripts/gate.sh`.",

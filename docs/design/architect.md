@@ -67,7 +67,7 @@ nothing; a `docs_audit` block in `plane.json` is an unknown key (SPEC §8.1).
   reconcile), so the writing-tasks and review-triage skills bundle follow-ups, leftovers and findings
   by area into one task, a check per finding. `ccp health` shows whether that holds: `small_tasks`
   counts the tasks merged in its window whose lines, added plus deleted over all their merges, are
-  under `health.small_task_lines` (its value in `HEALTH_DEFAULTS`, `ccp/config.py`). A diagnostic, like the rest of health.
+  under 100 (`HEALTH_DEFAULTS["small_task_lines"]`, `ccp/config.py`). A diagnostic, like the rest of health.
 - **Report and triage contracts.** A finding's category must belong to the run's lenses, and
   `rule-cost` also needs fix `decide`. The triage file gains `rule_changes` (`applied`, `rejected`
   or `needs_operator`, with a reason).

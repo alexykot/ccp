@@ -1,5 +1,5 @@
-"""The gate's time against the agent's shell limit (SPEC §14.6): plane.json `gate` holds the limit and
-the cut line, every suite run records whether it was cold, `ccp health` judges the latest cold
+"""The gate's time against the agent's shell limit (SPEC §14.6): the plane's constants hold the limit and
+the cut line (`GATE_DEFAULTS`; a plane.json `gate` is ignored, §29.3), every suite run records whether it was cold, `ccp health` judges the latest cold
 gate run against both, naming its slowest stage, and reports gate runs killed at the limit."""
 from __future__ import annotations
 
@@ -33,18 +33,14 @@ class GateKnobs(unittest.TestCase):
         self.assertEqual(config.gate_limits(self.load()), (600, 540))
         self.assertEqual(config.gate_limits(None), (600, 540))
 
-    def test_the_line_follows_the_limit_unless_set(self):
-        self.assertEqual(config.gate_limits(self.load({"shell_limit_seconds": 300})), (300, 270))
-        self.assertEqual(config.gate_limits(self.load({"shell_limit_seconds": 300, "cut_line_seconds": 200})),
-                         (300, 200))
-        self.assertEqual(config.gate_limits(self.load({"cut_line_seconds": None})), (600, 540))
+    def test_the_line_follows_the_limit(self):
+        with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300}):
+            self.assertEqual(config.gate_limits(None), (300, 270))
+            self.assertEqual(config.gate_limits(self.load()), (300, 270))
 
-    def test_bad_knobs_are_refused(self):
-        for bad in ({"shell_limit_seconds": 0}, {"shell_limit_seconds": -5}, {"shell_limit_seconds": True},
-                    {"shell_limit_seconds": "600"}, {"cut_line_seconds": 700}, {"cut_line_seconds": 0},
-                    {"cut_line_seconds": "500"}, {"shell_limit_seconds": 300, "cut_line_seconds": 301}):
-            with self.subTest(bad=bad), self.assertRaises(config.ConfigError):
-                self.load(bad)
+    def test_a_value_a_product_sets_is_ignored(self):
+        self.assertEqual(config.gate_limits(self.load({"shell_limit_seconds": 300, "cut_line_seconds": 200})),
+                         (600, 540))
 
     def test_the_schema_names_the_block_and_the_cold_field(self):
         root = PLANE_ROOT / "contracts"
@@ -171,11 +167,11 @@ class HealthJudgesTheGate(unittest.TestCase):
         self.suites(started("st-d", at="2026-11-04T10:00:00Z"), ended("st-d", 560.0, cached=0))
         self.assertEqual(self.finding()["suite_id"], "st-d")
 
-    def test_the_knobs_and_a_renamed_gate_role_are_read(self):
-        self.product({"gate": {"shell_limit_seconds": 300},
-                      "suite": {"lanes": {"check": ["true"]}, "roles": {"gate": "check"}}})
-        self.suites(started("st-a", lane="check"), ended("st-a", 310.0, cached=0))
-        f = self.finding()
+    def test_the_limit_constant_is_read(self):
+        self.product({"suite": {"lanes": {"gate": ["true"]}}})
+        self.suites(started("st-a", lane="gate"), ended("st-a", 310.0, cached=0))
+        with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300}):
+            f = self.finding()
         self.assertEqual((f["suite_id"], f["over_limit"]), ("st-a", True))
 
     def test_the_architects_summary_carries_the_finding(self):
@@ -218,12 +214,12 @@ class HealthJudgesTheGate(unittest.TestCase):
         self.assertEqual(self.killed(), [])
         self.assertEqual(self.killed_lines(), [])
 
-    def test_the_shell_limit_knob_and_a_renamed_gate_role_decide_killed(self):
-        self.product({"gate": {"shell_limit_seconds": 300},
-                      "suite": {"lanes": {"check": ["true"]}, "roles": {"gate": "check"}}})
-        self.suites(started("st-a", lane="check", at=self.ago(400)), started("st-b", at=self.ago(400)),
-                    started("st-c", lane="check", at=self.ago(200)))
-        self.assertEqual([k["suite_id"] for k in self.killed()], ["st-a"])
+    def test_the_shell_limit_constant_decides_killed(self):
+        self.product({"suite": {"lanes": {"gate": ["true"]}}})
+        self.suites(started("st-a", lane="gate", at=self.ago(400)), started("st-b", lane="part", at=self.ago(400)),
+                    started("st-c", lane="gate", at=self.ago(200)))
+        with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300}):
+            self.assertEqual([k["suite_id"] for k in self.killed()], ["st-a"])
 
     def test_every_killed_gate_run_is_listed_and_the_line_names_the_latest(self):
         self.suites(started("st-a", at="2026-11-01T10:00:00Z"), started("st-b", at="2026-11-02T10:00:00Z"))

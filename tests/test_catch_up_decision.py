@@ -91,8 +91,8 @@ class StaticPreconditions(unittest.TestCase):
 
     def test_the_precondition_of_a_gate_lane_names_the_role_s_lane(self):
         why = catch_up_precondition(False, "ship", True, True)
-        self.assertEqual(why, "no gate lane: plane.json suite.lanes names no lane 'ship' for the gate role "
-                              "(suite.roles), so there is no gate to run on the merge")
+        self.assertEqual(why, "no gate lane: plane.json suite.lanes names no lane 'ship' for the gate role, "
+                              "so there is no gate to run on the merge")
 
     def test_the_precondition_of_a_merge_worktree_is_refused_without_one(self):
         self.assertEqual(catch_up_precondition(True, "gate", False, True),

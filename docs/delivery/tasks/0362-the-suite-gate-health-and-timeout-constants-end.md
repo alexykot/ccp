@@ -156,4 +156,47 @@ the moved and required keys, not on constants; recorded as a clash because both 
 
 ## Implementation notes
 
+- **Mechanism.** The 16 keys moved from `_CONSTANT_KEYS` to `_ENDED_KEYS` (0361's mechanism), each a `REMOVED` outcome with `why`
+  "a constant in code, <value>"; each keeps its value in its block's defaults dict (`ENV_DEFAULTS`, `AUTH_CHECK_DEFAULTS`,
+  `GATE_DEFAULTS`, `HEALTH_DEFAULTS`, `SUITE_SUMMARY_DEFAULTS`, `SUITE_DEFAULTS`, `MUTATE_DEFAULTS`, `NOTIFY_DEFAULTS`).
+  Schema properties hold only `default`, `deprecated` and `Removed (SPEC §29.3)`; the `health` block text no longer calls
+  its figures knobs. Bound products re-read at the base (each integration branch's plane.json): none sets one of the 16.
+- **Load checks removed:** `env`, `auth_check`, `mutate` and `notify` `timeout_seconds`; `gate.shell_limit_seconds` and
+  `cut_line_seconds`; `health.small_task_lines`, `slowest_modules`, `suite_trend_runs`; `suite.roles` (shape and unique
+  lanes); `suite.log_keep_days`; `suite.summary.tail_lines` and `max_chars` (the `suite.summary` object check and the
+  pattern checks of the remaining keys stay).
+- **Branches only another value reached, removed:** `config._suite` (the per-role merge of `roles`, now `_merge` inline) and
+  the `roles=_known(SUITE_ROLES)` nested shape; `lane_for`'s and `gate_stage_names`' reads of a block's `roles`
+  (`SUITE_DEFAULTS["roles"]`); `gate_limits`' `or` fallback; `wt._timeout(env)` and its `or 600` (`hook_timeout()` takes no
+  cfg and reads `ENV_DEFAULTS`); `wt.auth_check`'s `or 60` and `notify`'s `or 30`; `mutate`'s read of the block
+  (`MUTATE_DEFAULTS`); `suite._keep_days` and `LOG_KEEP_DAYS` (a second home of 14; `SUITE_DEFAULTS["log_keep_days"]`);
+  `suite._summary_cfg`'s read of a block's value for an ended key and its int check of `tail_lines`/`max_chars`.
+- **Text.** `lifecycle`'s no-gate-lane reason, `prompt`, `upgrade`, `verify`, `health` docstrings, `ccp/cli.py`'s `--timeout` help
+  and `--own-hooks` help (the timeout is no longer the worktree's own), `ccp/wt.py`'s module doc and docstrings, the
+  writing-tasks and review-triage skills (100 changed lines; the lanes named `gate` and `full`), `docs/design/architect.md`
+  and `ccp/doclang/CLAUDE.md` (F12: `for_tests(cfg)` is the one lookup of a pack's test facts).
+- **SPEC.** §12.1, §14.3 and §27.1 carry the signed text (`ccp verify spec-text 0362`: ok).
+- **Tests.** A test that set one of the keys as a knob patches the block's defaults dict (`mock.patch.dict`) or uses the
+  constant: `test_gate_time`, `test_health`, `test_health_suite`, `test_notify`, `test_merge_base`, `test_wt`,
+  `test_mutate`; the summary tally in `test_suite` goes through `suite_fixture.tallied()` in process, and the gates that
+  printed a tally through `suite_fixture.writes_result` (the result file, §14.1) in `test_suite` and `test_verify_cache`;
+  tests that named their lanes through `suite.roles` use the default names (`test_full_lane_prompt`,
+  `test_gate_lane_required`, `test_suite_stages`, `test_tasklog_refactor_gate`, `test_suite_affected`, `test_suite`);
+  tests that proved only that a value applied or was refused at load went (the bad gate, health, timeout, log-days,
+  roles and summary-size values; `test_the_new_knob_name_is_read_and_the_removed_one_is_flagged`; the printed-tally cold
+  test). `test_catch_up_decision` followed the reason's text. New:
+  `EndedKeys.test_the_suite_gate_health_and_timeout_keys_are_ended` and `..._a_value_set_for_one_of_them_is_ignored_...`,
+  `Digest.test_the_ended_summary_keys_a_config_holds_are_read_as_their_constants`,
+  `RolesAreTheConstants.test_a_roles_block_in_a_config_is_not_read`, `MergeAndAuth.test_a_probe_past_the_auth_time_limit_...`.
+- **Left in place (flagged).** `ran_re`, `cached_re` and `cached_tests_re` are now `[]` in production, so the output-pattern
+  reading of units ran and cached (`suite._Counter`, `_field_patterns`) is data-driven and idle; its removal is a larger
+  refactor than this task's scope, and the in-process tests still exercise it through `tallied()`.
+- **Fix round 1.** `gate_limits` returns `round(limit * GATE_CUT_SHARE, 3)` as the cut line: the `cut_line_seconds` arm was
+  reachable only by patching the constant to a value it never holds, and the test's patched-cut-line assertions went with it
+  (`GateKnobs.test_the_line_follows_the_limit`). `GATE_DEFAULTS` keeps `cut_line_seconds: None` as the ended key's constant.
+  The stale `SUITE_SUMMARY_DEFAULTS` comment no longer says a product sets `ran`/`cached`/`cached_tests`; the
+  `suite.summary` object-check message lists only the keys not in `ENDED`; `suite.digest`'s zero-tail branch (unreachable,
+  `tail_lines` being the constant 40) is gone. SPEC §12.2's `--own-hooks` sentence (review MINOR-1) is left for the lead's
+  ruling, recorded as a follow-up.
+
 ## Verification notes

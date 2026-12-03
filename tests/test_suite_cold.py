@@ -65,17 +65,9 @@ class TheColdOption(StagedFixture, unittest.TestCase):
         r = self.run_suite("--lane", "slow", "--cold")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((self.ended()["cached"], self.ended()["cold"]), (0, True))
-
-    def test_the_printed_count_decides_whether_or_not_it_was_asked(self):
-        self.lanes({"slow": [{"name": "unit", "cmd": "echo 'ran 3, cached 0'"}],
-                    "fast": [{"name": "unit", "cmd": "echo 'ran 1, cached 2'"}]},
-                   summary={"ran_re": r"^ran (\d+), cached \d+", "cached_re": r"^ran \d+, cached (\d+)"})
-        got = []
-        for args in (("--lane", "slow", "--cold"), ("--lane", "fast", "--cold"), ("--lane", "slow")):
-            r = self.run_suite(*args)
-            self.assertEqual(r.returncode, 0, r.stdout.decode() + r.stderr.decode())
-            got.append((self.ended()["ran"], self.ended()["cached"], self.ended()["cold"]))
-        self.assertEqual(got, [(3, 0, True), (1, 2, False), (3, 0, True)])
+        r = self.run_suite("--lane", "slow")  # not asked: the count of nothing cached still shows it cold
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.ended()["ran"], self.ended()["cached"], self.ended()["cold"]), (3, 0, True))
 
     def test_a_nested_run_passes_it_to_its_command(self):
         r = self.run_suite("--cold", "--", "sh", "-c", SHOW, env={"CCP_SUITE_ID": "st-outer"})

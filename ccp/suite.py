@@ -493,18 +493,19 @@ RULE_DASH = re.compile(r"^-{20,}\s*$")
 
 
 def _summary_cfg(cfg: Config | None) -> dict[str, Any]:
-    """plane.json `suite.summary` over its defaults, the patterns compiled. A pattern that does not
-    compile keeps its default (config.load refuses one; this guards a run without a checked config)."""
-    from ccp.config import SUITE_SUMMARY_DEFAULTS  # noqa: PLC0415
+    """plane.json `suite.summary` over its defaults, the patterns compiled. The keys the plane ended
+    (`config.ENDED`) are their constants whatever the block holds. A pattern that does not compile keeps its
+    default (config.load refuses one; this guards a run without a checked config)."""
+    from ccp.config import ENDED, SUITE_SUMMARY_DEFAULTS  # noqa: PLC0415
     given = ((cfg.suite or {}).get("summary") if cfg else None) or {}
     out: dict[str, Any] = {}
     packs = doclang.for_tests(cfg).summary
     for k, default in SUITE_SUMMARY_DEFAULTS.items():
         if default is None:  # the language pack's; none where it knows none (`language: none`)
             default = packs.get(k, [])
-        v = given.get(k, default)
+        v = default if f"suite.summary.{k}" in ENDED else given.get(k, default)
         if k in ("tail_lines", "max_chars"):
-            out[k] = v if isinstance(v, int) and not isinstance(v, bool) else default
+            out[k] = v
             continue
         try:
             out[k] = [re.compile(x) for x in (v if isinstance(v, list) else [v])]
@@ -609,8 +610,6 @@ def digest(log: Path, scfg: dict[str, Any], count_res: list[re.Pattern[bytes]]) 
     if held_dash is not None and cur is not None:
         cur.append(held_dash)
     close(n)
-    if not scfg["tail_lines"]:
-        tail = []
     return {"sections": sections, "dropped": dropped, "dropped_chars": dropped_chars, "show": show,
             "tail": tail, "lines": n + 1}
 
@@ -784,7 +783,6 @@ def log_path(q: Path | None, started: dict[str, Any] | None, suite_id: str, give
     return Path(base) / f"ccp-suite-{suite_id}.log"
 
 
-LOG_KEEP_DAYS = 14
 PRUNE_MAX = 5000  # files looked at per run, at most: pruning stays cheap on any queue
 
 
@@ -813,11 +811,6 @@ def prune_logs(q: Path, keep_days: int, now: float | None = None) -> int:
         except OSError:
             continue
     return removed
-
-
-def _keep_days(cfg: Config | None) -> int:
-    v = (cfg.suite or {}).get("log_keep_days") if cfg else None
-    return v if isinstance(v, int) and not isinstance(v, bool) and v >= 1 else LOG_KEEP_DAYS
 
 
 def _open_log(p: Path) -> int:
@@ -1373,7 +1366,7 @@ def run(cfg: Config | None, a: Any, command: list[str] | None, warn: _Warn | Non
             q = started = None
     if q is not None:
         try:  # opportunistic, bounded, never the run's problem
-            prune_logs(q, _keep_days(cfg))
+            prune_logs(q, config.SUITE_DEFAULTS["log_keep_days"])
         except Exception:  # noqa: BLE001
             pass
     # 2. the run itself

@@ -231,8 +231,8 @@ class Outcomes(MutateFixture, unittest.TestCase):
         self.assertEqual((self.mut / "calc.py").read_text(), CALC)
 
     def test_a_hang_is_killed_at_the_timeout(self):
-        self.set_mutate(timeout_seconds=2)
-        code, _, _, err = self.mutate("calc.py:return a + b=>while True: pass")
+        with mock.patch.dict(config.MUTATE_DEFAULTS, {"timeout_seconds": 2}):
+            code, _, _, err = self.mutate("calc.py:return a + b=>while True: pass")
         self.assertEqual(code, 0, err)
         self.assertEqual((self.rows()[0]["outcome"], self.rows()[0]["timed_out"]), ("killed", True))
         self.assertEqual((self.mut / "calc.py").read_text(), CALC)
@@ -1098,7 +1098,7 @@ class PatchPaths(unittest.TestCase):
 class MutateConfig(unittest.TestCase):
     def test_the_block_is_checked(self):
         from tests.helpers import Product
-        for bad in ({"command": "run-one-test"}, {"command": ""}, {"timeout_seconds": 0}, {"unbuilt_re": ""},
+        for bad in ({"command": "run-one-test"}, {"command": ""}, {"unbuilt_re": ""},
                     {"unbuilt_re": []}, {"unbuilt_re": "("}, {"unbuilt_re": ["ok", 1]}, {"unbuilt_re": 3}):
             p = Product({"mutate": bad})
             try:

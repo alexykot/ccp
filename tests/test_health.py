@@ -10,7 +10,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from ccp import cli, health
+from ccp import cli, config, health
 from tests.git_helpers import commit, git, HEALTH_T0 as T0
 from tests.helpers import Product
 
@@ -291,14 +291,16 @@ class SmallTasks(unittest.TestCase):
         self.build()
         self.assertIn("2 of 3", self.health())
 
-    def test_the_line_is_a_knob(self):
-        self.build({"health": {"small_task_lines": 30}})
-        s = json.loads(self.health("--json"))["small_tasks"]
+    def test_the_line_is_the_constant(self):
+        self.build()
+        with mock.patch.dict(config.HEALTH_DEFAULTS, {"small_task_lines": 30}):
+            s = json.loads(self.health("--json"))["small_tasks"]
         self.assertEqual((s["line"], s["small"], s["tasks"]), (30, 1, 3))
 
     def test_a_task_at_the_line_is_not_small(self):
-        self.build({"health": {"small_task_lines": 50}})
-        self.assertEqual(json.loads(self.health("--json"))["small_tasks"]["small"], 1)
+        self.build()
+        with mock.patch.dict(config.HEALTH_DEFAULTS, {"small_task_lines": 50}):
+            self.assertEqual(json.loads(self.health("--json"))["small_tasks"]["small"], 1)
 
     def test_only_the_window_counts(self):
         self.build()
@@ -311,13 +313,10 @@ class SmallTasks(unittest.TestCase):
         self.assertEqual((s["small"], s["tasks"], s["share"]), (0, 0, None))
         self.assertIsNone(health.small_text(s))
 
-    def test_a_bad_line_is_refused(self):
-        from ccp import config
-        for bad in (0, -5, True, "100", 1.5, None):
-            self.p = Product({"health": {"small_task_lines": bad}})
-            self.addCleanup(self.p.cleanup)
-            with self.assertRaises(config.ConfigError, msg=repr(bad)):
-                config.load(self.p.root)
+    def test_a_line_a_product_sets_is_ignored(self):
+        self.build({"health": {"small_task_lines": 30}})
+        s = json.loads(self.health("--json"))["small_tasks"]
+        self.assertEqual((s["line"], s["small"], s["tasks"]), (100, 2, 3))
 
 
 class NoteAndRecord(unittest.TestCase):

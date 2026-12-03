@@ -45,8 +45,8 @@ GATE_FLAGS = {
 # §13.2: a merge or ruling round reworks the open PR, as a fix round does
 PHASE_STATUS = {"implement": "implementing", "fix": "fixing", "merge": "fixing", "ruling": "fixing",
                 "review": "reviewing", "verify": "verifying"}
-# §14.1: the lane each worker labels its test runs with, by role; the names come from plane.json
-# suite.roles (`{full}`, `{gate}`, `{part}` below). A role whose lane plane.json `suite.lanes` declares is
+# §14.1: the lane each worker labels its test runs with, by role; the names are the plane's
+# (`config.SUITE_DEFAULTS["roles"]`: `{full}`, `{gate}`, `{part}` below). A role whose lane plane.json `suite.lanes` declares is
 # written as that lane with nothing after `--`, save a part lane declared as an argv, written with that argv
 # and the test modules after `--` (`{<role>_for}` and `{<role>_as}` fill in the form).
 SUITE_LANES = {

@@ -20,12 +20,12 @@ sections named here hold each measure's rule; this holds how the code reads its 
   `runs/_suites.jsonl`, never from the report's prose (`suite_seconds`, `suite_tests`, `suite_seconds_warm`,
   `suite_seconds_part`, `suite_seconds_unverified`); only a run with no suite record falls back to its `Suite:` line.
 - **gate time** (§14.6) and **module time** (§27.2): from the cold runs of the gate role's lane in
-  `runs/_suites.jsonl` and the `modules` their result carried (§14.3), judged against plane.json `gate`'s cut
-  line and shell limit; the slowest modules are `health.slowest_modules` (default 5), the trend the last
-  `health.suite_trend_runs` (default 10). Warm and unverified runs are not judged.
+  `runs/_suites.jsonl` and the `modules` their result carried (§14.3), judged against the plane's gate cut
+  line and shell limit (`GATE_DEFAULTS`); the slowest modules are the plane's 5 (`HEALTH_DEFAULTS`), the trend the
+  last 10 runs. Warm and unverified runs are not judged.
 - **small tasks, runner rotation, idle slots, sign-off wait, conflict catch-ups, usage advice** (§27.1, §10.2,
-  §23.2, §11.1, §24.6): each has its key in `--json` (`small_tasks`, from plane.json
-  `health.small_task_lines`, default 100; `idle_slots`, `sign_off_wait`, `conflict_catch_ups`, `usage_advice`).
+  §23.2, §11.1, §24.6): each has its key in `--json` (`small_tasks`, against the plane's
+  small-task line count, 100 in `HEALTH_DEFAULTS`; `idle_slots`, `sign_off_wait`, `conflict_catch_ups`, `usage_advice`).
 - **uncovered commits** (§10.7, `ccp tasks orphans`): the first-parent commits since a ref that no task covers:
   not a task's merge (the rule above), not a reconcile commit naming a task, not named in a task's `covers:`,
   and changing more than the task log and the SPEC files (`spec_paths`).
@@ -542,9 +542,9 @@ def cold_gate_runs(cfg: Config | None, q: Path, rows: list[dict[str, Any]],
 def suite_modules(cfg: Config | None, q: Path, rows: list[dict[str, Any]] | None = None,
                   start: float | None = None) -> dict[str, Any]:
     """The test modules' time (§27.2), from the cold runs of the gate role's lane whose result carried
-    `modules` (§14.3): the latest's `health.slowest_modules` slowest modules with their seconds and
+    `modules` (§14.3): the latest's slowest modules (`HEALTH_DEFAULTS["slowest_modules"]`) with their seconds and
     tests, and the seconds per test (the run's seconds over its tests) of the last
-    `health.suite_trend_runs` of them: their median, the first and the latest. With `start`, only the
+    `HEALTH_DEFAULTS["suite_trend_runs"]` of them: their median, the first and the latest. With `start`, only the
     runs started at or after it."""
     h = getattr(cfg, "health", None) or HEALTH_DEFAULTS
     rows = _folded(q) if rows is None else rows
@@ -852,7 +852,7 @@ def trend(rows: list[dict[str, Any]], ratio: float) -> dict[str, Any]:
 
 
 def small_tasks(cfg: Config, rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """How many of the merged tasks' rows changed fewer lines than `health.small_task_lines`, and their share."""
+    """How many of the merged tasks' rows changed fewer lines than the plane's small-task line count (`HEALTH_DEFAULTS`), and their share."""
     line = (getattr(cfg, "health", None) or HEALTH_DEFAULTS)["small_task_lines"]
     small = sum(1 for r in rows if r["lines"] < line)
     return {"line": line, "tasks": len(rows), "small": small,

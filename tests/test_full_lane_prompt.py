@@ -58,23 +58,22 @@ class DeclaredFullLane(ReviewFlow, ToolkitFixture, unittest.TestCase):
         self.assertIn("`--lane part` for a subset", prompt_mod.suite_lanes(c, "implement"))
 
 
-class StagedAndRenamedLanes(ToolkitFixture, unittest.TestCase):
+class StagedLanes(ToolkitFixture, unittest.TestCase):
     PLANE_JSON = {**ToolkitFixture.PLANE_JSON,
-                  "suite": {"lanes": {"formal": [{"name": "unit", "cmd": "true"}], "whole": ["scripts/all.sh"]},
-                            "roles": {"gate": "formal", "full": "whole"}}}
+                  "suite": {"lanes": {"gate": [{"name": "unit", "cmd": "true"}], "full": ["scripts/all.sh"]}}}
 
-    def test_a_staged_or_renamed_lane_is_written_by_its_own_name_with_no_command(self):
+    def test_a_staged_lane_is_written_by_its_own_name_with_no_command(self):
         c = config.load(self.runner)
         verify, implement = prompt_mod.suite_lanes(c, "verify"), prompt_mod.suite_lanes(c, "implement")
-        self.assertIn("`--lane formal` with nothing after `--`", verify)
+        self.assertIn("`--lane gate` with nothing after `--`", verify)
         self.assertIn("`--`: the formal gate", verify)
-        self.assertIn("`--lane whole` with nothing after `--`", implement)
+        self.assertIn("`--lane full` with nothing after `--`", implement)
         self.assertIn("`--`: the product's full suite", implement)
         code, _, out, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 0, out + err)
         code, body, out, err = self.ccp("prompt", "implement", "0002", "--base", "abc1234")
         self.assertEqual(code, 0, out + err)
-        self.assertIn("suite run --lane whole`", Path(body["prompt_path"]).read_text())
+        self.assertIn("suite run --lane full`", Path(body["prompt_path"]).read_text())
 
 
 class UndeclaredFullLane(ToolkitFixture, unittest.TestCase):
@@ -182,15 +181,23 @@ class GateOnlyLanes(ReviewFlow, ToolkitFixture, unittest.TestCase):
             self.assertNotIn("--lane full", text, phase)
 
 
-class RenamedGateOnlyLanes(ToolkitFixture, unittest.TestCase):
-    """The fallback reads the gate role's lane by the name `suite.roles` gives it."""
-    PLANE_JSON = {**ToolkitFixture.PLANE_JSON,
-                  "suite": {"lanes": {"formal": ["scripts/gate.sh"]}, "roles": {"gate": "formal"}}}
+class RolesAreTheConstants(unittest.TestCase):
+    def test_a_roles_block_in_a_config_is_not_read(self):
+        from types import SimpleNamespace
+        cfg = SimpleNamespace(suite={"lanes": {"gate": [{"name": "unit", "cmd": "true"}]},
+                                     "roles": {"gate": "formal", "full": "whole", "part": "quick"}})
+        self.assertEqual([config.lane_for(cfg, r) for r in ("full", "gate", "part")], ["gate", "gate", "part"])
+        self.assertEqual(config.gate_stage_names(cfg.suite), ["unit"])
 
-    def test_the_full_role_resolves_to_the_renamed_gate_lane(self):
+
+class GateOnlyLanes(ToolkitFixture, unittest.TestCase):
+    """The fallback reads the gate role's lane, `SUITE_DEFAULTS["roles"]["gate"]`."""
+    PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "suite": {"lanes": {"gate": ["scripts/gate.sh"]}}}
+
+    def test_the_full_role_resolves_to_the_gate_lane(self):
         c = config.load(self.runner)
-        self.assertEqual(config.lane_for(c, "full"), "formal")
-        self.assertEqual(config.lane_for(c, "gate"), "formal")
+        self.assertEqual(config.lane_for(c, "full"), "gate")
+        self.assertEqual(config.lane_for(c, "gate"), "gate")
 
 
 class FullAndGateLanes(ToolkitFixture, unittest.TestCase):

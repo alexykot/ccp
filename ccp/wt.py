@@ -29,9 +29,10 @@ and an `arch-` one a failed removal left is listed, with no task.
 What a product needs beyond a git worktree (a database branch, a local stack) is a hook in plane.json
 `env`: `setup` and `teardown` run when a worktree is made and removed, `up` and `down` start and stop
 what it serves, and `urls` prints the URLs it serves as a JSON list of `{name, url}`, as many as the
-product has. Each hook is a shell command template run in the worktree with a timeout; its fields
+product has. Each hook is a shell command template run in the worktree with the plane's hook time
+limit (`ENV_DEFAULTS`); its fields
 are also in the environment as `CCP_WT_<FIELD>`, and `ccp suite run` gives a lane's stages run in the
-worktree the same variables (§14.2). The hooks and their timeout come from the caller's plane.json; a
+worktree the same variables (§14.2). The hooks come from the caller's plane.json; a
 worktree made with `--own-hooks` (recorded `own_hooks: true`) takes them from the plane.json in the
 worktree itself, so a head that changes its hooks or the scripts they call runs its own (§12.2).
 
@@ -246,7 +247,7 @@ PATH_FIELDS = ("worktree", "main_checkout", "name")
 
 
 def hook_env(cfg: Config, st: dict[str, Any]) -> dict[str, Any]:
-    """The `env` block the worktree `st`'s hooks and their timeout come from (§12.2): the caller's
+    """The `env` block the worktree `st`'s hooks come from (§12.2): the caller's
     plane.json, or, for one made with `--own-hooks` (`own_hooks: true`), the plane.json in the worktree
     itself, loaded as `config.load` does. That one not loading (a path gone included) raises
     QueueError (exit 1) naming it."""
@@ -271,17 +272,13 @@ def hook(cfg: Config, q: Path, name: str, st: dict[str, Any],
         return None
     ctx = context(cfg, st)
     line = fill(cmd, {k: shlex.quote(v) if k in PATH_FIELDS else v for k, v in ctx.items()})
-    return run_cmd(line, Path(st["path"]), _timeout(env), env_fields(cfg, st), state_dir(q) / f"{st['name']}.{name}.log")
+    return run_cmd(line, Path(st["path"]), hook_timeout(), env_fields(cfg, st), state_dir(q) / f"{st['name']}.{name}.log")
 
 
-def hook_timeout(cfg: Config) -> int:
-    """plane.json `env.timeout_seconds` (default 600): a hook's limit, and a base run's by default (§12.2)."""
-    return _timeout(cfg.env or {})
-
-
-def _timeout(env: dict[str, Any]) -> int:
-    """An `env` block's `timeout_seconds` (default 600)."""
-    return int(env.get("timeout_seconds") or 600)
+def hook_timeout() -> int:
+    """The plane's hook time limit, `ENV_DEFAULTS["timeout_seconds"]` (600): a hook's limit, and a base run's by
+    default (§12.2)."""
+    return int(config.ENV_DEFAULTS["timeout_seconds"])
 
 
 def parse_urls(out: str) -> list[dict[str, str]]:
@@ -856,14 +853,14 @@ def run_on_base(cfg: Config, q: Path, task_id: str, head: str, command: list[str
     comes, then removed again whatever the command did, whatever failed after it was made, and on a
     SIGTERM to this process. Returns the result; its `exit` is the command's exit code (127 when it
     cannot be found, 126 when it cannot run, 128 + N when signal N ended it), 124 when it outlived
-    `timeout` seconds (default plane.json `env.timeout_seconds`) and was killed, or 128 + 15 when this
+    `timeout` seconds (by default the plane's hook time limit) and was killed, or 128 + 15 when this
     process was sent SIGTERM. A refusal or a failure of its own raises QueueError with BASE_REFUSED.
     With `own_hooks`, the worktree's hooks come from its own plane.json, the merge base's (`create`)."""
     if not command:
         raise QueueError("a base worktree runs a command: give it after `--`", BASE_REFUSED)
     if not head:
         raise QueueError("--sha is required for a base worktree: the head whose merge base it checks out", BASE_REFUSED)
-    limit = hook_timeout(cfg) if timeout is None else timeout
+    limit = hook_timeout() if timeout is None else timeout
     if limit < 1:
         raise QueueError("--timeout must be a whole number of seconds, at least 1", BASE_REFUSED)
     head = resolve_sha(cfg, head, BASE_REFUSED)  # the caller's HEAD, not the main checkout's
@@ -1221,7 +1218,7 @@ def auth_check(cfg: Config, q: Path | None) -> dict[str, Any]:
     au = cfg.auth_check or {}
     results = []
     for p in au.get("probes") or []:
-        code, out = run_cmd(p["cmd"], cfg.root, int(au.get("timeout_seconds") or 60))
+        code, out = run_cmd(p["cmd"], cfg.root, int(config.AUTH_CHECK_DEFAULTS["timeout_seconds"]))
         from ccp.queue import lib  # noqa: PLC0415
         detail = out.strip()[-300:]
         if lib.looks_like_secret(detail):  # §30: never store a credential, even one a probe printed

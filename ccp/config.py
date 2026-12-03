@@ -162,7 +162,8 @@ ADAPTER_DEFAULTS: dict[str, Any] = {"post_close": []}
 WORKTREES_DIR = ".plane-runtime"
 WORKTREES_DEFAULTS: dict[str, Any] = {"dir": WORKTREES_DIR, "links": []}
 WORKTREES_DIR_RULE = "{} must be a path relative to the main checkout (`..` allowed) or an absolute path, or null"
-# §12 env hooks: shell command templates `ccp wt` runs in a worktree (null = none).
+# §12 env hooks: shell command templates `ccp wt` runs in a worktree (null = none). `timeout_seconds`, the hooks'
+# time limit, is a constant (`_ENDED_KEYS`), and so is `auth_check`'s, `mutate`'s and `notify`'s below.
 ENV_DEFAULTS: dict[str, Any] = {"setup": None, "teardown": None, "up": None, "down": None, "urls": None,
                                 "timeout_seconds": 600}
 ENV_HOOKS = ("setup", "teardown", "up", "down", "urls")
@@ -206,13 +207,13 @@ BOARD_DEFAULTS: dict[str, Any] = {"refresh_minutes": 5}
 WORKERS_FRAGMENT = "docs/delivery/WORKERS.md"
 # §14.6 the gate's time: `shell_limit_seconds` is the agent harness's foreground command limit, which a
 # cold gate run must fit; `cut_line_seconds` (null: 90% of the limit) the lower line above which the
-# gate is cut down. `ccp health` judges the latest cold gate run against both.
+# gate is cut down. `ccp health` judges the latest cold gate run against both. Both are constants (`_ENDED_KEYS`).
 GATE_DEFAULTS: dict[str, Any] = {"shell_limit_seconds": 600, "cut_line_seconds": None}
 GATE_CUT_SHARE = 0.9  # the cut line's default, as a share of the limit
 # §27.1 `ccp health`: a merged task whose diff (lines added + deleted) is under `small_task_lines` counts
 # as small, and health reports the share of small tasks among those merged in its window. §27.2: from the
 # cold gate runs that carry `modules`, the `slowest_modules` slowest modules of the latest, and the median
-# seconds per test over the last `suite_trend_runs`.
+# seconds per test over the last `suite_trend_runs`. All three are constants (`_ENDED_KEYS`).
 HEALTH_DEFAULTS: dict[str, Any] = {"small_task_lines": 100, "slowest_modules": 5, "suite_trend_runs": 10}
 # §24.6 `ccp usage` advice, a line each past its threshold: a seat whose 5-minute cache writes are more than
 # `cache_5m_share` of its cache-write tokens; the lead or a runner whose median context per request exceeds
@@ -267,7 +268,8 @@ SUITE_DEFAULTS: dict[str, Any] = {"lanes": {}, "count_re": None, "summary": None
                                   # says (exit 0) the product's test cache answers the whole run ({} = none)
                                   "cache_probe": {},
                                   # §14.1: the lane name for each role the plane reads: `full` (the whole
-                                  # suite), `gate` (the formal gate), `part` (a subset of the tests)
+                                  # suite), `gate` (the formal gate), `part` (a subset of the tests); a
+                                  # constant (`_ENDED_KEYS`)
                                   "roles": {"full": "full", "gate": "gate", "part": "part"}}
 SUITE_ROLES = ("full", "gate", "part")
 # The roles whose lanes run the whole suite: a run in one can be cold or warm (§27.2), a report with no Suite: line
@@ -277,7 +279,8 @@ WHOLE_SUITE_ROLES = ("gate", "full")
 # §13.5: a lane of this name in `suite.lanes` is the product's fail-fast pre-gate; the briefs name it in place
 # of the rendered `architect.checks`
 PREGATE_LANE = "pregate"
-# `log_keep_days`: suite-run logs in the queue older than this are removed when a recording run starts (§14.4).
+# `log_keep_days`, a constant (`_ENDED_KEYS`): suite-run logs in the queue older than this are removed when a
+# recording run starts (§14.4).
 # `suite.summary` (§14.1): what `ccp suite run` reads from the output when the gate writes no
 # result file (CCP_SUITE_RESULT, contracts/suite_result.schema.json). Each `*_re` is a regular
 # expression, or a list of them, whose first group is a number, summed over every matching line:
@@ -285,9 +288,10 @@ PREGATE_LANE = "pregate"
 # and `cached` (units run and served from the cache, in the product's unit: tests, modules, files)
 # and `cached_tests` (the tests behind the cached units). `failed_re`, `skipped_re` and
 # `section_re` default to None, the language pack's (ccp/doclang, house rule E18); `ran`, `cached` and
-# `cached_tests` match nothing until a product sets them. `section_re` starts a
+# `cached_tests` match nothing (constants, `[]`). `section_re` starts a
 # failing test's section (the line after a `====` rule); `show_re` lines are shown whatever the
-# result; `tail_lines` and `max_chars` bound what a failure shows. A key left out keeps its default.
+# result; `tail_lines` and `max_chars` bound what a failure shows. A key left out keeps its default. `ran_re`,
+# `cached_re`, `cached_tests_re`, `tail_lines` and `max_chars` are constants (`_ENDED_KEYS`): a value set is ignored.
 SUITE_SUMMARY_DEFAULTS: dict[str, Any] = {
     "failed_re": None,
     "skipped_re": None,
@@ -423,17 +427,9 @@ _CONSTANT_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("architect", ARCHITECT_DEFAULTS, ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks",
                                        "refactor_in_scope", "call_timeout_minutes")),
     ("worktrees", WORKTREES_DEFAULTS, ("dir",)),
-    ("env", ENV_DEFAULTS, ("timeout_seconds",)),
-    ("auth_check", AUTH_CHECK_DEFAULTS, ("timeout_seconds",)),
     ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
-    ("gate", GATE_DEFAULTS, ("shell_limit_seconds", "cut_line_seconds")),
-    ("health", HEALTH_DEFAULTS, ("small_task_lines", "slowest_modules", "suite_trend_runs")),
     ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share",
                                                 "window_hours")),
-    ("suite.summary", SUITE_SUMMARY_DEFAULTS, ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars")),
-    ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
-    ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
-    ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(defaults[key]))
                      for block, defaults, keys in _CONSTANT_KEYS for key in keys})
@@ -452,6 +448,14 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("adr", ADR_DEFAULTS, ("statuses", "transitions")),
     ("review_points", REVIEW_POINTS_DEFAULTS, ("file",)),
     ("estimate", ESTIMATE_DEFAULTS, ("k", "path_suffixes", "calibration")),
+    ("env", ENV_DEFAULTS, ("timeout_seconds",)),
+    ("auth_check", AUTH_CHECK_DEFAULTS, ("timeout_seconds",)),
+    ("gate", GATE_DEFAULTS, ("shell_limit_seconds", "cut_line_seconds")),
+    ("health", HEALTH_DEFAULTS, ("small_task_lines", "slowest_modules", "suite_trend_runs")),
+    ("suite.summary", SUITE_SUMMARY_DEFAULTS, ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars")),
+    ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
+    ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
+    ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {defaults[key]!r}")
                      for block, defaults, keys in _ENDED_KEYS for key in keys})
@@ -808,14 +812,6 @@ def find_root(arg: str | None = None) -> Path:
     return Path(r.stdout.strip()).resolve()
 
 
-def _suite(given: Any) -> dict[str, Any]:
-    """The suite block; `roles` merges per role, so a product naming one lane keeps the others."""
-    out = _merge(SUITE_DEFAULTS, given, "suite")
-    if isinstance(given, dict) and isinstance(given.get("roles"), dict):
-        out["roles"] = {**SUITE_DEFAULTS["roles"], **given["roles"]}
-    return out
-
-
 class MissingKey(ConfigError):
     """A required plane.json key (§8.1) is unset, and the grace release that introduced it has ended."""
 
@@ -947,20 +943,18 @@ def spec_paths(cfg: Any) -> list[str]:
 
 
 def gate_limits(cfg: Any) -> tuple[float, float]:
-    """(the shell limit, the cut line) in seconds (plane.json `gate`, §14.6); the defaults without one."""
+    """(the shell limit, the cut line) in seconds (the plane's constants, `GATE_DEFAULTS`, §14.6)."""
     g = (getattr(cfg, "gate", None) or GATE_DEFAULTS) if cfg is not None else GATE_DEFAULTS
-    limit = g.get("shell_limit_seconds") or GATE_DEFAULTS["shell_limit_seconds"]
-    cut = g.get("cut_line_seconds")
-    return limit, (cut if cut is not None else round(limit * GATE_CUT_SHARE, 3))
+    limit = g["shell_limit_seconds"]
+    return limit, round(limit * GATE_CUT_SHARE, 3)
 
 
 def lane_for(cfg: Any, role: str) -> str:
-    """The lane name the product gives a role (`full`, `gate`, `part`; plane.json `suite.roles`). §14.1: a
+    """The lane name of a role (`full`, `gate`, `part`; the plane's constants, `SUITE_DEFAULTS["roles"]`). §14.1: a
     product whose `suite.lanes` declares the gate role's lane and not the full role's runs the gate lane for
     the full role too."""
     suite = (getattr(cfg, "suite", None) or {}) if cfg is not None else {}
-    roles = suite.get("roles") or {}
-    lane = str(roles.get(role) or SUITE_DEFAULTS["roles"][role])
+    lane = SUITE_DEFAULTS["roles"][role]
     if role == "full":
         lanes = suite.get("lanes")
         gate = lane_for(cfg, "gate")
@@ -1215,9 +1209,8 @@ def _stages_problem(lane: str, v: list[dict[str, Any]]) -> str | None:
 def gate_stage_names(suite_block: dict[str, Any]) -> list[str]:
     """The stages the gate role's lane declares (§14.2), the ones a prover may skip; [] for an argv lane or
     none. The plane's own `plane-docs` stage is never among them."""
-    roles = suite_block.get("roles") if isinstance(suite_block.get("roles"), dict) else {}
     lanes = suite_block.get("lanes") if isinstance(suite_block.get("lanes"), dict) else {}
-    st = lane_stages(lanes.get(str(roles.get("gate") or SUITE_DEFAULTS["roles"]["gate"])))
+    st = lane_stages(lanes.get(SUITE_DEFAULTS["roles"]["gate"]))
     return [str(x.get("name")) for x in st or []]
 
 
@@ -1399,7 +1392,7 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     if out["prompts"]["fragment"] is None and _is_file(root / WORKERS_FRAGMENT):
         out["prompts"]["fragment"] = WORKERS_FRAGMENT  # ADR-0043 D9: the product's WORKERS.md is the fragment
     out["usage"] = _usage(raw.get("usage"))
-    out["suite"] = _suite(raw.get("suite"))
+    out["suite"] = _merge(SUITE_DEFAULTS, raw.get("suite"), "suite")
     out["models"] = _models(raw.get("models"))
     bad = []
     tl = raw.get("task_log") or {}  # a block given as null takes the defaults, as `_merge` gives them
@@ -1519,19 +1512,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     rm = out["board"]["refresh_minutes"]
     if isinstance(rm, bool) or not isinstance(rm, int) or rm < 1:
         bad.append("board.refresh_minutes must be an integer >= 1")
-    lim, cut = out["gate"]["shell_limit_seconds"], out["gate"]["cut_line_seconds"]
-    if not (_num(lim) and lim > 0):
-        bad.append("gate.shell_limit_seconds must be a number of seconds above 0")
-    elif cut is not None and not (_num(cut) and 0 < cut <= lim):
-        bad.append("gate.cut_line_seconds must be a number of seconds above 0, at most gate.shell_limit_seconds, "
-                   "or null for 90% of it")
-    stl = out["health"]["small_task_lines"]
-    if isinstance(stl, bool) or not isinstance(stl, int) or stl < 1:
-        bad.append("health.small_task_lines must be an integer >= 1")
-    for k in ("slowest_modules", "suite_trend_runs"):
-        v = out["health"][k]
-        if isinstance(v, bool) or not isinstance(v, int) or v < 1:
-            bad.append(f"health.{k} must be an integer >= 1")
     adv = out["usage"]["advice"]
     for k in ("cache_5m_share", "coordination_share"):
         if not (_num(adv[k]) and 0 <= adv[k] <= 1):
@@ -1562,12 +1542,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     if not isinstance(cp, dict) or not all(isinstance(k, str) and SUITE_LANE_RE.match(k) and _str_list(v) and v
                                            for k, v in cp.items()):
         bad.append("suite.cache_probe must map a lane name to a command, a list of strings (§16.6)")
-    ro = out["suite"]["roles"]
-    if not isinstance(ro, dict) or set(ro) - set(SUITE_ROLES) or not all(
-            isinstance(v, str) and SUITE_LANE_RE.match(v) for v in ro.values()):
-        bad.append(f"suite.roles must map {', '.join(SUITE_ROLES)} to lane names")
-    elif len(set({**SUITE_DEFAULTS["roles"], **ro}.values())) < len(SUITE_ROLES):
-        bad.append("suite.roles must give each role its own lane name")
     cre = out["suite"]["count_re"]
     if cre is not None:
         if not (_str_list([cre]) or _str_list(cre) and cre):  # a blank pattern would count every line
@@ -1583,19 +1557,13 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
         bad.append("suite.affected_map must map a path glob to a list of test ids (§14.7)")
     if not _str_list(out["suite"]["affected_exclude"]):
         bad.append("suite.affected_exclude must be a list of path globs (§14.7)")
-    kd = out["suite"]["log_keep_days"]
-    if isinstance(kd, bool) or not isinstance(kd, int) or kd < 1:
-        bad.append("suite.log_keep_days must be an integer >= 1 (days a suite-run log is kept)")
     sm = out["suite"]["summary"]
     if sm is not None:
         if not isinstance(sm, dict) or set(sm) - set(SUITE_SUMMARY_DEFAULTS):
-            bad.append(f"suite.summary must be an object of {', '.join(SUITE_SUMMARY_DEFAULTS)}")
+            bad.append("suite.summary must be an object of "
+                       f"{', '.join(k for k in SUITE_SUMMARY_DEFAULTS if f'suite.summary.{k}' not in ENDED)}")
         else:
             for k, v in sm.items():
-                if k in ("tail_lines", "max_chars"):
-                    if isinstance(v, bool) or not isinstance(v, int) or v < (0 if k == "tail_lines" else 1000):
-                        bad.append(f"suite.summary.{k} must be an integer >= {0 if k == 'tail_lines' else 1000}")
-                    continue
                 pats = v if isinstance(v, list) else [v]
                 need = 0 if k in ("section_re", "show_re") else 1
                 try:
@@ -1637,9 +1605,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
         bad.append("mutate.command must be a shell command naming {test}, or null for none")
     elif mu["command"] is not None and "{test}" not in mu["command"]:
         bad.append("mutate.command must name {test}: it runs the one test a mutant is judged by (§20.6)")
-    t = mu["timeout_seconds"]
-    if isinstance(t, bool) or not isinstance(t, int) or t < 1:
-        bad.append("mutate.timeout_seconds must be an integer >= 1")
     ub = mu["unbuilt_re"]
     if ub is not None:
         try:
@@ -1653,9 +1618,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     nt = out["notify"]
     if not _opt_str(nt["command"]):
         bad.append("notify.command must be a shell command, or null for the lead's session")
-    t = nt["timeout_seconds"]
-    if isinstance(t, bool) or not isinstance(t, int) or t < 1:
-        bad.append("notify.timeout_seconds must be an integer >= 1")
     if (why := _notify_lead(nt["lead"])):
         bad.append(why)
     if bad:
@@ -1692,9 +1654,6 @@ def _worktree_blocks(raw: dict[str, Any], out: dict[str, Any], root: Path) -> li
     for h in ENV_HOOKS:
         if not _opt_str(env[h]):
             bad.append(f"env.{h} must be a shell command, or null")
-    t = env["timeout_seconds"]
-    if isinstance(t, bool) or not isinstance(t, int) or t < 1:
-        bad.append("env.timeout_seconds must be an integer >= 1")
     mc = out["merge"]["command"]
     if not _opt_str(mc):
         bad.append("merge.command must be a shell command, or null for the default")
@@ -1715,9 +1674,6 @@ def _worktree_blocks(raw: dict[str, Any], out: dict[str, Any], root: Path) -> li
         bad.append("auth_check.probes must be a list of {id, cmd}")
     elif len({x["id"] for x in pr}) != len(pr):
         bad.append("auth_check.probes ids must be unique")
-    t = au["timeout_seconds"]
-    if isinstance(t, bool) or not isinstance(t, int) or t < 1:
-        bad.append("auth_check.timeout_seconds must be an integer >= 1")
     return bad
 
 
@@ -1788,7 +1744,7 @@ _BLOCK_KEYS: dict[str, Any] = {
     "workers": _known(WORKERS_DEFAULTS, implementer_model=_known(WORKER_MODEL_ARMS)),
     "models": None,  # not read by key here: `_models` refuses a key that is no role, naming it
     "suite": _known(SUITE_DEFAULTS, lanes=_Each(_Each(_known(sorted(SUITE_STAGE_KEYS)))),
-                    summary=_known(SUITE_SUMMARY_DEFAULTS, old="suite.summary"), roles=_known(SUITE_ROLES)),
+                    summary=_known(SUITE_SUMMARY_DEFAULTS, old="suite.summary")),
     "adr": _known(ADR_DEFAULTS),
     "verify": _known(VERIFY_DEFAULTS, accept_cache=_known(ACCEPT_CACHE_DEFAULTS),
                      skip_review=_known(sorted(SKIP_REVIEW_KEYS)), provers=_Each(_known(sorted(PROVER_KEYS)))),

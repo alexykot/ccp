@@ -643,7 +643,7 @@ def _run(cfg: Config, q: Path, run_id: str, tests: list[str], mutants: list[str]
         texts = {_key(p["files"][0]): (root / p["files"][0]).read_bytes() for p in parsed if p["kind"] == "text"}
         parsed = [together(parsed, texts)]
     commands = [(t, fill(command, {"test": shlex.quote(t)})) for t in tests]
-    timeout = int(mu["timeout_seconds"])
+    timeout = int(MUTATE_DEFAULTS["timeout_seconds"])
     unbuilt = _unbuilt_patterns(mu, pack)
     from ccp import suite  # noqa: PLC0415
 
