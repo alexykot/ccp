@@ -1,7 +1,7 @@
 ---
 task_id: 0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes
 title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with its signed §19.6 trigger 2; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S19"]
@@ -132,3 +132,5 @@ ADR-0043's grace release and rules on no §19.6 trigger; recorded as a clash, so
 - SPEC §19.6 trigger 2 carries the signed text (`verify spec-text 0376`: found).
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #461 head `e3e2347` (squash `6e12d6a`): APPROVE. Passed: spec-01, code-01, test-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes.json.
+
