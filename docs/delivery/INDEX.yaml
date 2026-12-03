@@ -1863,7 +1863,7 @@ tasks:
     depends_on: []
     path: tasks/0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go.md
   - id: 0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is
-    status: pending
+    status: done
     title: Three functions only tests call and calibrate.model's unread cfg go, a --revert range of more than nine digits is refused with exit 2 instead of a traceback, and the telemetry and plugin design notes state what the receiver, the settings and the plugin do now, with no superseded rule, former location, removed key or wrong section
     depends_on: []
     path: tasks/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.md

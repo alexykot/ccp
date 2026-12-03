@@ -1,7 +1,7 @@
 ---
 task_id: 0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is
 title: Three functions only tests call and calibrate.model's unread cfg go, a --revert range of more than nine digits is refused with exit 2 instead of a traceback, and the telemetry and plugin design notes state what the receiver, the settings and the plugin do now, with no superseded rule, former location, removed key or wrong section
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S20", "S24"]
@@ -117,3 +117,5 @@ clash because both edit tests.
   describes.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #462 head `aae2984` (close's catch-up of the approved `697a76c`, gate run st-20261203T232529Z-58ecc6) (squash `38ef061`): APPROVE. Passed: code-01, code-02, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.json.
+
