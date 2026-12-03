@@ -478,6 +478,14 @@ class MergeAndAuth(WtFixture, unittest.TestCase):
         self.assertFalse((self.q / "tasks" / "0002-second.json").exists() and
                          json.loads((self.q / "tasks" / "0002-second.json").read_text()).get("lease_holder"))
 
+    def test_a_probe_past_the_auth_time_limit_constant_fails_with_exit_124(self):
+        self.plane(auth_check={"probes": [{"id": "slow", "cmd": "sleep 20"}], "timeout_seconds": 60})
+        t = time.time()
+        with mock.patch.dict(config.AUTH_CHECK_DEFAULTS, {"timeout_seconds": 1}):
+            code, body, _, _ = self.ccp("auth", "check", root=self.main)
+        self.assertLess(time.time() - t, 15)
+        self.assertEqual((code, [(p["id"], p["exit"]) for p in body["probes"]]), (1, [("slow", 124)]))
+
     def test_no_probes_means_auth_check_is_ok(self):
         code, body, _, _ = self.ccp("auth", "check", root=self.main)
         self.assertEqual((code, body["ok"]), (0, True))

@@ -599,7 +599,7 @@ class ReportCrossCheck(SuiteFixture, unittest.TestCase):
         self.assertIn("`--lane gate` with nothing after `--`", prompt_mod.suite_lanes(c, "verify"))
         bare = Product(bare=True)  # a product that declares no lanes: the worker brings the command
         self.addCleanup(bare.cleanup)
-        self.assertIn("`--lane gate` with nothing after `--`: the formal gate", prompt_mod.suite_lanes(bare.cfg, "verify"))
+        self.assertIn("`--lane gate` for the formal gate", prompt_mod.suite_lanes(bare.cfg, "verify"))
         self.assertIn("`--lane part` for the tests you run", prompt_mod.suite_lanes(bare.cfg, "review"))
         rec = json.loads((self.q / "runs/0002-second/implement.json").read_text())
         self.assertEqual(rec["worktree"], str(self.main / config.WORKTREES_DIR / "impl-0002"))
@@ -1069,6 +1069,14 @@ class Digest(unittest.TestCase):
         old = {"modules_ran_re": TALLY_SUMMARY["ran_re"], "modules_cached_re": TALLY_SUMMARY["cached_re"]}
         tests, fields = counts_of(b"Ran 1 test in 0.1s\ng: 2 modules ran, 5 cached\n", old)
         self.assertEqual((fields["ran"], fields["cached"]), (None, None))
+
+    def test_the_ended_summary_keys_a_config_holds_are_read_as_their_constants(self):
+        held = {"ran_re": r"^ran (\d+)", "cached_re": r"^cached (\d+)", "tail_lines": 3, "max_chars": 1000}
+        scfg = suite._summary_cfg(product(held))
+        self.assertEqual((scfg["ran_re"], scfg["cached_re"], scfg["tail_lines"], scfg["max_chars"]),
+                         ([], [], 40, 40000))
+        tests, fields = counts_of(b"Ran 2 tests in 0.1s\nran 5\ncached 7\n", held)
+        self.assertEqual((tests, fields["ran"], fields["cached"]), (2, None, None))
 
     def test_an_all_cached_gate_counts_zero_tests_ran_and_its_cached_tests(self):
         # no unittest ran, so no `Ran N tests` line

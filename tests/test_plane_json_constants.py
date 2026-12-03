@@ -243,7 +243,7 @@ class EndedKeys(unittest.TestCase):
                 self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
 
     def test_a_value_set_for_one_of_them_is_ignored_with_a_warning_and_the_block_keeps_the_constant(self):
-        cfg, err = load({"gate": {"shell_limit_seconds": 99}, "suite": {"roles": {"gate": "g"}, "log_keep_days": 1,
+        cfg, err = load({"gate": {"shell_limit_seconds": 99}, "suite": {"roles": {"gate": "g", "bogus": 1}, "log_keep_days": 1,
                                                                         "summary": {"tail_lines": 5}},
                          "health": {"small_task_lines": 7}, "notify": {"timeout_seconds": 3}})
         self.assertEqual((cfg.gate["shell_limit_seconds"], cfg.suite["roles"]["gate"], cfg.suite["log_keep_days"],

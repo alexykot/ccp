@@ -181,6 +181,15 @@ class GateOnlyLanes(ReviewFlow, ToolkitFixture, unittest.TestCase):
             self.assertNotIn("--lane full", text, phase)
 
 
+class RolesAreTheConstants(unittest.TestCase):
+    def test_a_roles_block_in_a_config_is_not_read(self):
+        from types import SimpleNamespace
+        cfg = SimpleNamespace(suite={"lanes": {"gate": [{"name": "unit", "cmd": "true"}]},
+                                     "roles": {"gate": "formal", "full": "whole", "part": "quick"}})
+        self.assertEqual([config.lane_for(cfg, r) for r in ("full", "gate", "part")], ["gate", "gate", "part"])
+        self.assertEqual(config.gate_stage_names(cfg.suite), ["unit"])
+
+
 class GateOnlyLanes(ToolkitFixture, unittest.TestCase):
     """The fallback reads the gate role's lane, `SUITE_DEFAULTS["roles"]["gate"]`."""
     PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "suite": {"lanes": {"gate": ["scripts/gate.sh"]}}}
