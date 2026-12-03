@@ -81,7 +81,7 @@ KINDS = ("feature", "refactor")
 # §3.5: the operator sign-offs a task may declare (`sign_off:`): `brief`, on text known when the task is
 # written, recorded before the claim; `build`, on text the build finds, recorded after verify for the PR head.
 SIGN_OFF_STAGES = ("brief", "build")
-REFACTOR_REFS = ("rule_refs", "review_refs")  # the default refactor rule (task_log.kinds)
+REFACTOR_REFS = ("rule_refs", "review_refs")  # the plane's refactor rule (TASK_LOG_DEFAULTS["kinds"])
 WAIVER_RE = re.compile(r"^waived\s*[—–:-]+\s*\S")
 ADR_LINE_RE = re.compile(r"^\W*adr\W*:(.*)$", re.I | re.M)
 # Runtime state (SPEC §4, contracts/task.schema.json) lives in the queue, never in a task file.
@@ -597,7 +597,7 @@ REF_LABELS = {"rule_refs": "rule_refs (house-rule ids)", "review_refs": "review_
 
 def kind_refs(cfg: Config, kind: str) -> list[str]:
     """The ref lists a task of `kind` must cite one of: the kind's own `refs_any`, else the task
-    log's (`task_log.kinds`, §20)."""
+    log's (the plane's kinds, `TASK_LOG_DEFAULTS["kinds"]`, §20)."""
     rule = config.TASK_LOG_DEFAULTS["kinds"].get(kind) or {}
     own = rule.get("refs_any")
     return list(own) if own else list(cfg.task_log["refs_any"])
@@ -613,7 +613,7 @@ def kind_forbids(cfg: Config, kind: str) -> list[str]:
 
 
 def _check_kind(cfg: Config, t: dict[str, Any], rel: str) -> list[str]:
-    """§20, §5: a task's kind sets which refs it cites (`task_log.kinds`). By default a refactor
+    """§20, §5: a task's kind sets which refs it cites (the plane's kinds, `TASK_LOG_DEFAULTS["kinds"]`). A refactor
     changes no rule: it cites house rules or findings, never the spec or an ADR."""
     kind = kind_of(t)
     kinds = config.TASK_LOG_DEFAULTS["kinds"]

@@ -10,7 +10,7 @@
 # Any other teammate (among them an earlier runner a rotation replaced: the runner is the name
 # work.json `runner` binds, SPEC §10.2), a runner whose rotation is recorded and whose fresh runner is
 # not yet bound, the runner's own subagents, a draining/idle runner, a
-# rotation due (either trigger, as `ccp tasks rotation-due` judges it), or a missing queue: exit 0. A subagent is told apart by the hook input: Claude Code adds `agent_id` and
+# rotation due (at the task count, as `ccp tasks rotation-due` judges it), or a missing queue: exit 0. A subagent is told apart by the hook input: Claude Code adds `agent_id` and
 # `agent_type` when a hook fires inside a subagent, and the runner's subagents share its
 # teammate_name. So it acts only when there is no agent_id, or agent_type is the runner's own type.
 # For a teammate, Claude Code reports agent_type as the teammate's name (SPEC docs/design/plugin.md), so that counts
@@ -153,9 +153,9 @@ if not scope:
     sys.exit(0)
 
 cwd = hook.get("cwd") or "."
-# §10.2 step 4: a slot due for rotation (either trigger) is let idle and report; the lead rotates it. The
-# rule is claim's, asked of `ccp tasks rotation-due` rather than restated here; an answer that does not
-# read is no rotation (claim still refuses a due slot).
+# §10.2 step 4: a slot due for rotation (at the task count, `ccp tasks rotation-due`) is let idle and report;
+# the lead rotates it. The rule is claim's, asked of `ccp tasks rotation-due` rather than restated here; an
+# answer that does not read is no rotation (claim still refuses a due slot).
 try:
     rot = subprocess.run([ccp, "--root", cwd, "tasks", "rotation-due", "--holder", SLOT or RUNNER], cwd=cwd,
                          capture_output=True, text=True, timeout=10, env={**os.environ, "QUEUE_ROOT": str(root)})

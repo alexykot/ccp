@@ -74,8 +74,8 @@ def worker_model(cfg: Config, q: Path, phase: str, meta: dict[str, Any]) -> tupl
     """§2.4: the model a round of `phase` pins, the alias its Agent call carries (None when the definition's
     model is the role's), and warnings. The implementer's rounds (implement, fix, merge, ruling) take
     `models.implementer_refactor` for a task of that kind, else `models.implementer_small` when its estimate is
-    at most `workers.small_estimate_minutes`, else `models.implementer`. The implement round warns when the
-    task has no estimate and the small model differs from the implementer's, so the small choice cannot
+    at most 30 minutes (the plane's constant, `WORKERS_DEFAULTS`), else `models.implementer`. The implement round
+    warns when the task has no estimate and the small model differs from the implementer's, so the small choice cannot
     apply, and when the deprecated `workers.implementer_model` is set."""
     warns: list[str] = []
     est = None

@@ -205,7 +205,7 @@ one not. `ccp tasks dry-run` does not run a marked check, so its dry-run line sa
   docs alike) go into one task per area, aiming at a few hundred changed lines (`ccp health` shows
   the share of tasks under 100 changed lines). The task declares the union of their paths in
   `paths` and carries one `dod_check` per finding; every finding is still fixed. An area with more
-  findings than `max_checks` (default 6) fills a second task for that area. A finding goes
+  findings than 6, the most checks a task holds, fills a second task for that area. A finding goes
   into a pending brief instead only when it is inside that brief's Scope. A finding that changes
   stored data or a contract keeps its own task (see the `review-triage` skill).
 
@@ -273,7 +273,7 @@ and warns when the chain is long and the plan narrow.
 A filename that isn't `NNNN-kebab-slug.md`, a reused number, missing frontmatter keys or sections, a
 status other than `pending`, `done` or `dropped` (a legacy `in_progress` or `blocked` reads as
 pending, with a warning), a dependency that doesn't exist, a cycle of `depends_on` (named), a task
-citing nothing, zero or more than `max_checks` checks, duplicate check ids, soft language inside `## dod_checks` ("should",
+citing nothing, zero or more than 6 checks, duplicate check ids, soft language inside `## dod_checks` ("should",
 "may", "gracefully", "robust"), a `done` task with no verification note, runtime state in frontmatter,
 a `runs_on:` line with a value other than `operator-machine` or not right after `setup:`,
 a task file that is gone (restore it), a number held by another file without `renamed_from`, a kind's ref rules broken, and (with `shape_adrs`) a new task citing an unshaped ADR

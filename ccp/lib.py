@@ -844,7 +844,7 @@ DERIVED_KEYS = {
     "runner.agent_type": f"the runner's agent is {RUNNER_AGENT}",
     "runner.name": f"the runner's name is {RUNNER_NAME}",
     "runner.worktree": "the runner's worktree is <product_root>/<worktrees.dir>/runner",
-    "durable_docs_path": "the task log is plane.json task_log.dir, its default unless it sets one",
+    "durable_docs_path": "the task log is docs/delivery, the plane's constant",
     "runner.rotate_after_tasks": f"a constant in code, {RUNNER_LIMITS['after_tasks']}",
     "runner.rotate_at_context_tokens": "a runner's rotation is due by its task count alone (§10.2)",
     "runner.idle_block_limit": f"a constant in code, {RUNNER_LIMITS['idle_limit']}",

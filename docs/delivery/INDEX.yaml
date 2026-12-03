@@ -1803,7 +1803,7 @@ tasks:
     depends_on: []
     path: tasks/0365-e4-s-long-literal-count-reads-only-the-compared-arguments-and-prints-its-count-and-figure-every-run.md
   - id: 0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks
-    status: pending
+    status: done
     title: Errors, docstrings, contract descriptions, design notes and skills stop naming ended keys as plane.json or binding settings and name the plane's constant instead, the runner hook stops naming a second rotation trigger, and §12.2 stops giving an own-hooks worktree its own hook timeout
     depends_on: []
     path: tasks/0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks.md

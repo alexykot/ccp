@@ -1,7 +1,7 @@
 ---
 task_id: 0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks
 title: Errors, docstrings, contract descriptions, design notes and skills stop naming ended keys as plane.json or binding settings and name the plane's constant instead, the runner hook stops naming a second rotation trigger, and §12.2 stops giving an own-hooks worktree its own hook timeout
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S12", "S29"]
@@ -126,4 +126,18 @@ as a clash, so they run one at a time, in either order.
 
 ## Implementation notes
 
+- Re-measured at `a849d873` (0370's e7d97060 since `dd76bb1c`): `code-01` 21 lines, `doc-01` 7 and 3, the same
+  sites as Context lists; no test asserted any of the texts.
+- Each line names the constant as ruled: by its figure (30 minutes, 5 minutes, 1.5, 90% of the limit, 1 and 2
+  merges, 6 checks, 95%, `docs/delivery`, `docs/delivery/review-points.yaml`) or its code name (`ADR_DEFAULTS`,
+  `TASK_LOG_DEFAULTS["kinds"]`, `ARCHITECT_DEFAULTS`, `WORKERS_DEFAULTS`, `BOARD_DEFAULTS`, `gate_limits`).
+- `_check_kind`'s docstring drops "By default" with the key: the kinds are the plane's, so a refactor always
+  changes no rule.
+- `docs/design/observability.md`: the paragraph's opening now says the two prompt keys are removed keys (§29.3)
+  and what holds instead; its later "every audit is kept, and `ccp prompt` prunes none" clause, which repeated
+  that, is folded into the opening.
+- §12.2 takes the PROPOSED text exactly; `verify spec-text 0366` finds it.
+
 ## Verification notes
+- 2026-12-03 — verifier, PR #449 head `4011e58` (squash `f46ded8`): APPROVE. Passed: spec-01, code-01, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks.json.
+

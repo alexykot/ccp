@@ -69,7 +69,7 @@
     },
     "kind": {
       "type": "string",
-      "description": "The task file's kind (plane.json task_log.kinds), feature when it names none"
+      "description": "The task file's kind (one of the plane's kinds, `TASK_LOG_DEFAULTS[\"kinds\"]`), feature when it names none"
     },
     "branch": {
       "type": "string",

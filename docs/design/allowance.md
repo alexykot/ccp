@@ -262,13 +262,12 @@ board's `forecast`. **Advisory**, like the estimates: nothing claims, orders, st
   sample's `five_hour_resets_at` (when known and ahead; else a fresh window starts now at 0%), from
   the latest 5-hour % plus r5 times the weekly % fitted since that sample. A window that ends while
   work goes on is followed at once by the next at 0% (it rolls from first use). When a window would
-  reach `session_park_pct` before its end, work pauses until its end plus the wake margin; the next
+  reach the session park (95%, the plane's constant) before its end, work pauses until its end plus the wake margin; the next
   window starts at that resume, at 0%. A pause shifts every later start and end (the trial's draws are
   unchanged: the pauses draw no random numbers). Each target reports its pauses and paused hours (P50,
   P90) and the share of trials with any; `ccp forecast` prints "5-hour limit: pauses P50 2 (1.6 h) /
-  P90 3 (2.4 h), r5 6.4 (n 9)", and the board's Forecast card a *5-hour limit* row. With
-  `session_park_pct` null, nothing is modelled and the forecast is as before. `FORECAST_V` 2, `FIT_V` 2
-  (the cached fit is re-fitted once). The 4x draw cap (2026-10-23, below) is `FORECAST_V` 3 and `CALIB_V` 4
+  P90 3 (2.4 h), r5 6.4 (n 9)", and the board's Forecast card a *5-hour limit* row.
+  `FORECAST_V` 2, `FIT_V` 2 (the cached fit is re-fitted once). The 4x draw cap (2026-10-23, below) is `FORECAST_V` 3 and `CALIB_V` 4
   (the cached calibration is rebuilt once).
 - **The board.** `board.json` gains `forecast`. Queue tab: a *Forecast* card, the review
   point and the backlog side by side, the weekly % now and the checkpoint crossings, and the models

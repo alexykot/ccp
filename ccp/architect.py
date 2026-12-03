@@ -320,8 +320,8 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
 
 def gate(cfg: Config, q: Path, scope: list[str] | None, task: dict[str, Any] | None) -> dict[str, Any]:
     """What `ccp tasks next` enforces (§19.6). `blocked` is the exit-4 reason, or None; `notices`
-    are what the runner should act on without being blocked. The two graces are the knobs `grace_tasks` and
-    `triage_grace_tasks`."""
+    are what the runner should act on without being blocked. The two graces are the plane's constants, 1 merge
+    for a due pass and 2 for its triage (`ARCHITECT_DEFAULTS`)."""
     info = due_info(cfg, q, scope)
     triage_grace = ARCHITECT_DEFAULTS["triage_grace_tasks"]
     notices: list[str] = []

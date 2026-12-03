@@ -36,8 +36,9 @@ sections named here hold each measure's rule; this holds how the code reads its 
 A task's **active time** is its wall time less the time it waited (`waits_s`): every `waiting_on` interval
 (§23.3; an open one runs to the merge) and its suite runs' waits on an exclusive lane (§16.6: a `started` row's
 `wait_s`, a `busy` row's `waited_s`), each instant counted once and only inside the task's wall time. The trend
-is the median active time of the last 5 timed tasks against the 10 before them; above `architect.drift_ratio`
-is drift, one of the architect's triggers (§19.6), so time spent waiting never reads as slower work.
+is the median active time of the last 5 timed tasks against the 10 before them; above 1.5 times (the plane's
+constant, `ARCHITECT_DEFAULTS`) is drift, one of the architect's triggers (§19.6), so time spent waiting never
+reads as slower work.
 """
 from __future__ import annotations
 
@@ -583,12 +584,12 @@ def gate_time(cfg: Config | None, q: Path, rows: list[dict[str, Any]] | None = N
               now: float | None = None, start: float | None = None) -> dict[str, Any]:
     """The gate's time against the agent's shell limit (§14.6): the latest cold run of the gate role's
     lane (cold as §27.2 decides: passed, counted tests, nothing cached or no test cache yet), judged
-    against plane.json `gate`'s cut line and limit. `finding` is that run when it took longer than the
-    line (`over_limit` when longer than the limit, a health breach), with its slowest stage; else None:
-    an advisory finding, never a filed task. Warm and unverified runs are never judged. `killed` lists,
-    oldest first, the gate role's runs with no `ended` row whose elapsed time reached the limit (to the
-    earliest of their run's stop, report or abandonment when fold knows it, else to `now`), started
-    after the latest gate run that passed or failed: killed at the shell limit. A run that stopped
+    against the gate's cut line (90% of the limit) and the limit, the plane's constants (`gate_limits`). `finding`
+    is that run when it took longer than the line (`over_limit` when longer than the limit, a health breach),
+    with its slowest stage; else None: an advisory finding, never a filed task. Warm and unverified runs are
+    never judged. `killed` lists, oldest first, the gate role's runs with no `ended` row whose elapsed time
+    reached the limit (to the earliest of their run's stop, report or abandonment when fold knows it, else to
+    `now`), started after the latest gate run that passed or failed: killed at the shell limit. A run that stopped
     earlier, or one with an `ended` row (an interrupted run included), is not listed. With `start`, only
     the runs started at or after it are judged or listed."""
     from ccp.config import gate_limits  # noqa: PLC0415
