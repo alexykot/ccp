@@ -1,7 +1,7 @@
 ---
 task_id: 0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields
 title: The SPEC stops restating single removed keys and a lock file nothing writes (§5.7, §14.3, §17.2, §20.4, §23.7), leaving §29.3 and the schema as their record, and the board's refactor mode and the rotation's trigger, each with one possible value, are dropped with refactor_in_scope's constant, as the operator signs
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S5", "S14", "S17", "S20", "S23", "S27", "S29"]
@@ -157,3 +157,5 @@ block, 0372 the protocol file); recorded as a clash, so the second rebases on th
   and its removed-key sweep.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #458 head `267e103` (squash `fd24bf4`): APPROVE. Passed: spec-01, doc-01, code-01, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields.json.
+

@@ -1843,7 +1843,7 @@ tasks:
     depends_on: []
     path: tasks/0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes.md
   - id: 0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields
-    status: pending
+    status: done
     title: The SPEC stops restating single removed keys and a lock file nothing writes (§5.7, §14.3, §17.2, §20.4, §23.7), leaving §29.3 and the schema as their record, and the board's refactor mode and the rotation's trigger, each with one possible value, are dropped with refactor_in_scope's constant, as the operator signs
     depends_on: []
     path: tasks/0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields.md
