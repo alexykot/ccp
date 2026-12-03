@@ -21,7 +21,7 @@
               "name": {
                 "type": "string",
                 "minLength": 1,
-                "description": "The window's name; `telemetry.windows` gives it a kind and a threshold"
+                "description": "The window's name; seven_day and five_hour are the built-in windows, with a kind and a threshold, and any other is recorded only"
               },
               "pct": {
                 "type": [

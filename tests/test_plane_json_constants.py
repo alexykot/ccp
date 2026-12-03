@@ -29,8 +29,6 @@ CONSTANTS = {
                   "call_timeout_minutes"),
     "worktrees": ("dir",),
     "board": ("refresh_minutes",),
-    "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share", "window_hours"),
-    "telemetry": ("design_seat",),
 }
 # The constants no bound product set, which ended as removed keys (0361): each keeps its constant in its block's dict.
 ENDED = {
@@ -49,9 +47,14 @@ ENDED = {
     "suite": ("log_keep_days", "roles"),
     "mutate": ("timeout_seconds",),
     "notify": ("timeout_seconds",),
+    # 0363
+    "telemetry": ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s"),
+    "parallel": ("session_ceiling_pct",),
+    "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share"),
 }
 # Removed keys with no constant left in a dict: nothing reads them.
-PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days")
+PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days", "telemetry.windows", "telemetry.design_seat",
+                 "usage.advice.window_hours")
 # The default each of these keys had before it became a constant (read from the code at the merge base): a constant
 # moves the value into code and must not change it.
 WAS = {
@@ -76,7 +79,9 @@ WAS = {
     "gate.shell_limit_seconds": 600, "gate.cut_line_seconds": None,
     "health.small_task_lines": 100, "health.slowest_modules": 5, "health.suite_trend_runs": 10,
     "usage.advice.cache_5m_share": 0.5, "usage.advice.context_tokens": 300000,
-    "usage.advice.coordination_share": 0.4, "usage.advice.window_hours": 0,
+    "usage.advice.coordination_share": 0.4,
+    "telemetry.session_park_pct": 95, "telemetry.session_wake_arm_pct": 50, "telemetry.session_wake_margin_s": 180,
+    "parallel.session_ceiling_pct": 60,
     "workers.small_estimate_minutes": 30,
     "suite.summary.ran_re": [], "suite.summary.cached_re": [], "suite.summary.cached_tests_re": [],
     "suite.summary.tail_lines": 40, "suite.summary.max_chars": 40000,
@@ -89,7 +94,6 @@ WAS = {
     "review_points.file": "docs/delivery/review-points.yaml",
     "estimate.k": 6, "estimate.path_suffixes": None, "estimate.calibration": {"half_life": 40, "min_pairs": 8, "k": None},
     "mutate.timeout_seconds": 600, "notify.timeout_seconds": 30,
-    "telemetry.design_seat": None,  # the lead's expected model is `models.lead` now (`config.design_seat`)
 }
 KEPT = (("adr", "strict"), ("verify", "skip_review_after_clean"), ("estimate", "auto"), ("architect", "shape_adrs"),
         ("prompts", "fragment"), ("suite", "lanes"), ("architect", "rules_max_lines"), ("architect", "notes_due"),
@@ -108,6 +112,16 @@ def load(plane: dict[str, Any], files: dict[str, str] | None = None) -> tuple[co
             return config.load(p.root), err.getvalue()
     finally:
         p.cleanup()
+
+
+def defaults_of(block: str) -> dict[str, Any]:
+    """The defaults dict that holds a block's keys: a nested block's (`suite.summary`, `usage.advice`) is its own."""
+    if block == "suite.summary":
+        return config.SUITE_SUMMARY_DEFAULTS
+    node: Any = config.BLOCK_DEFAULTS
+    for part in block.split("."):
+        node = node[part]
+    return node
 
 
 def schema_prop(key: str) -> dict[str, Any]:
@@ -129,11 +143,9 @@ class TheConstants(unittest.TestCase):
                 self.assertIs(prop.get("deprecated"), True)
                 self.assertTrue(prop["description"].startswith("Constant"), prop["description"])
 
-    def test_no_other_key_is_a_constant_but_the_account_knobs(self):
-        account = {"telemetry.session_park_pct", "telemetry.session_wake_arm_pct", "telemetry.session_wake_margin_s",
-                   "telemetry.windows", "parallel.session_ceiling_pct"}
+    def test_no_other_key_is_a_constant(self):
         got = {k for k, o in config.KEY_OUTCOMES.items() if o.kind == config.CONSTANT}
-        self.assertEqual(got - account, set(self.keys()))
+        self.assertEqual(got, set(self.keys()))
 
     def test_the_settings_a_product_keeps_are_no_constants(self):
         for block, key in KEPT:
@@ -170,11 +182,6 @@ class TheConstants(unittest.TestCase):
         self.assertIn("is a constant in code (5)", err)
         self.assertIn("the value 9 set here still applies", err)
 
-    def test_a_nested_constant_applies_with_a_warning_too(self):
-        cfg, err = load({"usage": {"advice": {"window_hours": 6}}})
-        self.assertEqual(cfg.usage["advice"]["window_hours"], 6)
-        self.assertIn("usage.advice.window_hours is a constant in code", err)
-
     def test_a_value_equal_to_the_constant_warns_that_the_key_can_go(self):
         cfg, err = load({"architect": {"max_days": 14}})
         self.assertEqual(cfg.architect["max_days"], 14)
@@ -202,15 +209,15 @@ class EndedKeys(unittest.TestCase):
                 self.assertNotIn(key, in_constants)
         for key in self.ended():
             block, name = key.rsplit(".", 1)
-            defaults = config.SUITE_SUMMARY_DEFAULTS if block == "suite.summary" else config.BLOCK_DEFAULTS[block]
+            defaults = defaults_of(block)
             with self.subTest(key=key):
                 self.assertEqual(defaults[name], WAS[key])
                 self.assertEqual(config.KEY_OUTCOMES[key].why, f"a constant in code, {WAS[key]!r}")
         for key in PLAIN_REMOVED:
-            block, name = key.split(".")
+            block, name = key.rsplit(".", 1)
             with self.subTest(key=key):
                 self.assertNotIn(key, config.ENDED)
-                self.assertNotIn(name, config.BLOCK_DEFAULTS[block])
+                self.assertNotIn(name, defaults_of(block))
                 self.assertTrue(config.KEY_OUTCOMES[key].why)
 
     def test_an_ended_keys_schema_holds_only_default_deprecated_and_description(self):
@@ -241,6 +248,41 @@ class EndedKeys(unittest.TestCase):
                 self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
                 self.assertIn(key, config.ENDED)
                 self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+
+    ALLOWANCE_PARALLEL_ADVICE = ("telemetry.session_park_pct", "telemetry.session_wake_arm_pct",
+                                 "telemetry.session_wake_margin_s", "telemetry.windows", "telemetry.design_seat",
+                                 "parallel.session_ceiling_pct", "usage.advice.cache_5m_share",
+                                 "usage.advice.context_tokens", "usage.advice.coordination_share",
+                                 "usage.advice.window_hours")
+
+    def test_the_allowance_parallel_and_advice_keys_are_ended(self):
+        self.assertEqual(len(self.ALLOWANCE_PARALLEL_ADVICE), 10)
+        for key in self.ALLOWANCE_PARALLEL_ADVICE:
+            with self.subTest(key=key):
+                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
+                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+
+    def test_a_value_set_for_one_of_those_is_ignored_with_a_warning_and_the_blocks_keep_the_constants(self):
+        cfg, err = load({"telemetry": {"session_park_pct": 80, "session_wake_arm_pct": 10,
+                                       "session_wake_margin_s": 5, "windows": {"hour": {"kind": "session"}},
+                                       "design_seat": {"model": "sonnet"}},
+                         "parallel": {"session_ceiling_pct": 30},
+                         "usage": {"advice": {"cache_5m_share": 0.1, "context_tokens": 5, "coordination_share": 0.9,
+                                              "window_hours": 6}}})
+        self.assertEqual((cfg.telemetry["session_park_pct"], cfg.telemetry["session_wake_arm_pct"],
+                          cfg.telemetry["session_wake_margin_s"], cfg.parallel["session_ceiling_pct"]),
+                         (95, 50, 180, 60))
+        self.assertEqual(cfg.usage["advice"], {"cache_5m_share": 0.5, "context_tokens": 300000,
+                                               "coordination_share": 0.4})
+        self.assertNotIn("windows", cfg.telemetry)
+        self.assertNotIn("design_seat", cfg.telemetry)
+        for key in self.ALLOWANCE_PARALLEL_ADVICE:
+            self.assertIn(f"{key} is removed and ignored", err)
+        self.assertIn("a constant in code, 95", err)
+        self.assertIn("the advice reads every request, or those since `--since` (§24.6)", err)
+        self.assertNotIn("unknown key", err)
+        self.assertEqual(usage.account(cfg)["park_pct"], 95.0)
+        self.assertEqual(sorted(usage.account(cfg)["windows"]), ["five_hour", "seven_day"])
 
     def test_a_value_set_for_one_of_them_is_ignored_with_a_warning_and_the_block_keeps_the_constant(self):
         cfg, err = load({"gate": {"shell_limit_seconds": 99}, "suite": {"roles": {"gate": "g", "bogus": 1}, "log_keep_days": 1,
@@ -300,13 +342,12 @@ class TheSettingsAgain(unittest.TestCase):
 
 class TheUpgradeStatus(UpgradeFixture, unittest.TestCase):
     def test_a_constant_set_to_another_value_is_listed_and_one_set_to_the_constant_is_not(self):
-        self.product_json(language="none", board={"refresh_minutes": 9}, architect={"max_days": 14},
-                          telemetry={"design_seat": {"model": "sonnet"}})
+        self.product_json(language="none", board={"refresh_minutes": 9}, architect={"max_days": 14, "drift_ratio": 2})
         code, body, err = self.ccp("upgrade", "status")
         self.assertEqual(code, 0, err)
         step = next(s for s in body["steps"] if s["task"] == "plane.json keys")
         listed = {k["key"]: k for k in step["keys"]}
-        self.assertEqual(set(listed), {"board.refresh_minutes", "telemetry.design_seat"})
+        self.assertEqual(set(listed), {"board.refresh_minutes", "architect.drift_ratio"})
         self.assertEqual((listed["board.refresh_minutes"]["constant"], listed["board.refresh_minutes"]["set"]),
                          (5, 9))
         self.assertEqual(listed["board.refresh_minutes"]["outcome"], "constant")
@@ -381,11 +422,11 @@ class TheNewDefaults(unittest.TestCase):
                 cfg, _ = load({"models": {"lead": lead}} if lead else {})
                 self.assertEqual(config.design_seat(cfg), {"model": want, "effort": None})
 
-    def test_a_design_seat_the_product_still_sets_applies_with_a_warning(self):
+    def test_a_design_seat_the_product_still_sets_is_ignored_with_a_warning(self):
         cfg, err = load({"telemetry": {"design_seat": {"model": "sonnet", "effort": "high"}},
                          "models": {"lead": "opus"}})
-        self.assertEqual(config.design_seat(cfg), {"model": "sonnet", "effort": "high"})
-        self.assertIn("telemetry.design_seat is a constant in code", err)
+        self.assertEqual(config.design_seat(cfg), {"model": "opus", "effort": None})
+        self.assertIn("telemetry.design_seat is removed and ignored", err)
 
     def test_the_advice_compares_the_lead_with_models_lead(self):
         with tempfile.TemporaryDirectory() as d:
@@ -444,8 +485,8 @@ class TheWorktreesDirectory(unittest.TestCase):
 
 
 class TheLeadsExpectedModelReaders(SeatsBase, ToolkitFixture, unittest.TestCase):
-    """A product with no `telemetry.design_seat` and `models.lead` on an alias other than the default, whose lead ran
-    on opus: each reader of the lead's expected model reads `models.lead` (`config.design_seat`)."""
+    """A product with `models.lead` on an alias other than the default, whose lead ran on opus: each reader of the
+    lead's expected model reads `models.lead` (`config.design_seat`)."""
 
     PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "models": {"lead": "sonnet"}}
 
@@ -461,7 +502,6 @@ class TheLeadsExpectedModelReaders(SeatsBase, ToolkitFixture, unittest.TestCase)
         return [c.args[2] for c in fold.call_args_list]
 
     def test_the_seats_row_expects_models_lead_and_says_where_from(self):
-        self.assertIsNone(config.load(self.main).telemetry["design_seat"])
         lead = self.rows(self.build())["design seat"]
         self.assertEqual(lead["expected"]["model"], "sonnet")
         self.assertEqual(lead["expected"]["source"], "docs/delivery/plane.json models.lead (advisory, §24.5)")

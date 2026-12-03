@@ -190,7 +190,6 @@ def collect(cfg: Config, q: Path, report: dict[str, Any], work: dict[str, Any]) 
     rows = out["rows"]
     now = _now()
     ds = config.design_seat(cfg)
-    set_here = (cfg.telemetry or {}).get("design_seat")
     # A headless session the plane launched (tagged with its seat, or named in headless-usage.jsonl)
     # is never the lead or the runner, whichever bucket a row of it landed in: set it aside there.
     headless_sids = {str(h.get("session_id")) for h in report.get("headless") or [] if h.get("session_id")}
@@ -209,8 +208,7 @@ def collect(cfg: Config, q: Path, report: dict[str, Any], work: dict[str, Any]) 
     rows.append(_row(team, "design seat", "lead", "active" if active else "idle" if lead_obs else "live team lead",
                      None,
                      {"model": ds.get("model"), "effort": ds.get("effort"),
-                      "source": "docs/delivery/plane.json telemetry.design_seat (a constant; advisory, §24.5)" if set_here
-                      else "docs/delivery/plane.json models.lead (advisory, §24.5)"},
+                      "source": "docs/delivery/plane.json models.lead (advisory, §24.5)"},
                      lead_obs, _activity(lead_obs, _ev_activity(_last_event(events, lib.LEAD))),
                      advisory=True, prefix=True, notes=notes))
 

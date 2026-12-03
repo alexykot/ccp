@@ -32,8 +32,8 @@ is averaged over BASELINE_MIN_SPAN_H (72 h) (`baseline_floored`).
 
 **The 5-hour window** (§25.4): `r5` is fitted from the samples (`session_fit`); in each trial the 5-hour % rises at
 r5 times the weekly % rate, and the window ends at the latest sample's `five_hour_resets_at`. When it would reach
-`telemetry.session_park_pct` first, work pauses until its end plus the wake margin and every later start and end
-moves by the pause (`_pauses`); a null park % models none. **The projection** rises each trial's weekly % from the
+the session park % first, work pauses until its end plus the wake margin and every later start and end moves by
+the pause (`_pauses`); a null park % models none. **The projection** rises each trial's weekly % from the
 latest sample, by the non-plane burn and each task's tokens or cost spread evenly between completions.
 
 The fit is cached in `board/forecast-fit.json`, keyed by the allowance samples and the telemetry files' sizes,
@@ -1113,7 +1113,7 @@ def _session(cfg: Config, fit: dict[str, Any] | None, burn: dict[str, Any] | Non
                             "park_pct": park, "margin_s": margin, "r5": sf.get("r5"), "n": sf.get("n"),
                             "estimator": sf.get("estimator"), "modelled": False}
     if park is None:
-        info["note"] = "the session window's park % is null (telemetry.windows / session_park_pct): no pauses modelled"
+        info["note"] = "the session window's park % is null: no pauses modelled"
         return None, info
     from ccp.parallel import no_five_hour_limit  # noqa: PLC0415
     if no_five_hour_limit(last):  # §25.4: the account has no 5-hour limit since 2026-10-31

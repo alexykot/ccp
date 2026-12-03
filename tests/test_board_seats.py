@@ -1,5 +1,5 @@
 """SPEC §28.3 Now, §2, §28.3: the board's live seats, their pinned model and effort (from the
-definitions in effect, the run records, telemetry.design_seat and the headless flags) against
+definitions in effect, the run records, the lead's expected model and the headless flags) against
 what the telemetry fold observed, and that agent-written text stays text."""
 from __future__ import annotations
 

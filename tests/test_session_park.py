@@ -1,4 +1,4 @@
-"""SPEC §25.4 the session park and the session wake (2026-10-23): the config keys, the 5-hour reset in
+"""SPEC §25.4 the session park and the session wake (2026-10-23): the constants, the 5-hour reset in
 each sample, claim and prompt parking a task at the 5-hour park % (exit 6) and lifting it after, the
 no-wake warning, `ccp allowance session-wake` (arm, --armed, --fire) and the wake time taken from the
 reading's reset, never from now + 5 h."""
@@ -30,14 +30,20 @@ class SessionFixture(ToolkitFixture):
         self.reading(10)
 
     def reading(self, five, reset_in=3600.0, seven=20.0, frac="", tel=None):
+        """The allowance command's reading; `tel` names account keys (the machine file's) and, for the session park
+        and wake figures, the constants (`config.TELEMETRY_DEFAULTS`) to hold at another value from now on."""
         five_hour = {"utilization": five, **({"resets_at": utc(time.time() + reset_in, frac)} if reset_in is not None else {})}
         self.reading_file.write_text(json.dumps({"five_hour": five_hour, "seven_day": {
             "utilization": seven, "resets_at": "2099-10-27T04:00:00Z"}}))
         own = {k: v for k, v in (tel or {}).items() if k in config.MACHINE_ACCOUNT_KEYS}
         machine_file(self, allowance_cmd=f"cat '{self.reading_file}'", **own)
-        cfg = json.loads((self.runner / "docs/delivery/plane.json").read_text())
-        cfg["telemetry"] = {k: v for k, v in (tel or {}).items() if k not in own}
-        (self.runner / "docs/delivery/plane.json").write_text(json.dumps(cfg))
+        self.constants(**{k: v for k, v in (tel or {}).items() if k not in own})
+
+    def constants(self, **held: object) -> None:
+        """Hold the session park and wake constants at other values, for the rest of the test."""
+        patch = mock.patch.dict(config.TELEMETRY_DEFAULTS, held)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def rows(self):
         return [json.loads(x) for x in (self.q / "board/allowance.jsonl").read_text().splitlines()]
@@ -55,25 +61,14 @@ class SessionFixture(ToolkitFixture):
 
 
 class Config(ToolkitFixture, unittest.TestCase):
-    def plane(self, tel):
-        cfg = json.loads((self.runner / "docs/delivery/plane.json").read_text())
-        cfg["telemetry"] = tel
-        (self.runner / "docs/delivery/plane.json").write_text(json.dumps(cfg))
-        return config.load(self.runner)
-
-    def test_defaults_and_validation(self):
+    def test_the_constants_and_the_plain_loaded_block(self):
         tel = config.load(self.runner).telemetry
         self.assertEqual((tel["session_park_pct"], tel["session_wake_arm_pct"], tel["session_wake_margin_s"]), (95, 50, 180))
-        self.assertIsNone(self.plane({"session_park_pct": None}).telemetry["session_park_pct"])
-        for bad in ({"session_park_pct": 0}, {"session_park_pct": 101}, {"session_park_pct": True},
-                    {"session_wake_arm_pct": None}, {"session_wake_arm_pct": "50"},
-                    {"session_wake_margin_s": -1}, {"session_wake_margin_s": 1.5}, {"session_wake_margin_s": 7200}):
-            with self.assertRaises(config.ConfigError, msg=bad):
-                self.plane(bad)
 
-    def test_settings_fill_defaults_for_a_bare_telemetry_block(self):
+    def test_settings_fill_the_constants_for_a_bare_telemetry_block(self):
         self.assertEqual(usage.session_settings(SimpleNamespace(telemetry={})), (95.0, 50.0, 180))
-        self.assertEqual(usage.session_settings(SimpleNamespace(telemetry={"session_park_pct": None}))[0], None)
+        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):
+            self.assertEqual(usage.session_settings(SimpleNamespace(telemetry={}))[0], None)
 
 
 class Sampling(SessionFixture, unittest.TestCase):

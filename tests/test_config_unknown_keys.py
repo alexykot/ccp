@@ -95,14 +95,12 @@ class UnknownKeys(unittest.TestCase):
             "architect": {"checks": [{"id": "E1", "cmd": "true", "shell": True}], "future": 1},
             "verify": {"provers": [{"name": "p", "command": "true", "skips": "review", "x": 1}],
                        "skip_review": {"paths": ["docs"], "proof": "true", "y": 2}},
-            "telemetry": {"windows": {"seven_day": {"kind": "weekly", "z": 1}}},
             "suite": {"lanes": {"gate": [{"name": "tests", "cmd": "true", "w": 1}]}},
             "ids": {"task": {"width": 4, "v": 1}},
             "notify": {"lead": {"tool": "t", "to": "x", "u": 1}},
             "usage": {"advice": {"t": 1}}}))
         want = ("architect.checks[0].shell", "architect.future", "verify.provers[0].x", "verify.skip_review.y",
-                "telemetry.windows.seven_day.z", "suite.lanes.gate[0].w", "ids.task.v", "notify.lead.u",
-                "usage.advice.t")
+                "suite.lanes.gate[0].w", "ids.task.v", "notify.lead.u", "usage.advice.t")
         self.assertEqual(sorted(c.unknown_keys), sorted(want))
         for k in want:
             self.assertIn(k, err)

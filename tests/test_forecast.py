@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from ccp import board, calibrate, forecast
+from ccp import board, calibrate, config, forecast
 from tests.helpers import TASK, Product, machine_file
 from tests.board_drill_fixture import HASH_STUB, Fixture
 from tests.board_quality_fixture import HOSTILE, _hostile
@@ -693,8 +693,8 @@ class SessionWindow(unittest.TestCase):
         r1 = forecast.simulate(order, {}, dur, x, [0.0], NOW, {}, trials=100, targets={"t": order}, burn=burn)
         r2 = forecast.simulate(order, {}, dur, x, [0.0], NOW, {}, trials=100, targets={"t": order}, burn=burn, session=None)
         self.assertEqual(r1["targets"]["t"]["end"], r2["targets"]["t"]["end"])
-        cfg = SimpleNamespace(telemetry={"session_park_pct": None})
-        sess, info = forecast._session(cfg, {"session": {"r5": 6.0, "n": 9}}, burn, {}, NOW)
+        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):  # the park constant held off
+            sess, info = forecast._session(SimpleNamespace(telemetry={}), {"session": {"r5": 6.0, "n": 9}}, burn, {}, NOW)
         self.assertIsNone(sess)
         self.assertIn("null", info["note"])
         sess, info = forecast._session(SimpleNamespace(telemetry={}), {"session": {"r5": None, "n": 1, "note": "too few"}}, burn, {}, NOW)

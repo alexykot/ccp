@@ -12,9 +12,9 @@ The fold reads `board/usage-requests.jsonl` and `board/usage-spans.jsonl` (writt
 `ccp otel serve`) and the run records. It writes nothing but returns per-run, per-seat and
 coverage figures, and flags a run whose observed model or effort differs from what its
 definition pins (an alias pin, §2.4, matches any full id of its family: `models.matches`; so does the
-window join). With plane.json `usage.advice` it also advises on cost (§24.6): short-lived cache writes,
+window join). It also advises on cost (§24.6): short-lived cache writes,
 an oversized context, a high coordination share (`cost_advice`), from the requests since the advice's
-start (`advice_start`: `--since`, else `window_hours` back, else every request), each line naming it.
+start (`--since`, else every request), each line naming it.
 
 It also keeps each run's and seat's latest requests (`recent`: time, model, effort, query source,
 session, tokens), from which the board's live seats read the model and effort now in use, and each
@@ -162,20 +162,11 @@ def since_epoch(s: str) -> float | None:
     return _t(s) if re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", s) else None
 
 
-def advice_start(knobs: dict[str, Any] | None, since: float | None = None, now: float | None = None) -> float | None:
-    """§24.6: where the cost advice starts reading requests: `since` (epoch seconds) when given, else plane.json
-    `usage.advice.window_hours` before `now`, to the second; None, every request, when that is 0."""
-    if since is not None:
-        return since
-    hours = int((knobs or {}).get("window_hours") or 0)
-    return None if hours <= 0 else float(int(time.time() if now is None else now) - hours * 3600)
-
-
 def fold(q: Path, task_id: str | None = None, design_seat: dict[str, str] | None = None,
          knobs: dict[str, Any] | None = None, advice_since: float | None = None) -> dict[str, Any]:
     """Every request attributed to a run or a seat (the module docstring), and the advice: the design seat's
     model and effort against `design_seat` (§24.5; `config.design_seat`, which follows `models.lead`) and, with
-    `knobs` (plane.json `usage.advice`), the cost advice (§24.6, `cost_advice`). The cost advice reads only the requests whose `at` is at or after
+    `knobs` (`config.USAGE_DEFAULTS["advice"]`), the cost advice (§24.6, `cost_advice`). The cost advice reads only the requests whose `at` is at or after
     `advice_since` (epoch seconds; None: every request), and each of its lines ends naming that start
     (`advice_since` in the result, UTC); every other figure reads every request."""
     # An exporter retries after a timeout: one request is one row, the last one received.
@@ -351,7 +342,7 @@ def main_model_contexts(calls: list[tuple[str, Any, int, int]]) -> list[int]:
 
 def cost_advice(seats: dict[str, dict[str, Any]], contexts: dict[str, list[int]], knobs: dict[str, Any],
                 worker_runs: int = 0) -> list[str]:
-    """§24.6: one advice line per measure past its plane.json `usage.advice` threshold, naming the seat, the
+    """§24.6: one advice line per measure past its threshold (`config.USAGE_DEFAULTS["advice"]`), naming the seat, the
     measure and the setting that fixes it. `seats` are the fold's per-seat figures, `contexts` each seat's
     request contexts (input, cache read and cache written), `worker_runs` the runs with requests: the
     coordination share is advised only once a worker has run, since before that it is the whole cost.
@@ -444,11 +435,10 @@ def runner_context(q: Path, names: set[str], since: Any = None) -> dict[str, Any
 
 # ------------------------------------------------------------------------------------- allowance
 
-# §25.2 the usage windows. The allowance command reports any number of named windows; each window's
-# rule (`telemetry.windows`, over the built-in two) says whether it is weekly (a stop checkpoint) or a
-# session window (a park). The most constrained window of each kind gates, and is written into the
-# sample's legacy fields (`seven_day`/`resets_at` and `five_hour`/`five_hour_resets_at`), which every
-# reader, the forecast and the board keep using.
+# §25.2 the usage windows. The allowance command reports any number of named windows; the built-in two have
+# a rule (seven_day: weekly, a stop checkpoint; five_hour: a session window, a park). The most constrained
+# window of each kind gates, and is written into the sample's legacy fields (`seven_day`/`resets_at` and
+# `five_hour`/`five_hour_resets_at`), which every reader, the forecast and the board keep using.
 BUILTIN_WINDOWS = {"seven_day": "weekly", "five_hour": "session"}
 
 
@@ -465,11 +455,11 @@ def account(cfg: Config) -> dict[str, Any]:
     """The facts about the Claude account on this machine, the one place that reads them (§25): the
     allowance command (`allowance_cmd`, or None) and the weekly stop (`stop_weekly`, default 90), each the
     machine file's (§8.3) when it sets it, else plane.json's old `telemetry` key; the usage
-    windows (`windows`: each name's rule {kind, stop_pct, park_pct}; the built-in seven_day, weekly, stopping
-    at `stop_weekly`, and five_hour, session, parking at `park_pct`, then `telemetry.windows` merged over
-    them per name), the session park % (`park_pct`, or None when the park is off), the wake-arm % and the
-    wake margin in seconds (`wake_arm_pct`, `wake_margin_s`), and the parallel session ceiling (`ceiling_pct`,
-    §16.3 rule 5), each with its default filled in and a null or bad value handled as it always was."""
+    windows (`windows`: each name's rule {kind, stop_pct, park_pct}: the built-in seven_day, weekly, stopping
+    at `stop_weekly`, and five_hour, session, parking at `park_pct`), the session park % (`park_pct`, or None
+    when the park is off), the wake-arm % and the wake margin in seconds (`wake_arm_pct`, `wake_margin_s`), and
+    the parallel session ceiling (`ceiling_pct`, §16.3 rule 5): the plane's constants (`TELEMETRY_DEFAULTS`,
+    `PARALLEL_DEFAULTS`)."""
     D = TELEMETRY_DEFAULTS
     tel = cfg.telemetry or {}
     mine = config.machine_account()
@@ -479,23 +469,17 @@ def account(cfg: Config) -> dict[str, Any]:
         stop = tel.get("allowance_stop_weekly")
     if stop is None:
         stop = config.ALLOWANCE_STOP_WEEKLY_DEFAULT
-    park = _num_or_none(tel.get("session_park_pct", D["session_park_pct"]))
+    park = _num_or_none(D["session_park_pct"])
     windows: dict[str, dict[str, Any]] = {
         "seven_day": {"kind": "weekly", "stop_pct": stop, "park_pct": None},
         "five_hour": {"kind": "session", "stop_pct": None, "park_pct": park}}
-    for name, w in (tel.get("windows") or {}).items():
-        base = windows.get(name, {"kind": "weekly", "stop_pct": None, "park_pct": None})
-        windows[name] = {**base, **{k: (_num_or_none(v) if k != "kind" else v) for k, v in w.items()}}
-    margin = tel.get("session_wake_margin_s", D["session_wake_margin_s"])
     return {"allowance_cmd": cmd,
             "stop_weekly": stop,
             "windows": windows,
             "park_pct": park,
-            "wake_arm_pct": (_num_or_none(tel.get("session_wake_arm_pct", D["session_wake_arm_pct"]))
-                             or float(D["session_wake_arm_pct"])),
-            "wake_margin_s": (int(margin) if isinstance(margin, int) and not isinstance(margin, bool)
-                              else D["session_wake_margin_s"]),
-            "ceiling_pct": (getattr(cfg, "parallel", None) or PARALLEL_DEFAULTS)["session_ceiling_pct"]}
+            "wake_arm_pct": float(D["session_wake_arm_pct"]),
+            "wake_margin_s": int(D["session_wake_margin_s"]),
+            "ceiling_pct": PARALLEL_DEFAULTS["session_ceiling_pct"]}
 
 
 def usage_read(cfg: Config) -> bool:
@@ -516,7 +500,7 @@ def window_rules(cfg: Config) -> dict[str, dict[str, Any]]:
 
 
 def window_kind(rules: dict[str, dict[str, Any]], name: str) -> str | None:
-    """A window's kind; a window neither built in nor named by `telemetry.windows` has none (recorded only)."""
+    """A window's kind; a window that is not built in has none (recorded only)."""
     return (rules.get(name) or {}).get("kind")
 
 
@@ -1097,7 +1081,7 @@ def _num_or_none(v: Any) -> float | None:
 
 # §25.4 the session park (operator, 2026-10-23). The 5-hour window is the account's: when it runs out the
 # runner's turn fails, and so does the lead's, which then cannot schedule its own resume. So claim and
-# prompt park the task at `session_park_pct`, and the lead keeps a one-shot wake armed (Claude Code's
+# prompt park the task at the session park %, and the lead keeps a one-shot wake armed (Claude Code's
 # CronCreate, session-only) at the window's actual reset plus a margin, armed while it can still act.
 PARK_EXIT = 6
 SAME_SESSION_S = 600  # two readings of five_hour.resets_at within 10 minutes name the same window (ms jitter)
@@ -1339,7 +1323,7 @@ def session_wake(cfg: Config, q: Path, sample: bool = False, rearm: bool = False
     if not account(cfg)["allowance_cmd"]:  # §25.1: nothing to sample, with --sample or without
         why = "no allowance_cmd in the machine file: no allowance sample can be taken (SPEC §25.1)"
     elif park is None:
-        why = "telemetry.session_park_pct is null: the session park and wake are off"
+        why = "the session park % is null: the session park and wake are off"
     elif not last.get("at"):
         why = "no allowance sample yet (run with --sample)"
     elif wt is None and five is None:
@@ -1379,7 +1363,7 @@ def session_armed(cfg: Config, q: Path) -> dict[str, Any]:
     from ccp.queue import actor  # noqa: PLC0415
     park, _arm, _margin = session_settings(cfg, latest_good(q))
     if park is None:
-        raise QueueError("telemetry.session_park_pct is null: the session park and wake are off", 2)
+        raise QueueError("the session park % is null: the session park and wake are off", 2)
     w = session_wake(cfg, q)
     if not w.get("wake_at"):
         raise QueueError("no 5-hour reset ahead in the latest sample: run `ccp allowance session-wake --sample` "

@@ -65,6 +65,8 @@ OPTIONAL_TOP_KEYS = ("spec_paths",)
 # appended lines (§16.5 rule 4). `schedule` picks claim rule 3 (§16.3): `clashes` (the default) keeps apart
 # only tasks that clash (`clashes_with`, §5), `paths` tasks whose paths meet.
 PARALLEL_SCHEDULES = ("paths", "clashes")
+# `session_ceiling_pct`, the 5-hour % at or above which no second task is claimed (§16.3 rule 5), is a constant
+# (`_ENDED_KEYS`).
 PARALLEL_DEFAULTS: dict[str, Any] = {"max_in_flight": 3, "exclusive": [], "shared": [], "session_ceiling_pct": 60,
                                      "schedule": "clashes"}
 # §22: the review-point register, a product file (ccp/reviewpoints.py).
@@ -186,18 +188,15 @@ AUTH_CHECK_DEFAULTS: dict[str, Any] = {"probes": [], "timeout_seconds": 60}
 # §24.4, §25.1, §28.1: read by later steps; validated now so a binding written early is not refused.
 # `allowance_cmd` and `allowance_stop_weekly` are the machine's (§8.3, §25.1): the machine file holds them, and
 # the plane.json keys here are the old place, read while the machine file lacks them (`KEY_OUTCOMES`); the
-# session knobs and `windows` are constants (`KEY_OUTCOMES`), kept here at their values for the readers.
+# session knobs are constants (`_ENDED_KEYS`), kept here at their values for the readers. The usage windows are the
+# two built-in ones (§25.2: seven_day, weekly, stopping at the machine's allowance_stop_weekly; five_hour, session,
+# parking at `session_park_pct`) and the lead's expected model and effort are `models.lead`'s (§24.5): neither
+# has a key, and a plane.json that sets `windows` or `design_seat` is told it is removed (`KEY_OUTCOMES`).
 TELEMETRY_DEFAULTS: dict[str, Any] = {"allowance_cmd": None, "allowance_stop_weekly": None,
-                                      # §24.5: the lead's expected model and effort, as advice only
-                                      "design_seat": None,
                                       # §25.4 the session park: claim and prompt park the task at this 5-hour %
                                       # (null: no park, no wake, no 5-hour modelling in the forecast); the
                                       # lead arms a wake from `arm_pct`, at the window's reset plus `margin_s`
-                                      "session_park_pct": 95, "session_wake_arm_pct": 50, "session_wake_margin_s": 180,
-                                      # §25.4 the usage windows: {<name>: {kind: weekly|session, stop_pct, park_pct}};
-                                      # merged over the two built-in ones (seven_day: weekly, stopping at the
-                                      # machine's allowance_stop_weekly; five_hour: session, parking at session_park_pct)
-                                      "windows": None}
+                                      "session_park_pct": 95, "session_wake_arm_pct": 50, "session_wake_margin_s": 180}
 # §25.3, §8.3: the weekly stop the machine file's `allowance_stop_weekly` defaults to, in percent.
 ALLOWANCE_STOP_WEEKLY_DEFAULT = 90
 # §8.3: the account's keys the machine file holds.
@@ -217,10 +216,10 @@ GATE_CUT_SHARE = 0.9  # the cut line's default, as a share of the limit
 HEALTH_DEFAULTS: dict[str, Any] = {"small_task_lines": 100, "slowest_modules": 5, "suite_trend_runs": 10}
 # §24.6 `ccp usage` advice, a line each past its threshold: a seat whose 5-minute cache writes are more than
 # `cache_5m_share` of its cache-write tokens; the lead or a runner whose median context per request exceeds
-# `context_tokens`; a coordination share (lead plus runner cost over all seats') above `coordination_share`.
-# The advice reads the requests of the last `window_hours` (0: every request).
+# `context_tokens`; a coordination share (lead plus runner cost over all seats') above `coordination_share`: all
+# three are constants (`_ENDED_KEYS`). The advice reads every request, or those since `--since`.
 USAGE_DEFAULTS: dict[str, Any] = {"advice": {"cache_5m_share": 0.5, "context_tokens": 300000,
-                                             "coordination_share": 0.4, "window_hours": 0}}
+                                             "coordination_share": 0.4}}
 # §2.4 the implementer's model per task: `implementer_model` (null: the definition's) maps `small` (a task whose
 # estimate is at most `small_estimate_minutes`) and `refactor` (a task of that kind) to an alias the Agent call's
 # `model` accepts, `WORKER_MODEL_ALIASES`: it takes nothing else, a full id included.
@@ -410,15 +409,6 @@ KEY_OUTCOMES: dict[str, Outcome] = {
                                        machine=True, why=_ACCOUNT_WHY),
     "telemetry.allowance_stop_weekly": Outcome(MERGED, into="machine.json allowance_stop_weekly", in_place=True,
                                                blank=True, machine=True, why=_ACCOUNT_WHY),
-    # the session park, wake and ceiling numbers, and the usage windows, are constants at today's values
-    "telemetry.session_park_pct": Outcome(CONSTANT, value=TELEMETRY_DEFAULTS["session_park_pct"]),
-    "telemetry.session_wake_arm_pct": Outcome(CONSTANT, value=TELEMETRY_DEFAULTS["session_wake_arm_pct"]),
-    "telemetry.session_wake_margin_s": Outcome(CONSTANT, value=TELEMETRY_DEFAULTS["session_wake_margin_s"]),
-    "telemetry.windows": Outcome(CONSTANT, value=TELEMETRY_DEFAULTS["windows"]),
-    "parallel.session_ceiling_pct": Outcome(CONSTANT, value=PARALLEL_DEFAULTS["session_ceiling_pct"]),
-    # ADR-0043 D9: the lead's expected model and effort follow `models.lead` (`design_seat`); the key is a constant
-    # with no value of its own, and one a product still sets applies
-    "telemetry.design_seat": Outcome(CONSTANT, value=TELEMETRY_DEFAULTS["design_seat"]),
 }
 # ADR-0043 D9: the tuning keys a product would not change, by block: each is a constant at the default the block's
 # dict holds (the readers still read it from the loaded block), and a value set other than it applies, with a warning.
@@ -428,8 +418,6 @@ _CONSTANT_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
                                        "refactor_in_scope", "call_timeout_minutes")),
     ("worktrees", WORKTREES_DEFAULTS, ("dir",)),
     ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
-    ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share",
-                                                "window_hours")),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(defaults[key]))
                      for block, defaults, keys in _CONSTANT_KEYS for key in keys})
@@ -456,14 +444,25 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
     ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
     ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
+    # the session park and wake figures, the parallel session ceiling and the advice's thresholds
+    ("telemetry", TELEMETRY_DEFAULTS, ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s")),
+    ("parallel", PARALLEL_DEFAULTS, ("session_ceiling_pct",)),
+    ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share")),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {defaults[key]!r}")
                      for block, defaults, keys in _ENDED_KEYS for key in keys})
 ENDED = frozenset(f"{block}.{key}" for block, _, keys in _ENDED_KEYS for key in keys)
 # Keys with no constant left in a dict: nothing reads them (a prompt audit keeps no body, §23.8, and `ccp prompt`
-# prunes no audit, §23.9).
+# prunes no audit, §23.9; the usage windows are the built-in two, §25.2; the lead's expected model is `models.lead`'s,
+# §24.5; the advice has no hours window, §24.6).
 KEY_OUTCOMES["prompts.keep_body"] = Outcome(REMOVED, why="no prompt audit keeps the prompt text (§23.8)")
 KEY_OUTCOMES["prompts.audit_keep_days"] = Outcome(REMOVED, why="`ccp prompt` prunes no audit (§23.9)")
+KEY_OUTCOMES["telemetry.windows"] = Outcome(REMOVED, why="the usage windows are the built-in `seven_day` and "
+                                                         "`five_hour` (§25.2)")
+KEY_OUTCOMES["telemetry.design_seat"] = Outcome(REMOVED, why="the lead's expected model and effort are `models.lead`'s "
+                                                             "(§24.5)")
+KEY_OUTCOMES["usage.advice.window_hours"] = Outcome(REMOVED, why="the advice reads every request, or those since "
+                                                                 "`--since` (§24.6)")
 UNSET: Any = object()  # `constant_override`: the key is not set
 
 
@@ -670,8 +669,6 @@ _OWN_LOADER_BLOCKS = ("task_log", "package_docs", "architect", "usage", "suite",
 CHECK_KEYS = ("id", "cmd", "timeout_seconds")  # an entry of docs.checks or architect.checks
 BUDGET_KEYS = ("id", "glob", "path", "max_lines", "max_bytes", "cut_line")  # architect.budgets
 PROBE_KEYS = ("id", "cmd")  # auth_check.probes
-WINDOW_KEYS = ("kind", "stop_pct", "park_pct")  # each window under telemetry.windows
-DESIGN_SEAT_KEYS = ("model", "effort")  # telemetry.design_seat
 REPORT_FIELD_KEYS = ("name", "values")  # an entry of report.required_fields
 REPORT_FIELD_NAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9 _-]{0,39}$")
 # The lines `ccp report` already reads: a declared field may not take one of their names.
@@ -1377,11 +1374,7 @@ def _is_file(p: Path) -> bool:
 
 def design_seat(cfg: Any) -> dict[str, Any]:
     """§24.5: the lead's expected `{model, effort}`, as advice only: the product's `models.lead` (§2.4) and the
-    role table's effort for it (None where the operator's session sets it); a `telemetry.design_seat` the product
-    still sets (a constant, `KEY_OUTCOMES`) applies in its place."""
-    given = (getattr(cfg, "telemetry", None) or {}).get("design_seat")
-    if given:
-        return {"model": given.get("model"), "effort": given.get("effort")}
+    role table's effort for it (None where the operator's session sets it)."""
     return {"model": role_models.model_for(cfg, "lead"), "effort": role_models.ROLES["lead"][1]}
 
 
@@ -1415,9 +1408,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
                       & {x.strip().removeprefix("./").rstrip("/") for x in par["exclusive"] if isinstance(x, str)})
         if both:
             bad.append(f"parallel.shared and parallel.exclusive both list {', '.join(both)}: a path may not be both")
-    scp = par["session_ceiling_pct"]
-    if isinstance(scp, bool) or not isinstance(scp, (int, float)) or not 0 < scp <= 100:
-        bad.append("parallel.session_ceiling_pct must be a number above 0, at most 100")
     if par["schedule"] not in PARALLEL_SCHEDULES:
         bad.append(f"parallel.schedule must be one of {', '.join(PARALLEL_SCHEDULES)}, not {par['schedule']!r}")
     bad += _report_fields(out["report"]["required_fields"])
@@ -1466,62 +1456,15 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     stop = tel["allowance_stop_weekly"]
     if stop is not None and (isinstance(stop, bool) or not isinstance(stop, (int, float)) or not 0 < stop <= 100):
         bad.append("telemetry.allowance_stop_weekly must be a percentage")
-    for k in ("session_park_pct", "session_wake_arm_pct"):
-        v = tel[k]
-        if (v is not None or k == "session_wake_arm_pct") and (isinstance(v, bool) or not isinstance(v, (int, float))
-                                                               or not 0 < v <= 100):
-            bad.append(f"telemetry.{k} must be a percentage" + (" or null" if k == "session_park_pct" else ""))
-    mg = tel["session_wake_margin_s"]
-    if isinstance(mg, bool) or not isinstance(mg, int) or not 0 <= mg <= 3600:
-        bad.append("telemetry.session_wake_margin_s must be whole seconds from 0 to 3600")
-    wins = tel["windows"]
-    if wins is not None:
-        ok = isinstance(wins, dict) and all(
-            isinstance(n, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,31}", n) and isinstance(w, dict)
-            and not set(w) - set(WINDOW_KEYS) and w.get("kind", "weekly") in ("weekly", "session")
-            and all(w.get(k) is None or (not isinstance(w[k], bool) and isinstance(w[k], (int, float)) and 0 < w[k] <= 100)
-                    for k in ("stop_pct", "park_pct"))
-            for n, w in wins.items())
-        if not ok:
-            bad.append("telemetry.windows must map window names to {kind: weekly|session, stop_pct, park_pct} "
-                       "(percentages or null)")
-        else:
-            builtin = {"seven_day": "weekly", "five_hour": "session"}
-            given = raw.get("telemetry") or {}
-            for n, w in wins.items():
-                kind = w.get("kind", builtin.get(n, "weekly"))
-                if kind == "session" and w.get("stop_pct") is not None:
-                    bad.append(f"telemetry.windows.{n}: a session window has no stop_pct (it parks: park_pct)")
-                if kind == "weekly" and w.get("park_pct") is not None:
-                    bad.append(f"telemetry.windows.{n}: a weekly window has no park_pct (it stops: stop_pct)")
-            if "allowance_stop_weekly" in given and "stop_pct" in (wins.get("seven_day") or {}):
-                bad.append("telemetry: set the seven_day stop once, as allowance_stop_weekly or windows.seven_day.stop_pct")
-            if "session_park_pct" in given and "park_pct" in (wins.get("five_hour") or {}):
-                bad.append("telemetry: set the five_hour park once, as session_park_pct or windows.five_hour.park_pct")
-    ds = tel["design_seat"]
-    if ds is not None and (not isinstance(ds, dict) or set(ds) - set(DESIGN_SEAT_KEYS)
-                           or not all(isinstance(v, str) and v.strip() for v in ds.values())):
-        bad.append("telemetry.design_seat must be {model, effort}, each a string")
     est = out["estimate"]
     rs = est["reference_since"]
     if rs is not None and not (isinstance(rs, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", rs)):
         bad.append("estimate.reference_since must be a date (YYYY-MM-DD) or null")
     if not isinstance(est["auto"], bool):
         bad.append("estimate.auto must be true or false")
-    _num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
     rm = out["board"]["refresh_minutes"]
     if isinstance(rm, bool) or not isinstance(rm, int) or rm < 1:
         bad.append("board.refresh_minutes must be an integer >= 1")
-    adv = out["usage"]["advice"]
-    for k in ("cache_5m_share", "coordination_share"):
-        if not (_num(adv[k]) and 0 <= adv[k] <= 1):
-            bad.append(f"usage.advice.{k} must be a number from 0 to 1")
-    ct = adv["context_tokens"]
-    if isinstance(ct, bool) or not isinstance(ct, int) or ct < 1:
-        bad.append("usage.advice.context_tokens must be an integer >= 1")
-    wh = adv["window_hours"]
-    if isinstance(wh, bool) or not isinstance(wh, int) or wh < 0:
-        bad.append("usage.advice.window_hours must be an integer >= 0 (0: every request)")
     lanes = out["suite"]["lanes"]
     if not isinstance(lanes, dict) or not all(
             isinstance(k, str) and SUITE_LANE_RE.match(k) and (_str_list(v) and v or lane_stages(v) is not None)
@@ -1736,11 +1679,11 @@ _BLOCK_KEYS: dict[str, Any] = {
     "merge": _known(MERGE_DEFAULTS),
     "pr_host": _known(PR_HOST_DEFAULTS),
     "auth_check": _known(AUTH_CHECK_DEFAULTS, probes=_Each(_known(PROBE_KEYS))),
-    "telemetry": _known(TELEMETRY_DEFAULTS, design_seat=_known(DESIGN_SEAT_KEYS), windows=_Each(_known(WINDOW_KEYS))),
+    "telemetry": _known(TELEMETRY_DEFAULTS, old="telemetry"),
     "board": _known(BOARD_DEFAULTS),
     "gate": _known(GATE_DEFAULTS),
     "health": _known(HEALTH_DEFAULTS),
-    "usage": _known(USAGE_DEFAULTS, advice=_known(USAGE_DEFAULTS["advice"])),
+    "usage": _known(USAGE_DEFAULTS, advice=_known(USAGE_DEFAULTS["advice"], old="usage.advice")),
     "workers": _known(WORKERS_DEFAULTS, implementer_model=_known(WORKER_MODEL_ARMS)),
     "models": None,  # not read by key here: `_models` refuses a key that is no role, naming it
     "suite": _known(SUITE_DEFAULTS, lanes=_Each(_Each(_known(sorted(SUITE_STAGE_KEYS)))),
