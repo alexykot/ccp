@@ -1828,7 +1828,7 @@ tasks:
     depends_on: []
     path: tasks/0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry.md
   - id: 0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95
-    status: pending
+    status: done
     title: The allowance judges one weekly window (seven_day) and one session window (five_hour), with no stable choice among several of a kind, and the session park is always 95%, with no null-park branch in the park, the wake or the forecast, as the operator signed for §25.2, §25.4 and §26.5
     depends_on: []
     path: tasks/0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95.md

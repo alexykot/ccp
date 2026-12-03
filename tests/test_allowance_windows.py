@@ -8,7 +8,6 @@ import io
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
-from unittest import mock
 
 from ccp import config, estimate, estimator, forecast, usage
 from ccp.queue import QueueError
@@ -45,19 +44,6 @@ class Windows(unittest.TestCase):
         self.addCleanup(p.cleanup)
         return p
 
-    def rules(self, **extra: dict) -> None:
-        """Rules beyond the two built-in windows, for the generic choice of the gating window (`usage.project`):
-        `usage.account` builds only the two, so a test of that choice adds the others to what it returns."""
-        real = usage.account
-
-        def account(cfg):
-            got = real(cfg)
-            got["windows"] = {**got["windows"], **extra}
-            return got
-        patch = mock.patch.object(usage, "account", account)
-        patch.start()
-        self.addCleanup(patch.stop)
-
     def sample(self, p: Product, data: dict, gate: bool = True) -> dict:
         f = p.root / "allow.json"
         f.write_text(json.dumps(data))
@@ -71,40 +57,20 @@ class Windows(unittest.TestCase):
         self.assertEqual((rec["five_hour"], rec["seven_day"], rec["resets_at"], rec["five_hour_resets_at"]),
                          (40.0, 55.0, "2026-11-09T08:00:00+00:00", "2026-11-05T20:00:00+00:00"))
         self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
-        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 95.0)
+        self.assertEqual(usage.session_settings(p.cfg)[0], 95.0)
         self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 80.0)
 
-    def test_a_named_weekly_window_stops_at_its_own_checkpoint(self):
-        p = self.product({})
-        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None})
-        with self.assertRaises(QueueError) as e:  # a weekly reset still ahead (§25.1)
-            self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2099-11-09T08:00:00Z"}]})
+    def test_the_weekly_checkpoint_judges_seven_day_only(self):
+        p = self.product({"allowance_stop_weekly": 60})
+        wins = [{"name": "week", "pct": 10, "resets_at": "2099-11-30T08:00:00Z"},
+                {"name": "month", "pct": 95, "resets_at": "2099-11-09T08:00:00Z"},
+                {"name": "seven_day", "pct": 61, "resets_at": "2099-11-09T08:00:00Z"}]
+        with self.assertRaises(QueueError) as e:
+            self.sample(p, {"windows": wins})
         self.assertEqual(e.exception.code, 5)
-        self.assertIn("checkpoint is 60%", str(e.exception))
-        rec = self.sample(p, {"windows": [{"name": "week", "pct": 30, "resets_at": "2026-11-09T08:00:00Z"}]})
-        self.assertEqual(rec["weekly_window"], "week")
-
-    def test_the_session_window_past_its_park_gates_and_brings_its_own_park(self):
-        p = self.product({})
-        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
-                   day={"kind": "session", "stop_pct": None, "park_pct": 70})
-        rec = self.sample(p, {"windows": [{"name": "hour", "pct": 50, "resets_at": "2026-11-05T20:00:00Z"},
-                                          {"name": "day", "pct": 75, "resets_at": "2026-11-06T08:00:00Z"}]})
-        self.assertEqual((rec["session_window"], rec["five_hour"]), ("day", 75.0))
-        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 70.0)
-
-    def test_nearest_its_threshold_when_none_is_past(self):
-        p = self.product({})
-        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
-                   day={"kind": "session", "stop_pct": None, "park_pct": 50})
-        rec = self.sample(p, {"windows": [{"name": "hour", "pct": 80}, {"name": "day", "pct": 30}]})
-        self.assertEqual(rec["session_window"], "hour")   # 80/90 is nearer than 30/50
-
-    def test_a_session_window_without_a_park_gates_nothing(self):
-        p = self.product({})
-        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):
-            rec = self.sample(p, {"windows": [{"name": "five_hour", "pct": 99}]})
-            self.assertIsNone(usage.session_settings(p.cfg, rec)[0])
+        self.assertIn("the seven_day window is at 61%, its checkpoint is 60%", str(e.exception))
+        wins[2]["pct"] = 59
+        self.assertEqual(self.sample(p, {"windows": wins})["weekly_window"], "seven_day")  # month at 95 stops nothing
 
     def test_a_window_that_is_not_built_in_is_recorded_and_gates_nothing(self):
         p = self.product({})
@@ -126,7 +92,7 @@ class Windows(unittest.TestCase):
         self.assertIn("telemetry.windows is removed and ignored", err.getvalue())
         self.assertEqual(sorted(usage.window_rules(p.cfg)), ["five_hour", "seven_day"])
         self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
-        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 95.0)
+        self.assertEqual(usage.session_settings(p.cfg)[0], 95.0)
         self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 90.0)
 
     def test_a_weekly_only_reading_reads_as_no_session_window(self):
@@ -135,41 +101,18 @@ class Windows(unittest.TestCase):
         self.assertIsNone(rec["five_hour"])
         self.assertNotIn("session_window", rec)
 
-    def test_the_forecast_models_the_gating_window_park(self):
+    def test_the_forecast_models_the_session_park_of_a_recorded_window(self):
         p = self.product({})
-        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 88})
-        last = {"session_window": "hour", "five_hour": 10.0, "seven_day": 5.0}
+        last = {"session_window": "hour", "five_hour": 10.0, "seven_day": 5.0}  # a sample recorded before
         _s, info = forecast._session(p.cfg, None, None, last, 0.0)
-        self.assertEqual((info["window"], info["park_pct"]), ("hour", 88.0))
-
-
-    def test_any_weekly_window_past_its_own_checkpoint_refuses(self):
-        p = self.product({})
-        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None},
-                   month={"kind": "weekly", "stop_pct": 90, "park_pct": None})
-        data = {"windows": [{"name": "week", "pct": 10, "resets_at": "2099-11-30T08:00:00Z"},
-                            {"name": "month", "pct": 95, "resets_at": "2099-11-09T08:00:00Z"}]}
-        with self.assertRaises(QueueError) as e:
-            self.sample(p, data)
-        self.assertIn("the month window is at 95%", str(e.exception))
-        self.assertEqual(self.sample(p, data, gate=False)["weekly_window"], "month")
-
-    def test_the_gating_window_holds_on_a_tie_and_ties_go_by_name(self):
-        p = self.product({})
-        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
-                   day={"kind": "session", "stop_pct": None, "park_pct": 50})
-        tie = {"windows": [{"name": "hour", "pct": 45}, {"name": "day", "pct": 25}]}
-        self.assertEqual(self.sample(p, tie)["session_window"], "day")     # first by name
-        rules = usage.window_rules(p.cfg)
-        wins = usage.parse_windows(tie)
-        self.assertEqual(usage.project(p.cfg, wins, prev={"session_window": "hour"})["session_window"], "hour")
-        self.assertEqual(usage.project(p.cfg, wins, prev={"session_window": "day"})["session_window"], "day")
-        self.assertTrue(rules)
+        self.assertEqual((info["window"], info["park_pct"]), ("hour", 95.0))
 
     def test_a_decision_applies_to_its_own_window(self):
         p = self.product({"allowance_stop_weekly": 80})
-        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None})
-        self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2026-11-09T08:00:00Z"}]}, gate=False)
+        (self.q / "board").mkdir(parents=True, exist_ok=True)  # a sample recorded for a window that is not built in
+        (self.q / "board" / "allowance.jsonl").write_text(json.dumps(
+            {"at": "2026-11-05T09:00:00Z", "seven_day": 61.0, "resets_at": "2026-11-09T08:00:00Z",
+             "weekly_window": "week", "windows": [{"name": "week", "pct": 61.0, "resets_at": "2026-11-09T08:00:00Z"}]}) + "\n")
         rec = usage.continue_(p.cfg, self.q, 75, "operator: carry on")
         self.assertEqual(rec["window"], "week")
         self.assertEqual(usage.checkpoint(p.cfg, self.q, "2026-11-09T08:00:00Z", "week"), 75.0)
@@ -187,6 +130,15 @@ class Windows(unittest.TestCase):
         p = self.product({})
         rec = self.sample(p, {"seven_day": {"utilization": None, "resets_at": "2026-11-09T08:00:00+00:00"}})
         self.assertEqual((rec["seven_day"], rec["resets_at"]), (None, "2026-11-09T08:00:00+00:00"))
+        self.assertNotIn("weekly_window", rec)
+
+    def test_a_window_with_no_figure_is_not_named(self):
+        p = self.product({})
+        rec = self.sample(p, {"seven_day": {"utilization": 40.0, "resets_at": "2026-11-09T08:00:00+00:00"},
+                              "five_hour": {"utilization": None, "resets_at": "2026-11-05T08:00:00+00:00"}})
+        self.assertEqual(rec["weekly_window"], "seven_day")
+        self.assertNotIn("session_window", rec)
+        self.assertEqual(rec["five_hour_resets_at"], "2026-11-05T08:00:00+00:00")
 
 
 class ConfigChecks(unittest.TestCase):

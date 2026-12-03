@@ -44,13 +44,6 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(a["windows"]["seven_day"]["stop_pct"], 88)
         self.assertEqual(a["windows"]["five_hour"]["park_pct"], 90.0)
 
-    def test_a_null_park_constant_turns_the_park_off(self):
-        with mock.patch.dict(config.TELEMETRY_DEFAULTS, {"session_park_pct": None}):
-            a = usage.account(cfg_with(None, None))
-            self.assertIsNone(a["park_pct"])
-            self.assertIsNone(a["windows"]["five_hour"]["park_pct"])
-            self.assertEqual(usage.session_settings(cfg_with(None))[0], None)
-
     def test_the_windows_are_the_built_in_two_whatever_the_blocks_hold(self):
         tel = {"allowance_stop_weekly": 85, "session_park_pct": 50, "session_wake_margin_s": 5,
                "windows": {"seven_day": {"stop_pct": 70}, "extra": {"kind": "session", "park_pct": 80}}}

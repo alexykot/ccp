@@ -1,7 +1,7 @@
 ---
 task_id: 0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95
 title: The allowance judges one weekly window (seven_day) and one session window (five_hour), with no stable choice among several of a kind, and the session park is always 95%, with no null-park branch in the park, the wake or the forecast, as the operator signed for §25.2, §25.4 and §26.5
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S25", "S26", "S16"]
@@ -160,4 +160,25 @@ Measured at `ed0bc7e0`:
 
 ## Implementation notes
 
+- `usage.project(wins)` takes `seven_day` and `five_hour` from the reading by name (it lost its `cfg`, `q` and `prev`
+  parameters, which only the choice used); `weekly_window`/`session_window` are written when the window has a figure,
+  as before. `_binding`, `BUILTIN_WINDOWS` and `window_kind` are gone. `weekly_over` judges the `seven_day` window only.
+- `usage.session_settings(cfg)` lost its `rec` parameter: the park is 95 whatever window a recorded sample names, and
+  the park is never `None` (the park's `free` test, `session_wake`, `session_armed`, `session_fire`, the forecast's
+  note and printing lost their null-park branches). `usage.account`'s `park_pct` is a float.
+- `ccp/sandbox.py`'s private `_binding` (a sandbox's binding file, unrelated to windows) is renamed `_sandbox_binding`:
+  `code-01` step 1 greps `def _binding` over all of `ccp`, so it matched there, and the task's count of 7 lines at
+  `ed0bc7e0` included it. Outside `paths`; no behaviour change.
+- Tests: the patched-window and null-park tests are removed; `test_the_weekly_checkpoint_judges_seven_day_only` and
+  `test_the_forecast_models_the_session_park_of_a_recorded_window` are new; the decision test now runs on a recorded
+  sample naming `week`; the shared-reader test no longer patches `usage.account`.
+- Left as is: §25.2's per-window bullet still says "the forecast joins only samples whose gating windows are the same"
+  (outside the signed passages, the task's Out).
+- Fix round 1 (three NITs of the review, all taken): dropped the `mock` import left in `tests/test_allowance_windows.py`
+  and the `config` import left in `tests/test_forecast.py`; rewrapped the over-long line of `session_gate`'s docstring;
+  pinned that `project` names a window (`weekly_window`/`session_window`) only when it has a figure, with
+  `test_a_window_with_no_figure_is_not_named` and an assertion in `test_a_null_figure_keeps_its_reset`.
+
 ## Verification notes
+- 2026-12-03 — verifier, PR #454 head `046f1f0` (squash `b0294b2`): APPROVE. Passed: spec-01, code-01, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95.json.
+

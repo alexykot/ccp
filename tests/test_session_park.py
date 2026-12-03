@@ -67,8 +67,6 @@ class Config(ToolkitFixture, unittest.TestCase):
 
     def test_settings_fill_the_constants_for_a_bare_telemetry_block(self):
         self.assertEqual(usage.session_settings(SimpleNamespace(telemetry={})), (95.0, 50.0, 180))
-        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):
-            self.assertEqual(usage.session_settings(SimpleNamespace(telemetry={}))[0], None)
 
 
 class Sampling(SessionFixture, unittest.TestCase):
@@ -170,14 +168,10 @@ class Park(SessionFixture, unittest.TestCase):
         self.assertEqual(st["status"], "implementing")
         self.assertIn("park is lifted", err)
 
-    def test_no_gate_when_the_reading_is_unknown_or_absent_or_off(self):
+    def test_no_gate_when_the_reading_is_unknown_or_absent(self):
         self.reading_file.write_text("not json")
         code, _, out, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 0, out + err)
-        self.reading(99, reset_in=600, tel={"session_park_pct": None})
-        code, _, out, err = self.ccp("prompt", "implement", "0002", "--base", "HEAD")
-        self.assertEqual(code, 0, out + err)
-        self.assertNotIn("session wake", err)
         machine_file(self)  # no allowance_cmd at all
         code, _, out, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 0, out + err)
@@ -287,13 +281,6 @@ class Wake(SessionFixture, unittest.TestCase):
             self.assertFalse(body["arm"], flags)
             self.assertIn("allowance_cmd", body["reason"], flags)
             self.assertNotIn("run with --sample", body["reason"], flags)
-
-    def test_park_off_never_arms(self):
-        self.reading(99, reset_in=600, tel={"session_park_pct": None})
-        _, body, _, _ = self.wake("--sample")
-        self.assertFalse(body["arm"])
-        self.assertIn("null", body["reason"])
-        self.assertEqual(self.wake("--armed")[0], 2)
 
 
 class Fire(SessionFixture, unittest.TestCase):

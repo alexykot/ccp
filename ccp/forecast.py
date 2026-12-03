@@ -33,7 +33,7 @@ is averaged over BASELINE_MIN_SPAN_H (72 h) (`baseline_floored`).
 **The 5-hour window** (§25.4): `r5` is fitted from the samples (`session_fit`); in each trial the 5-hour % rises at
 r5 times the weekly % rate, and the window ends at the latest sample's `five_hour_resets_at`. When it would reach
 the session park % first, work pauses until its end plus the wake margin and every later start and end moves by
-the pause (`_pauses`); a null park % models none. **The projection** rises each trial's weekly % from the
+the pause (`_pauses`). **The projection** rises each trial's weekly % from the
 latest sample, by the non-plane burn and each task's tokens or cost spread evenly between completions.
 
 The fit is cached in `board/forecast-fit.json`, keyed by the allowance samples and the telemetry files' sizes,
@@ -1029,7 +1029,7 @@ def collect(cfg: Config, q: Path | None, *, tasks: list[dict[str, Any]] | None =
                 cur, add = 0.0, 0.0
             levels = sorted({float(x) for x in ((allowance or {}).get("project_checkpoint"),
                                                  (allowance or {}).get("checkpoint")) if _num(x) is not None})
-            if not levels:  # the gating weekly window's own stop (§25.2 the usage windows)
+            if not levels:  # the weekly window's own stop (§25.2 the usage windows)
                 from ccp.usage import window_rules, wname  # noqa: PLC0415
                 st = window_rules(cfg).get(wname(last, "weekly"), {}).get("stop_pct")
                 levels = [float(st)] if _num(st) is not None else []
@@ -1105,16 +1105,14 @@ def collect(cfg: Config, q: Path | None, *, tasks: list[dict[str, Any]] | None =
 def _session(cfg: Config, fit: dict[str, Any] | None, burn: dict[str, Any] | None, last: dict[str, Any],
              now: float) -> tuple[dict[str, Any] | None, dict[str, Any]]:
     """The 5-hour window for the trials (`simulate`'s `session`), and what the forecast says about it.
-    None (with a note) when the park is off, the weekly fit is missing, or r5 has too few intervals."""
+    None (with a note) when the latest sample has no 5-hour figure, the weekly fit is missing, or r5 has too few
+    intervals."""
     from ccp.usage import session_settings  # noqa: PLC0415
-    park, _arm, margin = session_settings(cfg, last)  # the gating session window's park (§25.4 the usage windows)
+    park, _arm, margin = session_settings(cfg)  # the session window's park (§25.4)
     sf = (fit or {}).get("session") or {}
     info: dict[str, Any] = {"window": last.get("session_window") or "five_hour",
                             "park_pct": park, "margin_s": margin, "r5": sf.get("r5"), "n": sf.get("n"),
                             "estimator": sf.get("estimator"), "modelled": False}
-    if park is None:
-        info["note"] = "the session window's park % is null: no pauses modelled"
-        return None, info
     from ccp.parallel import no_five_hour_limit  # noqa: PLC0415
     if no_five_hour_limit(last):  # §25.4: the account has no 5-hour limit since 2026-10-31
         info["note"] = "the latest sample has no 5-hour figure: no 5-hour limit, no pauses modelled"
@@ -1237,7 +1235,7 @@ def text(f: dict[str, Any], which: str | None = None) -> str:
                      f"{s5['park_pct']:g}% until the end + {s5['margin_s']} s (r5 {_r5(s5['r5'])} 5-hour % per weekly %, "
                      f"n {s5['n']})" + ("" if s5.get("window_basis", "").startswith("the latest") else
                                         f"; {s5.get('window_basis')}"))
-    elif s5.get("note") and s5.get("park_pct") is not None and a and not a.get("unavailable"):
+    elif s5.get("note") and a and not a.get("unavailable"):
         lines.append(f"  5-hour window not modelled: {s5['note']}")
     elif a:
         lines += ["", f"Allowance projection unavailable: {(a.get('fit') or {}).get('note') or (a.get('fit') or {}).get('error') or 'no fit'}"]
