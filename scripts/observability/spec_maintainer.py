@@ -96,12 +96,6 @@ def env_raiser() -> str | None:
     return a if a in RAISERS else None
 
 
-def actor_for(holder: str | None) -> str:
-    if holder in ACTORS:
-        return str(holder)
-    return "operator" if holder == "operator" else "system"
-
-
 def emit(root: Path, pid: str, task_id: str, actor: str, typ: str, op: str, payload: dict[str, Any]) -> dict[str, Any]:
     return append_event(
         root,

@@ -83,8 +83,6 @@ class Defaults(unittest.TestCase):
         self.assertEqual(refs.Ids(adr_prefix="D-").parse_adr_ref("D-0040 D2").decision, "2")
 
     def test_spec_rule_review_point(self):
-        self.assertEqual(D.spec_ref_re.search("see S3–S5 here").groups(), ("3", "5"))
-        self.assertEqual(D.spec_ref(12), "S12")
         self.assertTrue(D.is_rule_id("E31"))
         self.assertFalse(D.is_rule_id("E31x"))
         self.assertTrue(D.is_review_point("R8"))

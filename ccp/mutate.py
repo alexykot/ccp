@@ -284,6 +284,8 @@ def _ranges(spec: str, rel: str, rng: str, n: int) -> list[tuple[int, int]]:
     for part in rng.split(","):
         m = RANGE_RE.fullmatch(part)
         assert m is not None
+        if any(len(g) > MAX_LINE_DIGITS for g in m.groups() if g):  # no file has such a line; int() refuses a long run
+            raise QueueError(f"revert {spec!r}: lines {part} are not a range of {rel}'s {n} lines", 2)
         first, last = int(m.group(1)), int(m.group(2) or m.group(1))
         if last < first or last > n:
             raise QueueError(f"revert {spec!r}: lines {first}-{last} are not a range of {rel}'s {n} lines", 2)

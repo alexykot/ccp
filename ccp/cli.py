@@ -834,7 +834,7 @@ def cmd_tasks_estimate(cfg: config.Config, a: argparse.Namespace) -> int:
             return 2
         from ccp import calibrate  # noqa: PLC0415  (phase D: raw and calibrated)
         rs = estimate.rows(q, tid)
-        cal = calibrate.model(q, cfg)
+        cal = calibrate.model(q)
         if a.json:
             print(json.dumps({"task_id": tid, "rows": rs, "latest": {s: estimate.latest(rs, s) for s in
                                                                     (*estimate.SOURCES, "actual")},
@@ -932,7 +932,7 @@ def cmd_estimate(cfg: config.Config, a: argparse.Namespace) -> int:
         return 0
     if a.action == "calibration":
         from ccp import calibrate  # noqa: PLC0415
-        m = calibrate.model(q, cfg)
+        m = calibrate.model(q)
         print(json.dumps(calibrate.summary(m), indent=2) if a.json else calibrate.text(m))
         return 0
     body = estimate.backfill(cfg, q, a.dry_run)

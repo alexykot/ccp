@@ -331,12 +331,8 @@ class Store(unittest.TestCase):
         self.assertFalse(c["cached"])
         self.assertEqual(c["pairs"]["baseline"], 41)
         with mock.patch.dict(config.ESTIMATE_DEFAULTS, {"calibration": {"half_life": 10, "min_pairs": 8}}):
-            p = Product()
-            try:
-                self.assertFalse(calibrate.model(self.q, p.cfg)["cached"])  # the settings are in the key
-                self.assertEqual(calibrate.settings()["half_life"], 10)
-            finally:
-                p.cleanup()
+            self.assertFalse(calibrate.model(self.q)["cached"])  # the settings are in the key
+            self.assertEqual(calibrate.settings()["half_life"], 10)
 
     def test_board_view_carries_calibrated_views_and_the_calibration(self):
         v = estimate.board_view(self.q)

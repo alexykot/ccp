@@ -6,17 +6,12 @@ import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+from ccp import lib
 from tests.helpers import PLANE_ROOT
-
-sys.path.insert(0, str(PLANE_ROOT / "scripts" / "observability"))
-
-from ccp import lib  # noqa: E402
-import spec_maintainer as sm  # noqa: E402
 
 # The pre-rename names, assembled at run time so the tree itself names no person.
 OLD_DECISION = "a" + "lex"
@@ -53,10 +48,8 @@ class OldNamesAreRefused(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(json.loads((self.q / "tasks" / "0001-a.json").read_text())["waiting_on"], new)
 
-    def test_the_operator_is_an_actor_and_an_old_name_reads_as_system(self) -> None:
+    def test_the_operator_is_an_actor(self) -> None:
         self.assertIn("operator", lib.ACTORS)
-        self.assertEqual(sm.actor_for("operator"), "operator")
-        self.assertEqual(sm.actor_for(OLD_DECISION), "system")
 
 
 if __name__ == "__main__":

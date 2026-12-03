@@ -490,7 +490,7 @@ def _key(by: dict[str, list[dict[str, Any]]], s: dict[str, Any]) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:20]
 
 
-def model(q: Path | None, cfg: Any = None, by: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
+def model(q: Path | None, by: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
     """The calibration, cached in board/estimate-calibration.json by the hash of its inputs. The
     cached copy keeps the private fields `apply` reads; `summary` drops them for the board."""
     s = settings()

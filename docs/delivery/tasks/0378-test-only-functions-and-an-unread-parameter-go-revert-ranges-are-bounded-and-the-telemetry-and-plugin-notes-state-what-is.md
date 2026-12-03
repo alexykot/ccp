@@ -106,4 +106,14 @@ clash because both edit tests.
 
 ## Implementation notes
 
+- Deleted `Ids.spec_ref_re`, `Ids.spec_ref`, `actor_for` and their test lines; `test_operator_rename.py` no longer imports
+  `spec_maintainer` (nor needs its `sys.path` insert), so both went with it.
+- `calibrate.model(q, by=None)`: five callers and `estimate.latest`'s error text dropped `cfg`; the calibrate cache
+  test calls `calibrate.model(self.q)` under its patch with no `Product`.
+- `mutate._ranges` refuses a bound of more than `MAX_LINE_DIGITS` digits before `int()`, as "lines <part> are not a
+  range of <file>'s <n> lines" with the part as given (exit 2).
+- telemetry.md and plugin.md cut as ruled. Left as is, out of Scope: the "finding" item of telemetry.md's last section
+  still says "the product block of docs/design/telemetry.md exported nothing", a block this task's cut no longer
+  describes.
+
 ## Verification notes
