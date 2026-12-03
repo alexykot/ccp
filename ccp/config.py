@@ -1655,7 +1655,7 @@ _BLOCK_KEYS: dict[str, Any] = {
     "task_log": _known(TASK_LOG_DEFAULTS, old="task_log"),
     "package_docs": _known(PACKAGE_DOCS_DEFAULTS, old="package_docs",
                            rules={n: None if k is None else _known(sorted(k)) for n, k in DOC_RULES.items()}),
-    "architect": _known(ARCHITECT_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
+    "architect": _known(ARCHITECT_DEFAULTS, old="architect", checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
     "prompts": _known(PROMPTS_DEFAULTS, old="prompts"),
     "reconcile": _known(RECONCILE_DEFAULTS, log=_known(sorted(RECONCILE_LOG_KEYS))),
     "adapter": _known(ADAPTER_DEFAULTS, old="adapter"),
