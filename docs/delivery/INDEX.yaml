@@ -1778,7 +1778,7 @@ tasks:
     depends_on: []
     path: tasks/0360-a-mutant-row-s-kinds-are-decided-on-plain-values-and-a-refusal-s-end-to-end-twin-goes.md
   - id: 0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end
-    status: pending
+    status: done
     title: An ended constant is a removed key that names its constant, so the ended flag and its branches go and the two prompt keys are plain removed keys; the task-log, package-doc, ADR, review-point, estimate and workers constants no bound product sets end, with their load checks, the branches only another value reached, their tests' knobs and their signed §5.7 and §21.3 sentences; the audit's no-body assert stays in the writer and one wiring test, and the package docs name the prune's decision
     depends_on: []
     path: tasks/0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end.md

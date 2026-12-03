@@ -1,7 +1,7 @@
 ---
 task_id: 0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end
 title: An ended constant is a removed key that names its constant, so the ended flag and its branches go and the two prompt keys are plain removed keys; the task-log, package-doc, ADR, review-point, estimate and workers constants no bound product sets end, with their load checks, the branches only another value reached, their tests' knobs and their signed §5.7 and §21.3 sentences; the audit's no-body assert stays in the writer and one wiring test, and the package docs name the prune's decision
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S5", "S21", "S29"]
@@ -12,7 +12,7 @@ clashes_with: ["0191-the-grace-release-ends", "0362-the-suite-gate-health-and-ti
 sign_off: brief
 adopt: "none"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Task: 0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end
@@ -266,3 +266,5 @@ touch the same loader, so they are recorded as a clash; whichever lands second r
   `writing-tasks/SKILL.md` says the plane's kind table. SPEC §5.7 and §21.3 carry the signed text (`verify spec-text`: ok).
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #443 head `1d4b1b2` (squash `5fd3398`): APPROVE. Passed: spec-01, code-01, code-02, code-03, test-01, doc-01. Gate: `scripts/gate.sh (ccp suite run --lane gate)` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end.json.
+
