@@ -581,8 +581,8 @@ here rather than restate it. A product's docs come in three tiers, by how a sess
 | Tier | File | Loaded |
 |---|---|---|
 | Project brief | the root `CLAUDE.md` | always |
-| Package doc | `CLAUDE.md` in a source directory (`claude_md_dirs`, or every source directory in a product that still sets `doc_name: CLAUDE.md`, §29.3) | automatically, when a session reads a file under that directory |
-| On-demand package doc | `.claude.md` in a source directory (or the `doc_name` a product still sets, §29.3) | when a session reads it |
+| Package doc | `CLAUDE.md` in a source directory `claude_md_dirs` names | automatically, when a session reads a file under that directory |
+| On-demand package doc | `.claude.md` in a source directory | when a session reads it |
 
 A package doc is a map of what exists in its directory: what each part is for and where to look. It
 is never a record of what a task did; that is the task log and Git.
@@ -591,8 +591,8 @@ The rules follow the product's `language` (§8.1): a language pack turns them on
 `package_docs` block's settings or, without the block, their defaults, and `none` turns them off. The
 generic rules a product names in `package_docs.rules` (§21.6) run whatever the language. The core is
 language-neutral.
-Every directory below the root that holds source (not exempt) carries a package doc (`.claude.md`, or the `doc_name` a product
-still sets, or `CLAUDE.md` for `claude_md_dirs`), and the language pack's files carry module docstrings (§21.4).
+Every directory below the root that holds source (not exempt) carries a package doc (`.claude.md`, or `CLAUDE.md`
+for `claude_md_dirs`), and the language pack's files carry module docstrings (§21.4).
 A directory whose source files are all `.md` holds documents only and needs no package doc unless
 `claude_md_dirs` lists it; a directory with any other source file still needs one. Each doc:
 

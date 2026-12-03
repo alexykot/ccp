@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from ccp import config
 from ccp import prompt as prompt_mod
@@ -34,10 +35,9 @@ class CitedRefs(unittest.TestCase):
                           f"sh-20261002T080000Z-1a2b ({record_path(cfg, 'sh-20261002T080000Z-1a2b')})"])
 
     def test_the_record_is_in_the_products_own_reviews_directory(self):
-        p = Product({"task_log": {"reviews_dir": "findings"}})
-        self.addCleanup(p.cleanup)
-        cfg = p.cfg
-        self.assertNotEqual(cfg.rel(cfg.reviews_dir), self.p.cfg.rel(self.p.cfg.reviews_dir))
+        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"reviews_dir": "findings"}):  # the constant, held elsewhere
+            cfg = self.p.cfg
+        self.assertEqual(cfg.rel(cfg.reviews_dir), "docs/delivery/findings")
         self.assertEqual(prompt_mod.cited_refs(cfg, {"review_refs": [FINDING]}),
                          f"{FINDING} ({record_path(cfg, RECORD)})")
 

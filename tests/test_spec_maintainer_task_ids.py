@@ -46,16 +46,14 @@ class CheckTaskIds(unittest.TestCase):
         self.err = err.getvalue()
         return caught.exception
 
-    def test_a_task_in_the_task_dir_the_config_names_is_accepted_and_an_unknown_one_refused(self):
-        prod = self.product({"task_log": {"dir": "notes/log"}})
-        (prod.root / "docs/delivery/tasks").rmdir()
-        (prod.root / "notes/log/tasks").mkdir(parents=True)
-        (prod.root / "notes/log/tasks/0001-a.md").write_text("task\n")
+    def test_a_task_in_the_products_task_dir_is_accepted_and_an_unknown_one_refused(self):
+        prod = self.product()
+        prod.task("0001-a")
         self.assertEqual(self.check(["0001-a"])[0], ["0001-a"])
         exc = self.refused(["0002-b"])
         self.assertEqual(exc.code, 2)
         self.assertIn("no such task: 0002-b", self.err)
-        self.assertIn(str(prod.root / "notes/log/tasks"), self.err)
+        self.assertIn(str(prod.root / "docs/delivery/tasks"), self.err)
 
     def test_a_claimed_task_is_accepted_whatever_the_task_dir_holds(self):
         prod = self.product()

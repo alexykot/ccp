@@ -134,10 +134,10 @@ class ConfigTest(unittest.TestCase):
             config.load(p.root)
         p.cleanup()
 
-    def test_defaults_and_overrides(self):
-        p = Product({"task_log": {"max_checks": 3}})
+    def test_defaults(self):
+        p = Product()
         c = p.cfg
-        self.assertEqual(c.task_log["max_checks"], 3)
+        self.assertEqual(c.task_log["max_checks"], 6)
         self.assertNotIn("statuses", c.task_log)  # a removed key (§29.3)
         self.assertIsNone(c.package_docs)
         p.cleanup()

@@ -141,9 +141,7 @@ ARCHITECT_DEFAULTS: dict[str, Any] = {
 }
 # §13.2: the product's own rules for worker prompts, rendered after the plane template.
 # §13: `worker_env` names variables each worker's commands get, from these templates.
-# §23.8: `keep_body` (false) and `audit_keep_days` (null) are ended constants (`KEY_OUTCOMES`): no audit keeps the
-# prompt text (ids, refs, hash and length only) and `ccp prompt` prunes none; a value set is ignored.
-PROMPTS_DEFAULTS: dict[str, Any] = {"fragment": None, "worker_env": {}, "keep_body": False, "audit_keep_days": None}
+PROMPTS_DEFAULTS: dict[str, Any] = {"fragment": None, "worker_env": {}}
 WORKER_ENV_FIELDS = ("run_id", "task_id", "nnnn", "phase", "kind", "seat", "round", "worktree", "main_checkout", "queue_root",
                      "project_id")
 # §10.5 `ccp tasks close`: the product's records beside the task file. `log` prepends one entry to a
@@ -373,11 +371,10 @@ class Outcome:
     list is as good as unset; `globs`: an entry `dir/*.md` moves as `dir/`; `machine`: `into` is a key of the
     machine file (§8.3), whose own value wins, and the key stays read here, `in_place`, while the machine file
     lacks it). `constant`: the code uses `value`; a value the product sets other than it still applies, with a
-    warning, until the key is deleted (`constant_override`), unless the constant is `ended` (no bound product
-    sets it, so the release removed its readers): a value set other than it is then ignored, with a warning
-    naming the key; a value equal to it warns that the key can go,
+    warning, until the key is deleted (`constant_override`); a value equal to it warns that the key can go,
     unless `quiet_equal` (a key `ccp init` used to write: a product adopted before still sets it, which is no
-    news); `shown`, when set, names the constant in its warnings in place of its value. `why` is what the
+    news); `shown`, when set, names the constant in its warnings in place of its value. A constant no bound
+    product sets is ended as a `removed` key (`_ENDED_KEYS`) whose `why` names the constant. `why` is what the
     warning adds."""
     kind: str
     into: str = ""
@@ -388,7 +385,6 @@ class Outcome:
     globs: bool = False
     machine: bool = False
     quiet_equal: bool = False
-    ended: bool = False
     shown: str = ""
     why: str = ""
 
@@ -423,13 +419,9 @@ KEY_OUTCOMES: dict[str, Outcome] = {
 # ADR-0043 D9: the tuning keys a product would not change, by block: each is a constant at the default the block's
 # dict holds (the readers still read it from the loaded block), and a value set other than it applies, with a warning.
 _CONSTANT_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
-    ("task_log", TASK_LOG_DEFAULTS, ("dir", "required", "refs_any", "sections", "kinds", "reviews_dir", "max_checks",
-                                     "soft_words", "index")),
-    ("package_docs", PACKAGE_DOCS_DEFAULTS, ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes",
-                                             "no_delivery_ids")),
+    ("task_log", TASK_LOG_DEFAULTS, ("required", "refs_any")),
     ("architect", ARCHITECT_DEFAULTS, ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks",
                                        "refactor_in_scope", "call_timeout_minutes")),
-    ("prompts", PROMPTS_DEFAULTS, ("keep_body", "audit_keep_days")),
     ("worktrees", WORKTREES_DEFAULTS, ("dir",)),
     ("env", ENV_DEFAULTS, ("timeout_seconds",)),
     ("auth_check", AUTH_CHECK_DEFAULTS, ("timeout_seconds",)),
@@ -438,12 +430,8 @@ _CONSTANT_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("health", HEALTH_DEFAULTS, ("small_task_lines", "slowest_modules", "suite_trend_runs")),
     ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share",
                                                 "window_hours")),
-    ("workers", WORKERS_DEFAULTS, ("small_estimate_minutes",)),
     ("suite.summary", SUITE_SUMMARY_DEFAULTS, ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars")),
     ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
-    ("adr", ADR_DEFAULTS, ("statuses", "transitions")),
-    ("review_points", REVIEW_POINTS_DEFAULTS, ("file",)),
-    ("estimate", ESTIMATE_DEFAULTS, ("k", "path_suffixes", "calibration")),
     ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
     ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
 )
@@ -452,10 +440,26 @@ KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(def
 # `ccp init` wrote `worktrees.dir` until it became a constant (ADR-0043 D9): a plane.json that still sets the constant's
 # own value loads with no warning, and only a different value warns.
 KEY_OUTCOMES["worktrees.dir"] = replace(KEY_OUTCOMES["worktrees.dir"], quiet_equal=True)
-# SPEC §29.3: a constant no bound product sets is ended: its readers are gone and a value set later is ignored, with a
-# warning naming the key. The prompt audit keeps no body and `ccp prompt` prunes none (§23.8, §23.9).
-for _key in ("prompts.keep_body", "prompts.audit_keep_days"):
-    KEY_OUTCOMES[_key] = replace(KEY_OUTCOMES[_key], ended=True)
+# SPEC §29.3: a constant no bound product sets is ended: a removed key whose `why` names the constant, ignored with
+# a warning, and `ccp upgrade status` asks the product to delete it. Each keeps its value in its block's dict, the
+# constant its readers go on reading from the loaded block (the loader drops the key's value, so the block holds it).
+_ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
+    ("task_log", TASK_LOG_DEFAULTS, ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words",
+                                     "index")),
+    ("package_docs", PACKAGE_DOCS_DEFAULTS, ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes",
+                                             "no_delivery_ids")),
+    ("workers", WORKERS_DEFAULTS, ("small_estimate_minutes",)),
+    ("adr", ADR_DEFAULTS, ("statuses", "transitions")),
+    ("review_points", REVIEW_POINTS_DEFAULTS, ("file",)),
+    ("estimate", ESTIMATE_DEFAULTS, ("k", "path_suffixes", "calibration")),
+)
+KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {defaults[key]!r}")
+                     for block, defaults, keys in _ENDED_KEYS for key in keys})
+ENDED = frozenset(f"{block}.{key}" for block, _, keys in _ENDED_KEYS for key in keys)
+# Keys with no constant left in a dict: nothing reads them (a prompt audit keeps no body, §23.8, and `ccp prompt`
+# prunes no audit, §23.9).
+KEY_OUTCOMES["prompts.keep_body"] = Outcome(REMOVED, why="no prompt audit keeps the prompt text (§23.8)")
+KEY_OUTCOMES["prompts.audit_keep_days"] = Outcome(REMOVED, why="`ccp prompt` prunes no audit (§23.9)")
 UNSET: Any = object()  # `constant_override`: the key is not set
 
 
@@ -540,8 +544,7 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
                       registry: dict[str, Outcome] | None = None) -> Any:
     """The value to use for `key`, an entry of `registry` (default `KEY_OUTCOMES`) with the outcome `constant`: its value
     when `given` is UNSET; else, with one warning naming the key and the constant, `given` when it is another
-    value (it applies until the product deletes the key or the plane takes a proposal to keep it; an `ended`
-    constant uses its own value, and the warning says the value set is ignored), or the
+    value (it applies until the product deletes the key or the plane takes a proposal to keep it), or the
     constant when `given` is the constant's own value (the warning says the key can be deleted; none when the
     entry is `quiet_equal`). The warning
     goes to `notes` when that is given (once per key), else to stderr once per `where` and process. Every
@@ -559,10 +562,6 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
             return out.value
         msg = (f"{where}: {key} is a constant in code ({shown}) and is set to that value: delete it "
                "(SPEC §29.3)")
-        use = out.value
-    elif out.ended:
-        msg = (f"{where}: {key} is a constant in code ({shown}); the value {given!r} set here is ignored: "
-               "delete the key (SPEC §29.3)")
         use = out.value
     else:
         msg = (f"{where}: {key} is a constant in code ({shown}); the value {given!r} set here still "
@@ -667,7 +666,6 @@ _OWN_LOADER_BLOCKS = ("task_log", "package_docs", "architect", "usage", "suite",
 CHECK_KEYS = ("id", "cmd", "timeout_seconds")  # an entry of docs.checks or architect.checks
 BUDGET_KEYS = ("id", "glob", "path", "max_lines", "max_bytes", "cut_line")  # architect.budgets
 PROBE_KEYS = ("id", "cmd")  # auth_check.probes
-KIND_KEYS = ("refs_any", "forbid")  # each kind under task_log.kinds
 WINDOW_KEYS = ("kind", "stop_pct", "park_pct")  # each window under telemetry.windows
 DESIGN_SEAT_KEYS = ("model", "effort")  # telemetry.design_seat
 REPORT_FIELD_KEYS = ("name", "values")  # an entry of report.required_fields
@@ -808,14 +806,6 @@ def find_root(arg: str | None = None) -> Path:
     if r.returncode != 0:
         raise ConfigError("not inside a git checkout: run from the product repo or pass --root")
     return Path(r.stdout.strip()).resolve()
-
-
-def _task_log(given: Any) -> dict[str, Any]:
-    """The task_log block; `kinds` merges per kind, so a product naming one kind keeps the others."""
-    out = _merge(TASK_LOG_DEFAULTS, given, "task_log")
-    if isinstance(given, dict) and isinstance(given.get("kinds"), dict):
-        out["kinds"] = {**copy.deepcopy(TASK_LOG_DEFAULTS["kinds"]), **given["kinds"]}
-    return out
 
 
 def _suite(given: Any) -> dict[str, Any]:
@@ -1039,11 +1029,6 @@ def _package_docs(given: Any, language: str | None) -> dict[str, Any] | None:
     for k in ("source_suffixes", "exempt_dirs"):
         if pd[k] is not None and not (isinstance(pd[k], list) and all(isinstance(x, str) for x in pd[k])):
             raise ConfigError(f"{CONFIG_REL}: package_docs.{k} must be a list of strings or null")
-    if not (isinstance(pd["path_ref_suffixes"], list)
-            and all(isinstance(x, str) and x.startswith(".") for x in pd["path_ref_suffixes"])):
-        raise ConfigError(f"{CONFIG_REL}: package_docs.path_ref_suffixes must be a list like [\".py\", \".md\"]")
-    if not isinstance(pd["no_delivery_ids"], bool):
-        raise ConfigError(f"{CONFIG_REL}: package_docs.no_delivery_ids must be true or false")
     pats = pd["delivery_id_patterns"]
     if not (isinstance(pats, list) and all(isinstance(x, str) and x for x in pats)):
         raise ConfigError(f"{CONFIG_REL}: package_docs.delivery_id_patterns must be a list of regexes")
@@ -1387,9 +1372,6 @@ def _workers_problems(w: dict[str, Any]) -> list[str]:
                 if v not in WORKER_MODEL_ALIASES:
                     bad.append(f"workers.implementer_model.{k} must be one of " + ", ".join(WORKER_MODEL_ALIASES)
                                + f", the aliases the Agent call's model accepts, not {v!r} (SPEC §2.4)")
-    m = w["small_estimate_minutes"]
-    if isinstance(m, bool) or not isinstance(m, int) or m < 1:
-        bad.append("workers.small_estimate_minutes must be an integer >= 1")
     return bad
 
 
@@ -1421,20 +1403,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     out["models"] = _models(raw.get("models"))
     bad = []
     tl = raw.get("task_log") or {}  # a block given as null takes the defaults, as `_merge` gives them
-    if not isinstance(tl.get("index", True), bool):
-        bad.append("task_log.index must be true or false")
-    kinds = tl.get("kinds", TASK_LOG_DEFAULTS["kinds"])
-    if not isinstance(kinds, dict) or not kinds or not all(
-            isinstance(k, str) and isinstance(v, dict) and set(v) <= set(KIND_KEYS)
-            and all(isinstance(v.get(x, []), list) and all(isinstance(i, str) for i in v.get(x, []))
-                    for x in ("refs_any", "forbid")) for k, v in kinds.items()):
-        bad.append("task_log.kinds must map each kind to {refs_any: [lists], forbid: [lists]}")
-    td = tl.get("dir", TASK_LOG_DEFAULTS["dir"])
-    if not (isinstance(td, str) and td.strip()) or td.startswith("/") or ".." in Path(td).parts:
-        bad.append("task_log.dir must be a path relative to the product root; delete the key to take the constant")
-    rd = tl.get("reviews_dir", "reviews")
-    if not (isinstance(rd, str) and rd.strip()) or rd.startswith("/") or ".." in Path(rd).parts:
-        bad.append("task_log.reviews_dir must be a path relative to task_log.dir")
     if not isinstance(tl.get("dry_run", False), bool):
         bad.append("task_log.dry_run must be true or false")
     sp = raw.get("spec_paths", list(SPEC_PATHS_DEFAULT))
@@ -1459,9 +1427,6 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
         bad.append("parallel.session_ceiling_pct must be a number above 0, at most 100")
     if par["schedule"] not in PARALLEL_SCHEDULES:
         bad.append(f"parallel.schedule must be one of {', '.join(PARALLEL_SCHEDULES)}, not {par['schedule']!r}")
-    rpf = out["review_points"]["file"]
-    if not (isinstance(rpf, str) and rpf.strip()) or rpf.startswith("/") or ".." in Path(rpf).parts:
-        bad.append("review_points.file must be a path relative to the product root")
     bad += _report_fields(out["report"]["required_fields"])
     if not _opt_str(out["prompts"]["fragment"]):
         bad.append("prompts.fragment must be a path")
@@ -1545,28 +1510,12 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
                            or not all(isinstance(v, str) and v.strip() for v in ds.values())):
         bad.append("telemetry.design_seat must be {model, effort}, each a string")
     est = out["estimate"]
-    ps = est["path_suffixes"]
-    if ps is not None and not (_str_list(ps) and all(s.startswith(".") for s in ps)):
-        bad.append("estimate.path_suffixes must be a list of suffixes like \".py\", or null")
     rs = est["reference_since"]
     if rs is not None and not (isinstance(rs, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", rs)):
         bad.append("estimate.reference_since must be a date (YYYY-MM-DD) or null")
-    if isinstance(est["k"], bool) or not isinstance(est["k"], int) or not 5 <= est["k"] <= 8:
-        bad.append("estimate.k must be an integer from 5 to 8")
     if not isinstance(est["auto"], bool):
         bad.append("estimate.auto must be true or false")
-    cal = est["calibration"]
     _num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)  # noqa: E731
-    if not isinstance(cal, dict) or set(cal) - set(ESTIMATE_DEFAULTS["calibration"]):
-        bad.append("estimate.calibration must be {half_life, min_pairs, k}")
-    else:
-        if "half_life" in cal and not (_num(cal["half_life"]) and cal["half_life"] > 0):
-            bad.append("estimate.calibration.half_life must be a positive number of merges")
-        if "min_pairs" in cal and not (isinstance(cal["min_pairs"], int) and not isinstance(cal["min_pairs"], bool)
-                                       and cal["min_pairs"] >= 3):
-            bad.append("estimate.calibration.min_pairs must be an integer of at least 3")
-        if cal.get("k") is not None and not (_num(cal["k"]) and cal["k"] > 0):
-            bad.append("estimate.calibration.k must be a positive number or null")
     rm = out["board"]["refresh_minutes"]
     if isinstance(rm, bool) or not isinstance(rm, int) or rm < 1:
         bad.append("board.refresh_minutes must be an integer >= 1")
@@ -1781,13 +1730,6 @@ def _adr(given: Any) -> dict[str, Any] | None:
         bad.append("adr.dir must be a path")
     if not _opt_str(a["index"]):
         bad.append("adr.index must be a path, or null for no index")
-    if not _str_list(a["statuses"]) or not a["statuses"]:
-        bad.append("adr.statuses must be a non-empty list of strings")
-    tr = a["transitions"]
-    if not isinstance(tr, dict) or not all(isinstance(k, str) and _str_list(v) for k, v in tr.items()):
-        bad.append("adr.transitions must map a status to the list of statuses it may move to")
-    elif _str_list(a["statuses"]) and any(s not in a["statuses"] for k, v in tr.items() for s in [k, *v]):
-        bad.append("adr.transitions names a status that is not in adr.statuses")
     if not isinstance(a["strict"], bool):
         bad.append("adr.strict must be true or false")
     if not _opt_str(a["template"]):
@@ -1826,11 +1768,11 @@ def _known(keys: Any, *, old: str = "", **nested: Any) -> dict[str, Any]:
 # shape of its value (None: not read by key here); `_Each` is a list or a map of named items, each of that
 # shape. A key outside it is unknown: `load` ignores it with a warning and `ccp docs check` refuses it.
 _BLOCK_KEYS: dict[str, Any] = {
-    "task_log": _known(TASK_LOG_DEFAULTS, old="task_log", kinds=_Each(_known(KIND_KEYS))),
+    "task_log": _known(TASK_LOG_DEFAULTS, old="task_log"),
     "package_docs": _known(PACKAGE_DOCS_DEFAULTS, rules={n: None if k is None else _known(sorted(k))
                                                          for n, k in DOC_RULES.items()}),
     "architect": _known(ARCHITECT_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
-    "prompts": _known(PROMPTS_DEFAULTS),
+    "prompts": _known(PROMPTS_DEFAULTS, old="prompts"),
     "reconcile": _known(RECONCILE_DEFAULTS, log=_known(sorted(RECONCILE_LOG_KEYS))),
     "adapter": _known(ADAPTER_DEFAULTS, old="adapter"),
     "worktrees": _known(WORKTREES_DEFAULTS),
@@ -1851,7 +1793,7 @@ _BLOCK_KEYS: dict[str, Any] = {
     "verify": _known(VERIFY_DEFAULTS, accept_cache=_known(ACCEPT_CACHE_DEFAULTS),
                      skip_review=_known(sorted(SKIP_REVIEW_KEYS)), provers=_Each(_known(sorted(PROVER_KEYS)))),
     "review_points": _known(REVIEW_POINTS_DEFAULTS),
-    "estimate": _known(ESTIMATE_DEFAULTS, old="estimate", calibration=_known(ESTIMATE_DEFAULTS["calibration"])),
+    "estimate": _known(ESTIMATE_DEFAULTS, old="estimate"),
     "parallel": _known(PARALLEL_DEFAULTS),
     "ids": {k: _known(v) for k, v in refs.IDS_DEFAULTS.items()},
     "docs": _known(DOCS_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), starter_rules=_known(["declined"])),
@@ -1929,12 +1871,10 @@ def skip_rules_at(root: Path, rev: str, label: str | None = None) -> tuple[dict[
         return copy.deepcopy(VERIFY_DEFAULTS), f"plane.json on {label or rev} does not load ({str(e)[:200]})"
 
 
-def _ignored_keys(root: Path, raw: dict[str, Any]) -> dict[str, str]:
-    """The merged keys plane.json's `raw` sets that are ignored whatever their place: `task_log.review_point_pattern`
+def _ignored_keys(root: Path) -> dict[str, str]:
+    """The merged keys plane.json sets that are ignored whatever their place: `task_log.review_point_pattern`
     once the product keeps a review-point register (§22), which holds strict `R<n>` ids."""
-    rp = raw.get("review_points")
-    file = rp.get("file") if isinstance(rp, dict) else None
-    file = file if isinstance(file, str) and file.strip() else REVIEW_POINTS_DEFAULTS["file"]
+    file = REVIEW_POINTS_DEFAULTS["file"]
     try:
         kept = (root / file).is_file()
     except (OSError, ValueError):
@@ -1955,7 +1895,7 @@ def _parse(root: Path, text: str) -> Config:
         raise ConfigError(f"{CONFIG_REL}: project_id {raw['project_id']!r} is not lowercase letters, digits and hyphens")
     unknown: list[str] = []
     raw = _drop_unknown(raw, PLANE_KEYS, "", unknown)
-    raw, found = _apply_outcomes(raw, _ignored_keys(root, raw))
+    raw, found = _apply_outcomes(raw, _ignored_keys(root))
     try:
         return _config_of(root, raw, found, unknown)
     except ConfigError as e:
@@ -1979,7 +1919,7 @@ def _config_of(root: Path, raw: dict[str, Any], found: list[dict[str, Any]], unk
         language_moved=moved,
         key_notes=tuple(f["note"] for f in found),
         models_given=tuple(raw["models"]) if isinstance(raw.get("models"), dict) else (),
-        task_log=_task_log(tl),
+        task_log=_merge(TASK_LOG_DEFAULTS, tl, "task_log"),
         package_docs=_package_docs(pkg, language),
         docs=_docs(raw.get("docs")),
         architect=_architect(raw.get("architect"), ids, adr_on=adr is not None),

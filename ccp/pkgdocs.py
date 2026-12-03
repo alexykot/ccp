@@ -128,7 +128,7 @@ def core_check(cfg: Config) -> list[str]:
     """The language-neutral rules, 1–5."""
     pd = cfg.package_docs
     banned = re.compile(r"^#{1,4} .*\b(" + "|".join(re.escape(w) for w in pd["banned_headings"]) + r")\b",
-                        re.I | re.M) if pd["banned_headings"] else None
+                        re.I | re.M)
     ref_re = _ref_re(cfg)
     errs: list[str] = []
     for d in source_dirs(cfg):
@@ -144,9 +144,8 @@ def core_check(cfg: Config) -> list[str]:
         if not text.lstrip().startswith("# "):
             errs.append(f"{drel}: must open with a `# ` title")
         # 3. document what exists, not what is planned
-        if banned:
-            for m in banned.finditer(text):
-                errs.append(f"{drel}: aspirational section {m.group(0)!r} — plans belong in the design record")
+        for m in banned.finditer(text):
+            errs.append(f"{drel}: aspirational section {m.group(0)!r} — plans belong in the design record")
         # 4. proportionality
         src = _source_lines(cfg, d)
         n = len(text.splitlines())
@@ -205,11 +204,8 @@ def delivery_id_re(cfg: Config, numbers: Iterable[str]) -> re.Pattern[str]:
 def ids_check(cfg: Config, numbers: Iterable[str] | None = None) -> list[str]:
     """Rule 7: no task, finding or ruling id in a package doc (a map of what exists, not a record of
     what a task did) or in a code comment of a file under `docstring_globs`, read by the language
-    pack. A task counts only when it is in the task log (`numbers`, read here when not given). Off
-    with `no_delivery_ids: false`; history paths (§21.6) are skipped."""
-    pd = cfg.package_docs
-    if not pd["no_delivery_ids"]:
-        return []
+    pack. A task counts only when it is in the task log (`numbers`, read here when not given). History
+    paths (§21.6) are skipped."""
     from ccp import docrules, tasklog  # noqa: PLC0415
     numbers = tasklog.task_numbers(cfg) if numbers is None else numbers
     rx, skip = delivery_id_re(cfg, numbers), docrules.history_paths(cfg)

@@ -77,14 +77,15 @@ class Languages(unittest.TestCase):
         self.assertEqual(doclang.NAMES, ("none", "python"))
 
     def test_explicit_suffixes_replace_core_and_pack(self):
-        p = Product({"language": "python", "package_docs": {"source_suffixes": [".go"], "path_ref_suffixes": [".go"]}})
+        p = Product({"language": "python", "package_docs": {"source_suffixes": [".go"]}})
         try:
             self.assertEqual(pkgdocs.suffixes(p.cfg), {".go"})
-            p.write("svc/.claude.md", "# svc\n\nSee `svc/gone.go` and `svc/old.py`.\n")
+            p.write("svc/.claude.md", "# svc\n\nSee `svc/gone.sh`.\n")
             p.write("svc/main.go", "package main\n" * 10)
+            p.write("py/mod.py", "x = 1\n" * 10)
             errs = "\n".join(pkgdocs.check(p.cfg))
-            self.assertIn("names `svc/gone.go`", errs)
-            self.assertNotIn("old.py", errs)                  # .py is no longer a path suffix here
+            self.assertIn("names `svc/gone.sh`", errs)
+            self.assertNotIn("py: no", errs)                  # .py is no longer a source suffix here
         finally:
             p.cleanup()
 

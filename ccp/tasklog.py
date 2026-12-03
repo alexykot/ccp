@@ -1271,8 +1271,7 @@ def _requires_lines(cfg: Config, tasks: list[dict[str, Any]], strict: bool) -> l
 def check(cfg: Config) -> list[str]:
     """Everything the structure promises, enforced. Returns the failures."""
     tl = cfg.task_log
-    soft_re = re.compile(r"\b(" + "|".join(re.escape(w) for w in tl["soft_words"]) + r")\b", re.I) \
-        if tl["soft_words"] else None
+    soft_re = re.compile(r"\b(" + "|".join(re.escape(w) for w in tl["soft_words"]) + r")\b", re.I)
     errs: list[str] = []
     if not cfg.tasks_dir.is_dir():
         return [f"{cfg.rel(cfg.tasks_dir)}: missing — the task log lives here"]
@@ -1357,11 +1356,10 @@ def check(cfg: Config) -> list[str]:
         errs += _check_runs_on(t, rel)
         if tl["dry_run"]:
             errs += _check_dry_runs(t, rel)
-        if soft_re:
-            # a dry run line quotes what a command printed, so its words are not the check's own (§21)
-            for mm in soft_re.finditer(DRY_RUN_LINE_RE.sub("", section(t["_text"], SEC_CHECKS) or "")):
-                errs.append(f"{rel}: soft language {mm.group(0)!r} in a check — "
-                            "if it cannot fail, it is not a check")
+        # a dry run line quotes what a command printed, so its words are not the check's own (§21)
+        for mm in soft_re.finditer(DRY_RUN_LINE_RE.sub("", section(t["_text"], SEC_CHECKS) or "")):
+            errs.append(f"{rel}: soft language {mm.group(0)!r} in a check — "
+                        "if it cannot fail, it is not a check")
         if t.get("status") == "done":
             ver = section(t["_text"], SEC_VERIFY) or ""
             if not re.search(r"^- ", ver, re.M):
@@ -1372,8 +1370,6 @@ def check(cfg: Config) -> list[str]:
                     "— no task in it can ever be ready")
     errs += _requires_lines(cfg, tasks, strict=True)
     errs += missing_task_files(cfg)
-    if not cfg.task_log.get("index", True):
-        return errs  # SPEC §5.7: the product keeps no index
     idx = cfg.rel(cfg.index_path)
     if not cfg.index_path.exists():
         errs.append(f"{idx}: missing — run `ccp tasks index`")
@@ -1402,9 +1398,7 @@ def render_index(cfg: Config, tasks: list[dict[str, Any]] | None = None) -> str:
 
 
 def write_index(cfg: Config) -> str:
-    """Write INDEX.yaml, or nothing when the product keeps none (SPEC §5.7)."""
-    if not cfg.task_log.get("index", True):
-        return "(no index: task_log.index is false)"
+    """Write INDEX.yaml (SPEC §5.7)."""
     cfg.index_path.write_text(render_index(cfg))
     return cfg.rel(cfg.index_path)
 

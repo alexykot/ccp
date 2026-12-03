@@ -21,7 +21,7 @@ from tests.board_drill_fixture import Fixture
 from tests.board_quality_fixture import HOSTILE
 
 T0 = datetime(2026, 9, 1, tzinfo=timezone.utc)
-INF = {"half_life": 1e9, "min_pairs": 8, "k": None}
+INF = {"half_life": 1e9, "min_pairs": 8}
 
 
 def iso(t: datetime) -> str:
@@ -106,7 +106,7 @@ class Maths(unittest.TestCase):
         new = synthetic(60, bias=1.0, sigma_true=0.05, seed=2, start=60)
         by = {**old, **new}
         flat = calibrate.build(by, INF)["factors"]["baseline"]["wall"]["bias"]
-        recent = calibrate.build(by, {"half_life": 10, "min_pairs": 8, "k": None})["factors"]["baseline"]["wall"]["bias"]
+        recent = calibrate.build(by, {"half_life": 10, "min_pairs": 8})["factors"]["baseline"]["wall"]["bias"]
         self.assertGreater(flat, 1.3)
         self.assertLess(recent, 1.1)
 
@@ -114,8 +114,9 @@ class Maths(unittest.TestCase):
         by = {**synthetic(100, bias=1.0, sigma_true=0.3, fam="sf", seed=3),
               **synthetic(2, bias=5.0, sigma_true=0.01, fam="r2", seed=4, start=100),
               **synthetic(100, bias=2.0, sigma_true=0.3, fam="ops", seed=5, start=102)}
-        s = {"half_life": 1e9, "min_pairs": 8, "k": 10.0}
-        f = calibrate.build(by, s)["factors"]["baseline"]["wall"]
+        s = {"half_life": 1e9, "min_pairs": 8}
+        with mock.patch.object(calibrate, "_k", return_value=(10.0, "test")):  # the strength, held at 10
+            f = calibrate.build(by, s)["factors"]["baseline"]["wall"]
         r2, sf, ops = f["family"]["r2"], f["family"]["sf"], f["family"]["ops"]
         self.assertAlmostEqual(r2["weight"], 2 / 12, places=2)  # n / (n + k) with equal weights
         self.assertAlmostEqual(r2["raw"], 5.0, delta=0.1)
@@ -329,12 +330,13 @@ class Store(unittest.TestCase):
         c = calibrate.model(self.q)
         self.assertFalse(c["cached"])
         self.assertEqual(c["pairs"]["baseline"], 41)
-        p = Product({"estimate": {"calibration": {"half_life": 10}}})
-        try:
-            self.assertFalse(calibrate.model(self.q, p.cfg)["cached"])  # the settings are in the key
-            self.assertEqual(calibrate.settings(p.cfg)["half_life"], 10)
-        finally:
-            p.cleanup()
+        with mock.patch.dict(config.ESTIMATE_DEFAULTS, {"calibration": {"half_life": 10, "min_pairs": 8, "k": None}}):
+            p = Product()
+            try:
+                self.assertFalse(calibrate.model(self.q, p.cfg)["cached"])  # the settings are in the key
+                self.assertEqual(calibrate.settings(p.cfg)["half_life"], 10)
+            finally:
+                p.cleanup()
 
     def test_board_view_carries_calibrated_views_and_the_calibration(self):
         v = estimate.board_view(self.q)
@@ -440,22 +442,16 @@ class Forecast(unittest.TestCase):
 
 
 class Config(unittest.TestCase):
-    def test_the_calibration_block_is_checked(self):
-        for bad, msg in (({"half_life": 0}, "half_life"), ({"min_pairs": 2}, "min_pairs"), ({"k": "x"}, "calibration.k"),
-                         ("x", "estimate.calibration must be")):
-            p = Product({"estimate": {"calibration": bad}})
-            try:
-                with self.assertRaises(config.ConfigError) as cm:
-                    p.cfg
-                self.assertIn(msg, str(cm.exception))
-            finally:
-                p.cleanup()
-        p = Product({"estimate": {"calibration": {"half_life": 25, "min_pairs": 10, "k": 4}}})
+    def test_the_settings_are_the_blocks_constants(self):
+        p = Product()
         try:
-            self.assertEqual(calibrate.settings(p.cfg), {"half_life": 25.0, "min_pairs": 10, "k": 4.0})
+            self.assertEqual(calibrate.settings(p.cfg), {"half_life": 40.0, "min_pairs": 8})
         finally:
             p.cleanup()
-        self.assertEqual(calibrate.settings(None), {"half_life": 40.0, "min_pairs": 8, "k": None})
+        self.assertEqual(calibrate.settings(None), {"half_life": 40.0, "min_pairs": 8})
+        self.assertEqual((calibrate.HALF_LIFE, calibrate.MIN_PAIRS),
+                         (config.ESTIMATE_DEFAULTS["calibration"]["half_life"],
+                          config.ESTIMATE_DEFAULTS["calibration"]["min_pairs"]))
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

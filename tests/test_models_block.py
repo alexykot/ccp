@@ -106,10 +106,11 @@ class ImplementerPerTask(unittest.TestCase):
         self.assertEqual(self.pick(cfg, estimate_s=None), "opus")
         self.assertEqual(self.pick(cfg, kind="refactor", estimate_s=None), "sonnet")
 
-    def test_the_small_bound_is_inclusive_and_the_products(self):
-        cfg = self.cfg(workers={"small_estimate_minutes": 60})
-        self.assertEqual(self.pick(cfg, estimate_s=3600), "sonnet")
-        self.assertEqual(self.pick(cfg, estimate_s=3601), "opus")
+    def test_the_small_bound_is_inclusive(self):
+        cfg = self.cfg()
+        self.assertEqual(config.WORKERS_DEFAULTS["small_estimate_minutes"], 30)
+        self.assertEqual(self.pick(cfg, estimate_s=1800), "sonnet")
+        self.assertEqual(self.pick(cfg, estimate_s=1801), "opus")
 
     def test_the_refactor_choice_wins_when_both_apply(self):
         cfg = self.cfg({"implementer_small": "haiku", "implementer_refactor": "fable"})

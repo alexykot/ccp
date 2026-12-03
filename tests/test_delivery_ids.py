@@ -117,15 +117,6 @@ class CodeComments(unittest.TestCase):
         finally:
             p.cleanup()
 
-    def test_the_knob_turns_the_check_off(self):
-        p = product(no_delivery_ids=False)
-        try:
-            p.write("app/main.py", SRC + f"y = 2  # as ruled in {RULING}\n")
-            p.write("app/.claude.md", "# app\n\nAdded in 0012.\n")
-            self.assertEqual(pkgdocs.check(p.cfg), [])
-        finally:
-            p.cleanup()
-
     def test_strings_and_docstrings_are_not_comments(self):
         p = product()
         try:
@@ -215,8 +206,7 @@ class Config(unittest.TestCase):
             p.cleanup()
 
     def test_bad_values_are_refused(self):
-        for pd in ({"no_delivery_ids": "no"}, {"delivery_id_patterns": "RUL-1"},
-                   {"delivery_id_patterns": [""]}, {"delivery_id_patterns": ["("]}):
+        for pd in ({"delivery_id_patterns": "RUL-1"}, {"delivery_id_patterns": [""]}, {"delivery_id_patterns": ["("]}):
             p = Product({"language": "python", "package_docs": pd})
             try:
                 with self.assertRaises(config.ConfigError, msg=pd):
@@ -280,13 +270,6 @@ class TaskLog(unittest.TestCase):
             errs = pkgdocs.check(p.cfg)
             self.assertEqual(len(errs), 1, errs)
             self.assertRegex(errs[0], rf"lib/\.claude\.md:4:.*{re.escape(FINDING)}")
-        finally:
-            p.cleanup()
-
-    def test_the_off_switch_still_turns_real_ids_off(self):
-        p = self.scratch("Added by 0007-add-login.\n", no_delivery_ids=False)
-        try:
-            self.assertEqual(pkgdocs.check(p.cfg), [])
         finally:
             p.cleanup()
 

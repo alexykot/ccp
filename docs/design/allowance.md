@@ -58,7 +58,7 @@ into the seat's prompt and the optional gating rules, each needing the operator'
   and its `status`, `updated` and `review_point` lines left out (what the task said before the
   work): kind; the task-id family (the slug's first token, `ab` in `0179-ab-arm`, via `ids`); the
   areas (the first two path components of each backticked path citation; a citation is a path when it
-  has a slash or one of `estimate.path_suffixes`, default the built-in list); cited files that exist and their total lines; ADR
+  has a slash or one of the built-in suffixes, `EXTS` in `ccp/estimate.py`); cited files that exist and their total lines; ADR
   refs (count and numbers), spec refs, rule refs; dod_checks by id prefix, and the mutation and story
   mentions in them; dependencies; text length. Pure reads. The test modules depending on the cited
   paths are left out: no product exposes a dependents command the plane can call cheaply; phase B's
@@ -69,7 +69,7 @@ into the seat's prompt and the optional gating rules, each needing the operator'
   same family (2), shared areas (2, Jaccard) and ADRs (1.5, Jaccard, when either has any), and
   closeness in cited lines, dod_checks, text length and dependencies (0.5 each, `exp(-|log ratio|)`).
   Each score is halved for every 30 tasks merged since the candidate (recent tasks weigh more). The
-  class is the k best (`plane.json estimate.k`, 5–8; its default in `ESTIMATE_DEFAULTS`, `ccp/config.py`) among the tasks that share the
+  class is the 6 best (`K_DEFAULT` in `ccp/estimate.py`) among the tasks that share the
   family, an area or an ADR (tier `similar`); with fewer than 3 of those, the same kind (`kind`);
   then all (`all`). P50 and P90 (linear interpolation) of the class's actuals give each phase and
   the total. Tokens and cost choose their own class, from the tasks with telemetry only.
@@ -288,22 +288,22 @@ needs its own ruling from the operator.
 - **The pairs.** Each task with an actual is scored on the estimate it had before it started
   (phase A's rule). Per source (baseline, agent) and metric (wall, tokens, cost): (actual, P50,
   P90), with the estimate's kind and family, oldest merge first. Each pair weighs
-  0.5^(age / half-life), its age in merges among the source's pairs (`plane.json
-  estimate.calibration.half_life`, its default in `ESTIMATE_DEFAULTS`, `ccp/config.py`).
+  0.5^(age / half-life), its age in merges among the source's pairs (`HALF_LIFE`, 40, in
+  `ccp/calibrate.py`).
 - **The bias.** The weighted median of actual/P50, overall, by kind and by family. A group's log
   factor is shrunk toward its prior (a kind toward the overall, a family toward its kind) by
   n/(n+k), n its effective size (Kish). k is fitted (empirical Bayes): the pooled within-group
   variance of the log ratios gives each family median's sampling variance ((pi/2) sigma^2 / n), and
   DerSimonian-Laird's method of moments over the families gives the between-family variance
   tau^2, so k = (pi/2) sigma^2 / tau^2, within 5–100 (a group of 5 pairs carries at most half its
-  own weight); 10 with fewer than 3 families of 2+ pairs; `estimate.calibration.k` fixes it. A task
+  own weight); 10 with fewer than 3 families of 2+ pairs. A task
   takes its family's factor when the family has 2+ pairs, else its kind's, else the overall.
 - **The width.** After the bias, each pair needs s_i = log(actual/P50') / log(P90/P50) to be
   covered; s is the weighted 0.9 quantile of s_i, shrunk toward 1 by n/(n+20), never under 1
   (calibration widens a P90, never narrows one). One per source and metric. The widening stops at
   P90' = 4 x P50' (a raw band already wider keeps its own), so an already wide band is not raised to
   a power into a lognormal whose mean is many times its median.
-- **Too few pairs.** Fewer than `estimate.calibration.min_pairs` (its default in `ESTIMATE_DEFAULTS`) for a source and
+- **Too few pairs.** Fewer than `MIN_PAIRS` (8, in `ccp/calibrate.py`) pairs for a source and
   metric: factors 1.0, `fitted: false`, and the reason, in every place the factors show.
 - **Applied at read time.** P50' = P50 x bias, P90' = P50' x (P90/P50)^width.
   `estimate.latest(rs, source, calibrated=True, cal=model)` returns the row with the calibrated

@@ -1,9 +1,8 @@
 """A plane.json key that is not the product's to decide has one outcome (`config.KEY_OUTCOMES`, SPEC §29.3,
 ADR-0043 D9), and one loader applies it: a removed key is ignored with a warning, a merged key is read at its
 new place (and at its old one, with a warning, while the new is unset), a constant keeps a value the product sets
-other than the constant, with a warning, until no bound product sets it and the plane marks it ended: a value set
-for an ended constant is ignored, with a warning naming the key. `ccp upgrade status` lists each key a product
-still sets."""
+other than the constant, with a warning, until no bound product sets it and the plane ends it: an ended constant is
+a removed key that names its constant. `ccp upgrade status` lists each key a product still sets."""
 from __future__ import annotations
 
 import io
@@ -23,8 +22,6 @@ MACHINE_SCHEMA = json.loads((PLANE_ROOT / "contracts/machine.schema.json").read_
 # A test-only constant: a real key (so the loader knows it), registered here as the constant it is not in the plane.
 CONSTANT_KEY = "board.refresh_minutes"
 TEST_CONSTANT = {CONSTANT_KEY: config.Outcome(config.CONSTANT, value=config.BOARD_DEFAULTS["refresh_minutes"])}
-ENDED_CONSTANT = {CONSTANT_KEY: config.Outcome(config.CONSTANT, value=config.BOARD_DEFAULTS["refresh_minutes"],
-                                               ended=True)}
 
 
 def load(plane: dict[str, Any], *, bare: bool = True) -> tuple[config.Config, str]:
@@ -45,6 +42,31 @@ class Removed(unittest.TestCase):
         self.assertNotIn("statuses", cfg.task_log)
         self.assertIn("task_log.statuses is removed and ignored", err)
         self.assertEqual(cfg.unknown_keys, ())
+
+    def test_an_ended_key_set_in_plane_json_is_ignored_with_a_warning_naming_the_constant(self):
+        cfg, err = load({"task_log": {"max_checks": 3}})
+        self.assertEqual(cfg.task_log["max_checks"], 6)  # the block's constant, not the value set
+        self.assertEqual(err.count("task_log.max_checks"), 1, err)
+        self.assertIn("task_log.max_checks is removed and ignored: a constant in code, 6; delete it (SPEC §29.3)", err)
+        self.assertEqual(cfg.unknown_keys, ())
+        self.assertEqual(sum("task_log.max_checks" in n for n in cfg.key_notes), 1)
+
+    def test_an_ended_keys_value_is_not_read_by_key_so_nothing_inside_it_is_unknown(self):
+        cfg, err = load({"task_log": {"kinds": {"feature": {"nope": 1}}}, "estimate": {"calibration": {"nope": 1}}})
+        self.assertEqual(cfg.unknown_keys, ())
+        self.assertNotIn("unknown key", err)
+        self.assertEqual(cfg.estimate["calibration"], config.ESTIMATE_DEFAULTS["calibration"])
+        self.assertEqual(cfg.task_log["kinds"], config.TASK_LOG_DEFAULTS["kinds"])
+
+    def test_the_prompt_keys_are_plain_removed_keys_and_a_value_set_for_them_is_ignored(self):
+        cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
+        self.assertNotIn("keep_body", cfg.prompts)
+        self.assertNotIn("audit_keep_days", cfg.prompts)
+        self.assertIn("prompts.keep_body is removed and ignored: no prompt audit keeps the prompt text (§23.8)", err)
+        self.assertIn("prompts.audit_keep_days is removed and ignored: `ccp prompt` prunes no audit (§23.9)", err)
+        self.assertEqual(cfg.unknown_keys, ())
+        cfg, err = load({"prompts": {"keep_body": "yes", "audit_keep_days": 0}})  # no check: nothing reads them
+        self.assertNotIn("keep_body", cfg.prompts)
 
     def test_the_old_suite_summary_names_are_ignored_with_a_warning_each(self):
         cfg, err = load({"suite": {"summary": {"modules_ran_re": r"(\d+) ran", "modules_cached_re": r"(\d+) hit",
@@ -212,33 +234,6 @@ class Constants(unittest.TestCase):
         self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
         self.assertEqual(config.constant_override(CONSTANT_KEY), 5)
 
-    def test_an_ended_constant_set_to_another_value_is_ignored_with_a_warning_naming_it(self):
-        with mock.patch.dict(config.KEY_OUTCOMES, ENDED_CONSTANT):
-            cfg, err = load({"board": {"refresh_minutes": 9}})
-            self.assertEqual(cfg.board["refresh_minutes"], 5)  # the constant, not the value set
-            self.assertEqual(err.count(CONSTANT_KEY), 1, err)
-            self.assertIn("the value 9 set here is ignored", err)
-            self.assertIn("a constant in code (5)", err)
-            self.assertNotIn("still applies", err)
-            self.assertEqual(sum(CONSTANT_KEY in n for n in cfg.key_notes), 1)
-            self.assertEqual(config.constant_override(CONSTANT_KEY, 9, notes=[]), 5)
-            cfg, err = load({"board": {"refresh_minutes": 5}})  # its own value warns as before
-            self.assertEqual(cfg.board["refresh_minutes"], 5)
-            self.assertIn("is set to that value: delete it", err)
-            cfg, err = load({"board": {}})
-            self.assertEqual((cfg.board["refresh_minutes"], err), (5, ""))
-
-    def test_the_prompt_keys_are_the_ended_constants_and_a_value_set_for_them_is_ignored(self):
-        for key in ("prompts.keep_body", "prompts.audit_keep_days"):
-            self.assertTrue(config.KEY_OUTCOMES[key].ended, key)
-        cfg, err = load({"prompts": {"keep_body": True, "audit_keep_days": 7}})
-        self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
-        for key, value in (("prompts.keep_body", "True"), ("prompts.audit_keep_days", "7")):
-            self.assertEqual(err.count(key), 1, err)
-            self.assertIn(f"the value {value} set here is ignored", err)
-        cfg, err = load({"prompts": {"keep_body": "yes", "audit_keep_days": 0}})  # no check: nothing reads them
-        self.assertEqual((cfg.prompts["keep_body"], cfg.prompts["audit_keep_days"]), (False, None))
-
     def test_the_value_is_still_checked(self):
         with self.assertRaisesRegex(config.ConfigError, "board.refresh_minutes must be an integer"), \
                 redirect_stderr(io.StringIO()):
@@ -309,7 +304,17 @@ class Registry(unittest.TestCase):
         self.assertEqual(sorted(set(found) - own), sorted(config.KEY_OUTCOMES))
 
     def test_a_removed_or_merged_key_has_no_default_and_a_constant_is_its_default(self):
+        for key in config.ENDED:  # an ended key is removed and keeps its constant in its block
+            *path, name = key.split(".")
+            node: Any = config.BLOCK_DEFAULTS
+            for part in path:
+                node = node[part]
+            with self.subTest(key=key):
+                self.assertIn(name, node)
+                self.assertIn(repr(node[name]), config.KEY_OUTCOMES[key].why)
         for key, o in config.KEY_OUTCOMES.items():
+            if key in config.ENDED:
+                continue
             *path, name = key.split(".")
             node: Any = config.BLOCK_DEFAULTS
             for part in path:
@@ -372,16 +377,16 @@ class UpgradeStatus(UpgradeFixture, unittest.TestCase):
             self.assertIsNone(self.keys_step(board={"refresh_minutes": 5}))
             self.assertIsNone(self.keys_step(board={}))
 
-    def test_an_ended_constant_s_change_says_the_value_is_ignored(self):
-        with mock.patch.dict(config.KEY_OUTCOMES, ENDED_CONSTANT):
-            step = self.keys_step(board={"refresh_minutes": 9})
-            (found,) = step["keys"]
-            self.assertEqual((found["key"], found["outcome"], found["constant"], found["set"]),
-                             (CONSTANT_KEY, "constant", 5, 9))
-            self.assertTrue(found["change"].startswith(f"delete `{CONSTANT_KEY}`: it is a constant, 5"))
-            self.assertIn("yours (9) is ignored", found["change"])
-            self.assertNotIn("proposal", step["change"])
-            self.assertIsNone(self.keys_step(board={"refresh_minutes": 5}))
+    def test_an_ended_key_is_asked_to_be_deleted_as_removed(self):
+        step = self.keys_step(task_log={"max_checks": 3}, prompts={"keep_body": True})
+        listed = {k["key"]: k for k in step["keys"]}
+        self.assertEqual(set(listed), {"task_log.max_checks", "prompts.keep_body"})
+        self.assertEqual(listed["task_log.max_checks"]["outcome"], "removed")
+        self.assertEqual(listed["task_log.max_checks"]["change"],
+                         "delete `task_log.max_checks`: it is removed (a constant in code, 6)")
+        self.assertEqual(listed["prompts.keep_body"]["change"],
+                         "delete `prompts.keep_body`: it is removed (no prompt audit keeps the prompt text (§23.8))")
+        self.assertNotIn("proposal", step["change"])
 
 
 if __name__ == "__main__":

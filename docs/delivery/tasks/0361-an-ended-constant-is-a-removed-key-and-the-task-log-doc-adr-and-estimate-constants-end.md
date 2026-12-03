@@ -227,4 +227,42 @@ touch the same loader, so they are recorded as a clash; whichever lands second r
 
 ## Implementation notes
 
+- **Mechanism.** `ccp/config.py`: `Outcome.ended`, the `elif out.ended` branch of `constant_override`, the marking loop and
+  `upgrade.key_change`'s `ended` branch are gone. `_ENDED_KEYS` (block, defaults dict, keys) holds the 19 keys; each is
+  `Outcome(REMOVED, why=f"a constant in code, {value!r}")` with its value read from its block's dict, and `ENDED` is the
+  frozenset of their dotted keys. `prompts.keep_body` and `prompts.audit_keep_days` are plain `REMOVED` entries with their
+  own `why`, left `PROMPTS_DEFAULTS`; `_known(PROMPTS_DEFAULTS, old="prompts")` lists them so they are not reported unknown.
+- **Branches only another value reached, removed** (each besides the load checks and the index-off branches the task names):
+  `tasklog.check`'s `if soft_re` and its empty-`soft_words` arm; `pkgdocs.core_check`'s `if banned` and its empty
+  `banned_headings` arm; `pkgdocs.ids_check`'s `no_delivery_ids` early return; `config._task_log` (the per-kind merge of a
+  product's `kinds`, now `_merge` inline); `config.KIND_KEYS`; the nested shapes of `task_log.kinds` and
+  `estimate.calibration` in `_BLOCK_KEYS` (an ended key's value is dropped, so nothing inside it is read by key);
+  `config._ignored_keys` no longer reads a product's `review_points.file` (its `raw` parameter went);
+  `estimate.suffixes` and `cited`'s `cfg` parameter (the constant is null: always `EXTS`); `calibrate.settings`' `k` and
+  `fit_metric`'s fixed-`k` branch with its "set in plane.json" note (the constant's `k` is null). Readers of a constant
+  through the loaded block (`cfg.task_log["sections"]`, `cfg.estimate["k"]`, `models`' `small_estimate_minutes`, ...) are as
+  they were.
+- **Schema.** Each ended key keeps `default` (its constant; not the two prompt keys), `deprecated: true` and a description
+  `Removed (SPEC §29.3): ignored, with a warning. A constant in code, ...`; `type`, `enum`, `minimum`, `items`,
+  `properties` went.
+- **Bound products.** Re-read at the base: each bound product's integration-branch plane.json sets none of the 19 keys.
+- **Tests.** A test that set an ended key as a knob patches the block's defaults dict (`mock.patch.dict`:
+  `test_task_format`, `test_task_placeholders`, `test_prompt_review_refs`, `test_review_points`, `test_calibrate`), or
+  uses the constant (`test_models_block`, `test_prompt_model`, `test_doc_rules`, `test_spec_maintainer_task_ids`,
+  `test_binding_reader`, `test_estimate`, `test_allowance_windows`, `test_pkgdocs_config`, `test_tasklog`); the tests that
+  proved only that a value set applied or was refused at load went (`test_plane_config_defaults` two, `test_adr` three
+  bad values, `test_delivery_ids` two and a bad value, `test_plugin` two, `test_task_format.Kinds` bad block,
+  `test_calibrate` and `test_estimate` bad values, `test_prompt_model` two bad values). New: the four tests the task
+  names, and `Removed.test_an_ended_keys_value_is_not_read_by_key_so_nothing_inside_it_is_unknown`,
+  `Removed.test_the_prompt_keys_are_plain_removed_keys_and_a_value_set_for_them_is_ignored`,
+  `Index.test_a_task_log_index_a_product_sets_is_ignored_and_its_index_is_kept` and
+  `Config.test_the_settings_are_the_blocks_constants`.
+- **F10, F11.** The no-body assert stays in `Write`, `Writer.test_the_argv_prompt_is_replaced_and_no_text_is_kept` and
+  `PromptAudit.test_an_audit_has_the_hash_and_no_text`; it went from the architect audit test, the team spawn test and
+  `EstimatorAudit`, and `PromptAudit.test_the_ended_keys_a_product_still_sets_keep_no_text_and_prune_no_audit` and its
+  `plane` helper went. Both package docs name `prune_candidates`.
+- **Docs.** `docs/design/plugin.md`'s two `task_log.index: false` passages go; `docs/design/allowance.md` names the
+  built-in suffixes, class size (`K_DEFAULT`) and calibration figures (`HALF_LIFE`, `MIN_PAIRS`) as the plane's;
+  `writing-tasks/SKILL.md` says the plane's kind table. SPEC §5.7 and §21.3 carry the signed text (`verify spec-text`: ok).
+
 ## Verification notes

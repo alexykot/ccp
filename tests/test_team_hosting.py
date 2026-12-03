@@ -29,7 +29,6 @@ class TestRunner(TeamCase):
         w = json.loads((self.q / "work.json").read_text())
         self.assertEqual((w["status"], w["scope"], w["runner_tasks_done"]), ("running", ["0001-a", "0002-b"], 0))
         self.assertTrue((self.q / res["prompt_ref"]).is_file())
-        self.assertNotIn("prompt_body", json.loads((self.q / res["prompt_ref"]).read_text()))  # §23.8: no text kept
         ev = [e for e in self.events() if e["type"] == "runner"]
         self.assertEqual((ev[-1]["op"], ev[-1]["actor"]), ("spawn", lib.LEAD))
 

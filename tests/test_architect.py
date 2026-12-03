@@ -394,7 +394,6 @@ class RuleChangesAndShape(Harness):
         argv = json.loads(Path(str(self.report) + ".argv").read_text())
         prompt = argv[argv.index("-p") + 1]
         audit = json.loads(sorted((self.q / "prompts" / "architect").glob("*_architect-pass.json"))[-1].read_text())
-        self.assertNotIn("prompt_body", audit)
         self.assertEqual(audit["prompt_sha256"], hashlib.sha256(prompt.encode()).hexdigest())
         self.assertEqual(audit["prompt_chars"], len(prompt))
         self.assertEqual(audit["argv"][audit["argv"].index("-p") + 1], "<prompt>")

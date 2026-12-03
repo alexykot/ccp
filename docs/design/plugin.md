@@ -56,10 +56,7 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 - **The run checkout.** `scripts/run-checkout.sh install|update|status`: `install` clones the
   repository's origin to `CCP_RUN_CHECKOUT` (default: `control-plane-run` beside the clone's main
   worktree) and points the `ccp` symlink on PATH (`CCP_BIN_LINK`, default `~/.local/bin/ccp`) at it.
-- **INDEX.** With `task_log.index: false`, `ccp tasks check` requires no index, no command writes
-  one, and the plane's readers (those in `lib.py` and `architect.py`, and
-  `spec_maintainer.dependency_map` through `ccp/tasklog.py`) read the task files.
-  `render_index` is documented as frozen at its five fields; the extra fields (`merge_sha`,
+- **INDEX.** `render_index` is documented as frozen at its five fields; the extra fields (`merge_sha`,
   `done_at`, …) go to `board.json`.
 - **The docs warning.** `ccp docs check` warns on tracked files matching
   `/control-plane(-run)?/(bin/ccp|scripts/|templates/|plugin/|projects/|SPEC.md)`, except under
@@ -79,7 +76,6 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 2. A change in the development checkout (a branch, an uncommitted edit) changes nothing a product
    runs; after a merge and a pull of the run checkout, the next `ccp` call and session use it.
 3. `ccp` warns when the run checkout is dirty, off `main`, or behind `origin/main`.
-4. With `task_log.index: false`, `ccp tasks check` passes without an index.
-5. `ccp docs check` warns on a plane checkout path in a product doc.
-6. The runner spawns as the plugin's `ccp:delivery-runner` teammate, with the plugin's idle
+4. `ccp docs check` warns on a plane checkout path in a product doc.
+5. The runner spawns as the plugin's `ccp:delivery-runner` teammate, with the plugin's idle
    hook.
