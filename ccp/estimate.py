@@ -125,7 +125,7 @@ def latest(rs: list[dict[str, Any]], source: str, before: str | None = None, *, 
     if not calibrated or r is None or source not in SOURCES:
         return r
     if cal is None:
-        raise ValueError("latest(calibrated=True) needs the calibration model (cal=calibrate.model(q, cfg))")
+        raise ValueError("latest(calibrated=True) needs the calibration model (cal=calibrate.model(q))")
     from ccp import calibrate  # noqa: PLC0415
     c = calibrate.apply(r, cal.get("factors"), source) or {}
     return {**r, "total": c.get("total"), "tokens": c.get("tokens"), "cost_usd": c.get("cost_usd"),
@@ -723,7 +723,7 @@ def board_view(q: Path, limit: int = 400, cfg: Config | None = None) -> dict[str
     from ccp import calibrate  # noqa: PLC0415
     by = all_rows(q)
     try:
-        cal = calibrate.model(q, cfg, by)
+        cal = calibrate.model(q, by)
     except Exception as exc:  # noqa: BLE001  (the raw estimates stand without it)
         cal = {"_error": f"{type(exc).__name__}: {exc}"[:200]}
     fac = cal if "factors" in cal else None

@@ -1081,6 +1081,14 @@ class RevertLines(unittest.TestCase):
         for rng in ("2,5", "5,2", "2-3,5", "2,,5", "2,", ",5", "0,5", "2-x"):
             self.assertEqual(mutate.RANGES_RE.fullmatch(rng) is not None, rng in ("2,5", "5,2", "2-3,5"), rng)
 
+    def test_a_range_of_more_than_nine_digits_is_refused_with_exit_2(self):
+        for rng in ("1234567890", "2-" + "9" * 5000, "2,1234567890-1234567891"):
+            with self.assertRaises(QueueError) as cm:
+                mutate._ranges(f"rep.txt:{rng}", "rep.txt", rng, 7)
+            self.assertEqual(cm.exception.code, 2, rng[:20])
+            self.assertIn(f"lines {rng.split(',')[-1]} are not a range of rep.txt's 7 lines", str(cm.exception))
+        self.assertEqual(mutate._ranges("rep.txt:1-7", "rep.txt", "1-7", 7), [(1, 7)])
+
     def test_a_last_line_without_its_newline(self):
         self.assertEqual(mutate._revert_lines(b"a\nB", b"a\nb\n", [(2, 2)]), b"a\nb\n")
         self.assertEqual(mutate._revert_lines(b"a\nb", b"a\nb\n", [(2, 2)]), b"a\nb\n")

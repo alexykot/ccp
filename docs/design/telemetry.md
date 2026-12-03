@@ -9,7 +9,7 @@ teammate or a subagent, and document `agent_id` only on trace spans. The first i
 is to run one real task with telemetry on and establish the join key. **At least 99% of that
 task's tokens must be attributed to a run.** If `agent.name` is not enough, use the trace spans
 (`agent_id`, `parent_agent_id`), with `OTEL_TRACES_EXPORTER` added and received the same way.
-§8.4 records what the spike found.
+"The headless spike's results", below, records what the spike found.
 
 ## The headless spike's results
 
@@ -63,17 +63,10 @@ JSON receiver.
   - It keeps `api_request` log records in `board/usage-requests.jsonl` and `claude_code.llm_request`
     spans in `board/usage-spans.jsonl`, numbers and ids only, never content.
   - It routes by the resource attribute `ccp.project_id` to the queue named in the plane's binding
-    (`CCP_BINDINGS_DIR` overrides the directory, for tests). A record for an unknown project is
-    dropped and counted. Metrics are accepted and ignored. *(Superseded the same day by §24.3:
-    session routing, and the system sink instead of dropping.)*
+    (`CCP_BINDINGS_DIR` overrides the directory, for tests). A record with no known project goes
+    by session or to the system sink (the routing order, below). Metrics are accepted and ignored.
   - `ccp otel install|uninstall|status` manage the launchd agent `<prefix>.control-plane.otel` (`CCP_LAUNCHD_PREFIX`, default `dev.ccp`),
     which runs it from the run checkout. `ccp otel …` needs no product checkout.
-- **`ccp otel env --project ID`** prints the static `env` block a product's `.claude/settings.json`
-  carries: `CLAUDE_CODE_ENABLE_TELEMETRY`, `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA`, the logs and traces exporters, `http/json`, the endpoint, and
-  `OTEL_RESOURCE_ATTRIBUTES=ccp.project_id=ID`. A plugin cannot set environment, so this block is
-  part of the product's anchor (§4.3). It names the project, not a plane version. *(Superseded
-  the same day by §24: Claude Code ignores this block in project settings; `ccp otel env` now
-  prints the user-settings block, without a project.)*
 - **`ccp usage [--task ID] [--json]`** (`ccp/usage.py`) folds the join of docs/design/telemetry.md into per-run and
   per-seat tokens, cost, observed models and efforts. It also gives coverage (the share of tokens
   attributed), how each request was attributed, and which agent ids lie behind unattributed tokens.
@@ -121,10 +114,7 @@ JSON receiver.
   (ccp.project_id=<id>) for the project, and the six enabling variables for user settings
   (~/.claude/settings.json) or the shell, and says which goes where. `ccp otel env --project <id>`
   checks the id against the bindings and prints `{"project": {"path", "env"}, "user": {"path",
-  "env"}, "note"}`; without `--project` it prints the user block as before.
-  *Replaces* §24's "Claude Code ignores these keys in a
-  project's `.claude/settings.json` (§24.3), so a product carries none of them" (now: none of
-  the six) and an earlier change `--project is retired` warning. The routing order is unchanged.
+  "env"}, "note"}`; without `--project` it prints the user block.
 - **The routing order** (`ccp/otel.py`):
   1. resource `ccp.project_id` → the binding's queue (set by the product's settings, or by a
      process env);

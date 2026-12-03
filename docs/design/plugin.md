@@ -30,11 +30,9 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 
 ## Implementation notes
 
-- **Layout.** `plugin/` holds what used to be templates: `plugin/agents/delivery-*.md` (was
-  `templates/claude-agents/`); `plugin/skills/architect/` (was `templates/claude-skills/architect/`);
-  `plugin/skills/{spec-maintainer,review-triage,writing-tasks}/SKILL.md` (was
-  `templates/docs-delivery/{SPEC-MAINTAINER,REVIEW-TRIAGE,WRITING-tasks}.md`); `plugin/orientation.md`
-  (was `templates/docs-delivery/CONTROL-PLANE.md`); `plugin/hooks/` (was `templates/claude-hooks/`).
+- **Layout.** `plugin/` holds `plugin/agents/delivery-*.md`; `plugin/skills/architect/`;
+  `plugin/skills/{spec-maintainer,review-triage,writing-tasks}/SKILL.md`; `plugin/orientation.md`; and
+  `plugin/hooks/`.
   `.claude-plugin/marketplace.json` names `./plugin`; `claude plugin validate` passes. The plugin has
   no `version`, so each commit on `main` is a version (Claude Code's rule), which is how "merged is
   released" reaches plugin users.
@@ -60,8 +58,6 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 - **The docs warning.** `ccp docs check` warns on tracked files matching
   `/control-plane(-run)?/(bin/ccp|scripts/|templates/|plugin/|projects/|SPEC.md)`, except under
   `docs/delivery/tasks/`, `docs/delivery/reviews/` and `.control-plane/`.
-- **The protocol doc.** `spec_maintainer.protocol_doc: plugin:ccp:spec-maintainer` resolved
-  to the plugin's skill file while the headless maintainer existed.
 - **Checked live.** A headless session with `--plugin-dir plugin`, in a product holding only
   `plane.json`, had the orientation and saw the four `ccp:` agent types and the four skills.
 - **Fenced tests.** An early draft of the removed cloud-state work wrote `state/*` branches into the

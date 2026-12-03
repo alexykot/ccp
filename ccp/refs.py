@@ -195,17 +195,6 @@ class Ids:
         m = self._adr_num_re.search(str(arg or ""))
         return self.adr_id(int(m.group(1))) if m else str(arg)
 
-    # ------------------------------------------------------------------ SPEC refs
-
-    @cached_property
-    def spec_ref_re(self) -> re.Pattern[str]:
-        """A SPEC section ref or range: `S12`, `S3–S5`, `S3 to S5` (groups: first, last)."""
-        p = re.escape(self.spec_prefix)
-        return re.compile(rf"\b{p}(\d{{1,3}})(?:\s*(?:–|—|-|to)\s*{p}(\d{{1,3}}))?\b")
-
-    def spec_ref(self, n: int) -> str:
-        return f"{self.spec_prefix}{n}"
-
     # ------------------------------------------------------------------ house rules and review points
 
     @cached_property

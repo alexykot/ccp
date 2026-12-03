@@ -224,7 +224,7 @@ def calibration(q: Path, cfg: Config | None = None) -> str:
     by = est.all_rows(q)
     if not any(est.latest(rs, "actual") for rs in by.values()):
         return "No task has actuals yet."
-    return calibrate.prompt_text(calibrate.model(q, cfg, by), B_CALIB)
+    return calibrate.prompt_text(calibrate.model(q, by), B_CALIB)
 
 
 def _criteria_text() -> str:
