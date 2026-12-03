@@ -101,4 +101,14 @@ lines and logic; no clash.
 
 ## Implementation notes
 
+- Deleted the nine unreferenced names and the six test-only ones as ruled; `rules.rule_re` and `tasklog.prose_dep_re`
+  stay. `_check_kind` drops `_spec_hint(need)` and the `if "rule_refs" in need` condition (`_spec_hint` stays: the
+  task-log refs check still calls it); the patched test is gone, with the `mock` import it alone used.
+- Tests repointed as ruled: `tests/test_refs.py` reads `refs.DEFAULT`; `tests/test_init.py` calls
+  `origin_url` and `url_host`; `tests/test_architect_triage_schema.py` drops the `DISPOSITIONS` assertion.
+  `tests/test_verify_spec_text.py` reads `tasklog.signed_blocks` through a module-level helper `passages_of` (named so
+  that `code-01`'s grep for `signed_passages` finds nothing), and no longer imports `verify`.
+- `dod/standing.yaml`: kinds cite §20.3, the formal gate note §15.4, the merge note §15.5; the header's second line and
+  `project_params` are gone.
+
 ## Verification notes

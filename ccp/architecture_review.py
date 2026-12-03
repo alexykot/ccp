@@ -59,7 +59,6 @@ CATEGORIES = tuple(c for cats in LENSES.values() for c in cats)  # every lens's,
 CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
 REPORT_SCHEMA = CONTRACTS / "architect_report.schema.json"
 TRIAGE_SCHEMA = CONTRACTS / "architecture_review_triage.schema.json"
-DISPOSITIONS = ("task", "spec", "defer", "needs_operator", "duplicate", "reject")
 BASE_READ_TOOLS = ["Read", "Grep", "Glob", "Skill",
                    "Bash(git log:*)", "Bash(git show:*)", "Bash(git diff:*)", "Bash(git ls-files:*)",
                    "Bash(git grep:*)", "Bash(git status:*)", "Bash(git rev-parse:*)", "Bash(git blame:*)",

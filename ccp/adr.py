@@ -14,7 +14,6 @@ from typing import Any, NamedTuple
 from ccp import graph, mdsection, refs, reviewpoints
 from ccp.config import ADR_DEFAULTS, Config
 
-FILE_RE = refs.DEFAULT.adr_file_re  # the default; a product may set ids.adr (refs.py)
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*?))?[ \t]*$")
 PLAIN_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 REQUIRED = ("id", "title", "status", "date")

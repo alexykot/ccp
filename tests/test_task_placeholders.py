@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import unittest
-from unittest import mock
 
 from ccp import config, tasklog
 from tests.helpers import PLANE_ROOT, Product
@@ -139,17 +138,6 @@ class EmptySpecRefs(unittest.TestCase):
         self.p.task("0001-a")
         front(self.p, "0001-a", 'spec_refs: ["S1"]', "kind: feature\nspec_refs: []")
         self.assertIn("in `adr_refs`, and cite them", self.errs())
-
-    def test_a_kind_with_its_own_refs_naming_spec_refs_gets_the_hint(self):
-        kinds = {"feature": {"refs_any": ["spec_refs"], "forbid": []},
-                 "refactor": {"refs_any": ["rule_refs"], "forbid": ["spec_refs"]}}
-        with mock.patch.dict(config.TASK_LOG_DEFAULTS, {"kinds": kinds}):
-            self.p = Product({"architect": {"shape_from_task": "0001"}})
-            self.p.task("0001-a")
-            front(self.p, "0001-a", 'spec_refs: ["S1"]', "spec_refs: []")
-            e = self.errs()
-        self.assertIn("0001-a.md: a feature cites spec_refs — list the SPEC sections", e)
-        self.assertIn("in `spec_refs` and cite them", e)  # today's hint: the kind's own refs name no adr_refs
 
     def test_a_refactor_is_not_told_to_cite_the_spec(self):
         self.p = Product({"architect": {"shape_from_task": "0001"}})
