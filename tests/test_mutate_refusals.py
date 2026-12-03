@@ -101,11 +101,12 @@ class TextMutants(PlainFiles):
         msg = self.refused(mutate.parse, self.root, "calc.py:3:return=>yield", self.root)
         self.assertIn("line 3", msg)
         self.assertIn("does not start on", msg)
-        self.assertIn("line 99", self.refused(mutate.parse, self.root, "calc.py:99:return=>yield", self.root))  # past the end
+        # past the file's end
+        self.assertIn("line 99", self.refused(mutate.parse, self.root, "calc.py:99:return=>yield", self.root))
         self.assertIn("line 0", self.refused(mutate.parse, self.root, "calc.py:0:return=>yield", self.root))
         (self.root / "calc.py").write_text("a = a\n")
         self.assertIn("starts 2 times on line 1", self.refused(mutate.parse, self.root, "calc.py:1:a=>b", self.root))
-        self.assertIn("a line", self.refused(mutate.parse, self.root, "calc.py:1:=>b", self.root))
+        self.assertIn("<file>:<line>:<old>=><new>", self.refused(mutate.parse, self.root, "calc.py:1:=>b", self.root))
 
     def test_a_line_anchored_mutant_is_one_row_of_its_own_and_works_under_together(self):
         two = mutate.parse(self.root, "calc.py:2:return=>yield", self.root)
@@ -114,7 +115,8 @@ class TextMutants(PlainFiles):
         self.assertEqual(len({two["digest"], six["digest"], plain["digest"]}), 3)
         self.assertEqual(two["digest"], mutate.parse(self.root, "calc.py:2:return=>yield", self.root)["digest"])
         # under --together the line is a line of the file as the earlier parts leave it
-        parts = [mutate.parse(self.root, s, self.root, False) for s in ("calc.py:def add(a, b):\n=>", "calc.py:5:return=>yield")]
+        parts = [mutate.parse(self.root, s, self.root, False)
+                 for s in ("calc.py:def add(a, b):\n=>", "calc.py:5:return=>yield")]
         mutate.together(parts, {"calc.py": CALC.encode()})
         self.assertIn("line 6", self.refused(mutate.together, [mutate.parse(self.root, s, self.root, False) for s in (
             "calc.py:def add(a, b):\n=>", "calc.py:6:return=>yield")], {"calc.py": CALC.encode()}))
