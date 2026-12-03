@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import subprocess
+import tempfile
 import threading
 import time
 import unittest
@@ -13,11 +14,13 @@ from pathlib import Path
 from unittest import mock
 
 from ccp import architect, config
+from ccp import architecture_review as ar
 from ccp.queue import lib
 from tests.git_helpers import git
 from tests.architect_fixture import FINDING, Harness
 
 
+PASS, SHAPE = (f"{prefix}-20261203T000000Z-0001" for prefix in ar.PREFIXES)  # a pass's review id, a shape's
 RULE_COST = {**FINDING, "id": "F02", "title": "Legacy ids kept alive", "category": "rule-cost",
              "fix": "decide", "needs_decision": True, "proposal": "Ask whether old rows may be rewritten."}
 
@@ -178,6 +181,39 @@ class PassIsEnforced(Harness):
         self.stub_report([])
         self.assertEqual(self.dpj("architect", "run", "--scope", "0001,0002")[1]["outcome"], "no_findings")
         self.assertEqual(self.ccp("tasks", "next", "--scope", "0001,0002")[0], 3)  # closed: nothing ready
+
+    def test_a_scope_of_architect_pass_fixes_calls_no_closing_pass(self):
+        """§19.6 trigger 2: a review point whose tasks all cite an architect pass calls no closing pass."""
+        self.merge(1, review_refs=[f"{PASS}#F01"])
+        self.merge(2, review_refs=[f"{PASS}#F02", f"{SHAPE}#F01"])
+        code, out, err = self.ccp("tasks", "next", "--scope", "0001,0002")
+        self.assertEqual(code, 3, out + err)  # closed: nothing ready, no pass due
+        self.assertNotIn("review point closes", out + err)
+
+    def test_a_scope_with_a_task_citing_no_pass_still_calls_its_closing_pass(self):
+        self.merge(1, review_refs=[f"{PASS}#F01"])
+        self.merge(2, review_refs=[f"{SHAPE}#F01"])
+        code, out, _ = self.ccp("tasks", "next", "--scope", "0001,0002")
+        self.assertEqual(code, 4)
+        self.assertIn("review point closes", out)
+
+    def test_architect_pass_fixes_still_count_toward_the_cadence(self):
+        for n in range(1, 9):
+            self.merge(n, review_refs=[PASS])
+        self.assertEqual(self.ccp("tasks", "next")[0], 4)
+
+    def test_a_missing_plugin_skill_refuses_the_pass_and_the_triage(self):
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(ar, "PLUGIN_DIR", Path(empty)):
+            code, _, err = self.ccp("architect", "run", "--force")
+        self.assertNotEqual(code, 0)
+        self.assertIn("no architect skill: the plugin's is missing", err)
+        self.stub_report([FINDING])
+        code, res, _ = self.dpj("architect", "run", "--force")
+        self.assertEqual((code, res["outcome"]), (0, "reported"), res)
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(ar, "PLUGIN_DIR", Path(empty)):
+            code, _, err = self.ccp("architect", "triage", res["review_id"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("the review-triage protocol (the plugin's skill)", err)
 
     def test_nothing_ready_and_a_due_pass_exits_4(self):
         for n in range(1, 9):

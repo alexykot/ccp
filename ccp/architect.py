@@ -10,7 +10,7 @@ the task-log owner triages it under the plugin's `review-triage` skill. Everythi
 
 - **cadence:** `every_n_tasks` times the slots (`parallel.max_in_flight`, 1 when tasks run one at a time) tasks
   done since the last pass, or `max_days` with at least one;
-- **a review point closing:** every task in the scope `ccp tasks next` was given is done;
+- **a review point closing:** every task in the scope `ccp tasks next` was given is done, unless each cites a pass;
 - **friction:** `notes_due` times the slots distinct tasks with a worker's friction note since the last pass;
 - **drift:** `ccp health` drift (on active time: wall time less waits), or a budget failing, that the last
   pass did not see and no `pending` task cites in its `rule_refs`.
@@ -160,6 +160,13 @@ def _covered(st: dict[str, Any], ids: set[str]) -> bool:
                and ids <= set(r.get("done") or []) for r in st["reviews"].values())
 
 
+def _cites_a_pass(task: dict[str, Any]) -> bool:
+    """The task cites an architect pass in `review_refs` (§19.6 trigger 2): a ref's review id, the part before
+    `#`, carries a pass's prefix, not a shape's."""
+    return any(str(ref).split("#", 1)[0].split("-", 1)[0] == ar.PREFIXES[0]
+               for ref in tasklog._as_list(task.get("review_refs")))
+
+
 def shape_due(cfg: Config, tasks: list[dict[str, Any]]) -> list[str]:
     """ADRs that pending tasks cite with no shaping record and no waiver (§19.6); `ccp tasks check`
     is what enforces it."""
@@ -225,7 +232,8 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
     scope_ids = {str(t.get("task_id")) for t in tasks if scope and tasklog.in_scope(str(t.get("task_id")), scope)}
     if not last:  # §19.6: before the first pass a review point counts its tasks from the adoption point
         scope_ids = {tid for tid in scope_ids if from_adoption(tid)}
-    if adopted and scope_ids and scope_ids <= done and not _covered(st, scope_ids):
+    if adopted and scope_ids and scope_ids <= done and not _covered(st, scope_ids) \
+            and not all(_cites_a_pass(t) for t in tasks if str(t.get("task_id")) in scope_ids):
         reasons.append(("review_point", "review point closes: every task in scope is done", -1))
     # Before the first pass, only the tasks from the adoption point count.
     noted = len(noted_tasks(health.notes(q, last.get("started_at")), (lambda _: True) if last else from_adoption))
