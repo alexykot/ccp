@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from ccp import board, calibrate, config, forecast
+from ccp import board, calibrate, forecast
 from tests.helpers import TASK, Product, machine_file
 from tests.board_drill_fixture import HASH_STUB, Fixture
 from tests.board_quality_fixture import HOSTILE, _hostile

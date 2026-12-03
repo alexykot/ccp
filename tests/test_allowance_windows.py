@@ -8,7 +8,6 @@ import io
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
-from unittest import mock
 
 from ccp import config, estimate, estimator, forecast, usage
 from ccp.queue import QueueError
@@ -131,6 +130,15 @@ class Windows(unittest.TestCase):
         p = self.product({})
         rec = self.sample(p, {"seven_day": {"utilization": None, "resets_at": "2026-11-09T08:00:00+00:00"}})
         self.assertEqual((rec["seven_day"], rec["resets_at"]), (None, "2026-11-09T08:00:00+00:00"))
+        self.assertNotIn("weekly_window", rec)
+
+    def test_a_window_with_no_figure_is_not_named(self):
+        p = self.product({})
+        rec = self.sample(p, {"seven_day": {"utilization": 40.0, "resets_at": "2026-11-09T08:00:00+00:00"},
+                              "five_hour": {"utilization": None, "resets_at": "2026-11-05T08:00:00+00:00"}})
+        self.assertEqual(rec["weekly_window"], "seven_day")
+        self.assertNotIn("session_window", rec)
+        self.assertEqual(rec["five_hour_resets_at"], "2026-11-05T08:00:00+00:00")
 
 
 class ConfigChecks(unittest.TestCase):

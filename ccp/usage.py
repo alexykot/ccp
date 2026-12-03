@@ -1153,8 +1153,9 @@ def session_gate(cfg: Config, q: Path, tid: str, step: str) -> list[str]:
     """§25.4: when the latest good sample (§25.1) shows the session window at or past the park % and its
     reset still ahead (with no reset time, only while that sample is in force), park `tid` and refuse
     (exit 6); otherwise lift any park the task had once the window is free (the reading in force shows it
-    known and under the park, or no 5-hour limit; or the latest good sample's reset has passed), and warn from the arm % while no wake is armed for this window. With no good sample whose window
-    is still open nothing parks. Best effort: any failure but the park itself is a warning (`session_step`)."""
+    known and under the park, or no 5-hour limit; or the latest good sample's reset has passed), and warn
+    from the arm % while no wake is armed for this window. With no good sample whose window is still open
+    nothing parks. Best effort: any failure but the park itself is a warning (`session_step`)."""
     rec = latest_good(q)
     t = now()  # the one clock (§25.1)
     live = rec if fresh(rec, t) else None
