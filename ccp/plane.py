@@ -26,7 +26,6 @@ from ccp.queue import (LEGACY_DIR, QueueError, actor, emit, iso, leftover_entrie
                        script_drift, script_findings)
 
 FREQUENCIES = ("per-task", "per-run", "once")
-DECISIONS = ("accepted", "merged", "declined")
 STALE_DAYS = 7  # §31.4: an open proposal untouched this long is flagged
 
 

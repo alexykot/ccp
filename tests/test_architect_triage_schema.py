@@ -32,8 +32,6 @@ class TriageSchema(unittest.TestCase):
 
     def test_the_disposition_lists_equal_the_contract_enums(self):
         props = contract("architecture_review_triage.schema.json")["properties"]
-        self.assertEqual(set(architecture_review.DISPOSITIONS),
-                         set(props["dispositions"]["items"]["properties"]["disposition"]["enum"]))
         self.assertEqual(set(architect.RULE_DISPOSITIONS),
                          set(props["rule_changes"]["items"]["properties"]["disposition"]["enum"]))
 

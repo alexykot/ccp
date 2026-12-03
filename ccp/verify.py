@@ -1276,12 +1276,6 @@ def _note_run(cfg: Config, queue: Path, rec: dict[str, Any]) -> str | None:
         return None
 
 
-def signed_passages(text: str) -> list[tuple[int, str]]:
-    """§3.5, §15.2: `tasklog.signed_blocks` without the file each block names: (line number in the file, passage)."""
-    from ccp import tasklog  # noqa: PLC0415
-    return [(n, passage) for n, passage, _ in tasklog.signed_blocks(text)]
-
-
 _HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
@@ -1446,7 +1440,6 @@ def spec_text(cfg: Config, task: str, base: str | None = None, head: str | None 
 # §15.4: the result of a check verify could not run, recorded after its task closed.
 LATER_SUFFIX = ".later.jsonl"
 EVIDENCE_MAX = 500
-LATER_STATES = ("open", "passed", "failed")
 
 
 def later_path(queue: Path, task_id: str) -> Path:

@@ -135,14 +135,6 @@ def url_host(url: str) -> str | None:
     return scp.group(1).lower() if scp and len(scp.group(1)) > 1 else ""
 
 
-def origin_host(root: Path) -> str | None:
-    """The host of the product's `origin` URL (lowercased), "" for a local path or a URL with none,
-    None when there is no origin or its URL does not parse. Only the host is kept: a URL may carry
-    credentials."""
-    url = origin_url(root)
-    return url_host(url) if url else None
-
-
 def is_github(host: str | None) -> bool:
     return host is not None and (host == "github.com" or host.endswith(".github.com"))
 

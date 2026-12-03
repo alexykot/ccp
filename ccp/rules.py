@@ -26,7 +26,6 @@ def rule_re(ids: refs.Ids = refs.DEFAULT) -> re.Pattern[str]:
     return re.compile(rf"^\s*[-*]\s+\*\*({ids.rule_pattern})\*\*")
 
 
-RULE_RE = rule_re()
 CHECK_LINE_RE = re.compile(r"^\s*`?check\s*:\s*`?([a-z]+)`?(?:\s*[—–-]+\s*(.*))?", re.I)
 CHECK_KINDS = {"pass": "pass", "budget": "budget", "command": "command", "cmd": "command", "docs": "docs"}
 STARTER_LINE_RE = re.compile(r"^\s*`?starter\s*:\s*`?([a-z0-9][a-z0-9-]*)`?\s*$")

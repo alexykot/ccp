@@ -81,7 +81,6 @@ KINDS = ("feature", "refactor")
 # §3.5: the operator sign-offs a task may declare (`sign_off:`): `brief`, on text known when the task is
 # written, recorded before the claim; `build`, on text the build finds, recorded after verify for the PR head.
 SIGN_OFF_STAGES = ("brief", "build")
-REFACTOR_REFS = ("rule_refs", "review_refs")  # the plane's refactor rule (TASK_LOG_DEFAULTS["kinds"])
 WAIVER_RE = re.compile(r"^waived\s*[—–:-]+\s*\S")
 ADR_LINE_RE = re.compile(r"^\W*adr\W*:(.*)$", re.I | re.M)
 # Runtime state (SPEC §4, contracts/task.schema.json) lives in the queue, never in a task file.
@@ -156,7 +155,6 @@ def prose_dep_re(width: int) -> re.Pattern[str]:
         rf"dependent on|requires|prerequisite|until|after|once)\s+(?:task\s+)?`?(\d{{{width}}})(?![-/.:]?\d)", re.I)
 
 
-PROSE_DEP_RE = prose_dep_re(refs.DEFAULT.task_width)
 
 
 def _strip_comment(v: str) -> str:
@@ -629,8 +627,8 @@ def _check_kind(cfg: Config, t: dict[str, Any], rel: str) -> list[str]:
         return errs
     need = kind_refs(cfg, kind)
     if not any(_as_list(t.get(k)) for k in need):
-        errs.append(f"{rel}: a {kind} cites " + " or ".join(REF_LABELS.get(k, k) for k in need) + _spec_hint(need))
-    for r in _as_list(t.get("rule_refs")) if "rule_refs" in need else []:
+        errs.append(f"{rel}: a {kind} cites " + " or ".join(REF_LABELS.get(k, k) for k in need) ))
+    for r in _as_list(t.get("rule_refs")):
         if not refs.ids(cfg).is_rule_id(r):
             errs.append(f"{rel}: rule_refs entry {r!r} is not a house-rule id ({refs.ids(cfg).rule_shape})")
     return errs

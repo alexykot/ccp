@@ -146,7 +146,6 @@ def launchd_reload(label: str, plist: Path, want_running: bool) -> dict[str, Any
     out.update({"ok": ok, "bootstrap_attempts": attempts, "loaded": loaded, "state": state,
                 **({"error": err} if err else {})})
     return out
-TASK_ID_RE = refs.DEFAULT.task_id_re  # the default; task_meta checks the product's width (refs.py)
 
 
 class QueueError(Exception):

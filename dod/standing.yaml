@@ -1,5 +1,4 @@
 # Standing pre-merge Definition of Done (template)
-# Project adapters supply params; the harness owns phase order.
 # Out of scope this iteration: Playwright, post-merge smoke, production promote.
 
 version: 1
@@ -13,7 +12,7 @@ phases:
       - lint_pass
     notes: >
       The formal gate is the verifier's own run of the product's unit and lint commands on the PR
-      head, recorded in its verdict's `gate` (SPEC §27.1). A CI workflow
+      head, recorded in its verdict's `gate` (SPEC §15.4). A CI workflow
       (templates/github/workflows/formal-unit-lint.yml) is an option beside it.
 
   - id: same_session_mk_pr_review
@@ -57,9 +56,9 @@ phases:
     sets_status: done
     notes: >
       Conflicts stay with Implementer. Production promote is human-gated.
-      The runner merges, once ccp verify merge-ok exits 0 (§25.3, §27.1).
+      The runner merges, once ccp verify merge-ok exits 0 (SPEC §15.5).
 
-# Task kinds (SPEC §26.8). A task's frontmatter `kind` (default feature) adds its own standing DoD.
+# Task kinds (SPEC §20.3). A task's frontmatter `kind` (default feature) adds its own standing DoD.
 kinds:
   feature:
     must: []                            # the phases above, and the task's own dod_checks
@@ -70,9 +69,3 @@ kinds:
       - no_test_expectation_changed     # except where the task names it
       - spec_unchanged
     notes: Cites rule_refs or review_refs, never spec_refs/adr_refs. Reviewer and verifier check the four.
-
-project_params:
-  # Filled per product via adapter / project.yaml — examples only
-  integration_branch: null
-  durable_docs_path: docs/delivery/
-  proof_surfaces: []   # e.g. [api, app]
