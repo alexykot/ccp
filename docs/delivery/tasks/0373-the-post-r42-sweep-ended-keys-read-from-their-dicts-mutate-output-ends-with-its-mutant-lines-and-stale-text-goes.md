@@ -1,7 +1,7 @@
 ---
 task_id: 0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes
 title: The post-R42 sweep - the last two readers of ended keys take them from their defaults dicts and three functions lose their unread cfg, ccp mutate's per-mutant lines end its output when both streams share a pipe and a line of more than nine digits is refused, constant_override shows the value set as JSON, and the descriptions, comments, design notes and tests that still treat ended keys or retired text as current are corrected
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S20", "S29"]
@@ -169,3 +169,5 @@ line, this task the architect card); recorded as a clash.
   parses 5001 zeros then `2` as line 2 and refuses 5000 zeros then `12345678901` with exit 2, with and without the count.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #457 head `ae63216` (squash `0b68060`): APPROVE. Passed: code-01, code-02, doc-01, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp suite run --lane part -- scripts/gate.sh <the task's modules>` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes.json.
+

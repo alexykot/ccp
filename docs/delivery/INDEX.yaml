@@ -1838,7 +1838,7 @@ tasks:
     depends_on: []
     path: tasks/0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin.md
   - id: 0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes
-    status: pending
+    status: done
     title: The post-R42 sweep - the last two readers of ended keys take them from their defaults dicts and three functions lose their unread cfg, ccp mutate's per-mutant lines end its output when both streams share a pipe and a line of more than nine digits is refused, constant_override shows the value set as JSON, and the descriptions, comments, design notes and tests that still treat ended keys or retired text as current are corrected
     depends_on: []
     path: tasks/0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes.md
