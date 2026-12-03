@@ -1,7 +1,7 @@
 ---
 task_id: 0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output
 title: The seven ended keys nothing reads (the three cache-tally patterns, task_log.index, package_docs.no_delivery_ids, estimate.path_suffixes, gate.cut_line_seconds) become plain removed keys saying what applies, so suite run reads only failed and skipped from output and the tally fixture goes; calibration's unread k goes; an ended key's warning shows its constant as JSON; the loader's stale reasons and docstring are rewritten; the tests of choices a product can no longer make go
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S14", "S29"]
@@ -146,3 +146,5 @@ schema's deprecated properties. **With 0370**: both change how the ended keys ar
   `tail_lines` and `max_chars`; `_BLOCK_KEYS["package_docs"]` is re-wrapped under 120 columns.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #450 head `f75318a` (squash `44533b8`): APPROVE. Passed: code-01, code-02, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output.json.
+
