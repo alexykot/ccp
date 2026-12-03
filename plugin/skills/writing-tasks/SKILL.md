@@ -203,7 +203,7 @@ one not. `ccp tasks dry-run` does not run a marked check, so its dry-run line sa
 - **Follow-ups are bundled by area.** Every task pays a fixed cost (claim, worker start-up, review,
   verify, merge, reconcile), so follow-ups, review leftovers and architect findings (code, tests and
   docs alike) go into one task per area, aiming at a few hundred changed lines (`ccp health` shows
-  the share of tasks under `health.small_task_lines`). The task declares the union of their paths in
+  the share of tasks under 100 changed lines). The task declares the union of their paths in
   `paths` and carries one `dod_check` per finding; every finding is still fixed. An area with more
   findings than `max_checks` (default 6) fills a second task for that area. A finding goes
   into a pending brief instead only when it is inside that brief's Scope. A finding that changes
@@ -240,7 +240,7 @@ does not change. A change to behaviour or stored data is a feature. A refactor j
 scope when a task in the scope depends on it (`refactor_in_scope: "deps"`), so a task that needs one
 says so in `depends_on`. A refactor brief does not re-list the gate as a check: its checks prove
 the change by its own commands, since the verifier runs the gate anyway. `ccp tasks check` refuses a
-refactor not yet done whose check step runs the gate or full lane (the lanes `suite.roles` names, as
+refactor not yet done whose check step runs the gate or full lane (the lanes named `gate` and `full`, as
 `suite.lanes` declares them) in a one-line backticked command: as a whole command, also behind `env`,
 `bash`/`sh`, `time` or `timeout N` or before a redirection, or as `ccp suite run --lane <lane>`.
 

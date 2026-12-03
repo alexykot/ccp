@@ -68,14 +68,6 @@ class StagesRunInOrder(StagedFixture, unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual([s["name"] for s in self.ended()["stages"]], ["unit", "lint"])
 
-    def test_a_renamed_gate_role_takes_the_doc_stage(self):
-        self.lanes({"verify": [{"name": "unit", "cmd": "true"}], "gate": [{"name": "unit", "cmd": "true"}]},
-                   roles={"gate": "verify"})
-        self.assertEqual(self.run_suite("--lane", "gate").returncode, 0)
-        self.assertEqual([s["name"] for s in self.ended()["stages"]], ["unit"])
-        self.assertEqual(self.run_suite("--lane", "verify").returncode, 0)
-        self.assertEqual([s["name"] for s in self.ended()["stages"]], ["unit", config.PLANE_DOCS_STAGE])
-
     def test_stages_run_from_the_root_through_the_shell(self):
         out = self.runner / "where"
         self.lanes({"fast": [{"name": "pwd", "cmd": f"pwd > {out} && test -f docs/delivery/plane.json"}]})
@@ -529,8 +521,8 @@ class ProversSkipStages(StagedFixture, unittest.TestCase):
         lanes = {"gate": [{"name": "lint", "cmd": "true"}, {"name": "suite", "cmd": "true"}],
                  "fast": [{"name": "unit", "cmd": "true"}]}
 
-        def load(provers, lanes=lanes, **suite_extra):
-            prod = Product({"suite": {"lanes": lanes, **suite_extra}, "verify": {"provers": provers}})
+        def load(provers, lanes=lanes):
+            prod = Product({"suite": {"lanes": lanes}, "verify": {"provers": provers}})
             self.addCleanup(prod.cleanup)
             return prod.cfg
         good = [{"name": "docs-only", "command": "x", "skips": "suite"}, {"name": "fix", "command": "y", "skips": "review"}]
@@ -547,10 +539,6 @@ class ProversSkipStages(StagedFixture, unittest.TestCase):
             load({"name": "a"})
         with self.assertRaises(config.ConfigError):
             load([good[0]], {"gate": ["make", "test"]})  # an argv gate lane has no stage to skip
-        unit = [{"name": "a", "command": "x", "skips": "unit"}]
-        self.assertEqual(load(unit, roles={"gate": "fast"}).verify["provers"], unit)  # the gate role's own lane
-        with self.assertRaises(config.ConfigError):
-            load([good[0]], roles={"gate": "fast"})
         self.assertEqual(load([], lanes).verify["provers"], [])
 
     def test_the_contracts_name_the_provers_and_the_skips(self):

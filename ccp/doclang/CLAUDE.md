@@ -15,5 +15,5 @@ empty shows none), the `kind` group of a `summary.section_re` pattern (the word 
 ERROR, from which a mutant row's `failed_kinds` come; a pattern without the group leaves them out), and the
 `unbuilt_re` lines that say the code did not build or import; plane.json may override them (`ccp mutate`
 runs `mutate.command` and reads `mutate.unbuilt_re` when set). `for_tests(cfg)` is
-the one lookup `ccp suite` and `ccp mutate` use; house rule E18. All of them follow `language`; with none set
+the one lookup of a pack's test facts; house rule E18. All of them follow `language`; with none set
 (the grace release) they are the Python pack's, as before the key was required.

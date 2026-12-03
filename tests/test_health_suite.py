@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from ccp import health, quality, report
+from ccp import config, health, quality, report
 from tests.helpers import Product
 
 CACHE = {"verify": {"accept_cache": {"max_age_days": 3}}}
@@ -83,8 +83,6 @@ class Classify(unittest.TestCase):
         ok = {"state": "passed", "lane": "ci", "tests": 10, "cached": 0}
         self.assertEqual(health.classify(ok, cache=True), "part")
         self.assertEqual(health.classify(ok, cache=True, lanes=("ci", "gate")), "cold")
-        cfg = type("C", (), {"suite": {"roles": {"full": "ci", "gate": "gate", "part": "part"}}})()
-        self.assertEqual(set(health.cold_lanes(cfg)), {"ci", "gate"})
         self.assertEqual(set(health.cold_lanes(None)), {"full", "gate"})
 
     def test_line_kind_and_both_wordings(self):
@@ -251,14 +249,14 @@ class SlowestModules(Fixture, unittest.TestCase):
                          (1, "st-2", ["tests.test_a"]))
         self.assertEqual((m["per_test"]["first"]["suite_id"], m["per_test"]["median_s"]), ("st-2", 0.1))
 
-    def test_the_knobs_and_a_renamed_gate_role_are_read(self):
-        p = Product({"health": {"slowest_modules": 2, "suite_trend_runs": 2},
-                     "suite": {"lanes": {"check": ["true"]}, "roles": {"gate": "check"}}})
+    def test_the_constants_are_read(self):
+        p = Product({"suite": {"lanes": {"gate": ["true"]}}})
         self.addCleanup(p.cleanup)
-        self.gate("st-1", 300.0, 1000, mods(*SEVEN), lane="check", day=1)
-        self.gate("st-2", 200.0, 1000, mods(*SEVEN), lane="check", day=2)
-        self.gate("st-3", 100.0, 1000, mods(*SEVEN), lane="check", day=3)
-        m = json.loads(self.health(p, "--json"))["suite_modules"]
+        self.gate("st-1", 300.0, 1000, mods(*SEVEN), lane="gate", day=1)
+        self.gate("st-2", 200.0, 1000, mods(*SEVEN), lane="gate", day=2)
+        self.gate("st-3", 100.0, 1000, mods(*SEVEN), lane="gate", day=3)
+        with mock.patch.dict(config.HEALTH_DEFAULTS, {"slowest_modules": 2, "suite_trend_runs": 2}):
+            m = json.loads(self.health(p, "--json"))["suite_modules"]
         self.assertEqual([x["name"] for x in m["slowest"]], ["tests.test_b", "tests.test_d"])
         self.assertEqual((m["runs"], m["per_test"]["runs"], m["per_test"]["first"]["suite_id"],
                           m["per_test"]["median_s"]), (3, 2, "st-2", 0.15))
@@ -275,13 +273,10 @@ class SlowestModules(Fixture, unittest.TestCase):
         self.three_runs()
         self.assertIn("tests.test_b", health.summary_text(health.collect(self.p.cfg, self.q)))
 
-    def test_bad_knobs_are_refused(self):
-        from ccp import config  # noqa: PLC0415
-        for k in ("slowest_modules", "suite_trend_runs"):
-            for bad in (0, -1, True, "5", 2.5):
-                p = Product({"health": {k: bad}})
-                self.addCleanup(p.cleanup)
-                with self.subTest(k=k, bad=bad), self.assertRaises(config.ConfigError):
-                    config.load(p.root)
+    def test_a_value_a_product_sets_is_ignored(self):
+        p = Product({"health": {"slowest_modules": 2, "suite_trend_runs": 2}})
+        self.addCleanup(p.cleanup)
+        self.assertEqual({k: p.cfg.health[k] for k in ("slowest_modules", "suite_trend_runs")},
+                         {"slowest_modules": 5, "suite_trend_runs": 10})
         self.assertEqual({k: self.p.cfg.health[k] for k in ("slowest_modules", "suite_trend_runs")},
                          {"slowest_modules": 5, "suite_trend_runs": 10})

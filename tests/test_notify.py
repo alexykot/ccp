@@ -75,15 +75,16 @@ class Channel(ChannelFixture, unittest.TestCase):
         self.assertEqual(state["waiting_on"], "operator_step")
 
     def test_a_command_past_its_timeout_is_killed_and_warns(self):
-        self.set_plane(notify={"command": "sleep 20", "timeout_seconds": 1})
-        code, body, out, err = self.ccp("tasks", "wait", "0002", "reauth", root=self.main)
+        self.set_plane(notify={"command": "sleep 20"})
+        with mock.patch.dict(config.NOTIFY_DEFAULTS, {"timeout_seconds": 1}):
+            code, body, out, err = self.ccp("tasks", "wait", "0002", "reauth", root=self.main)
         self.assertEqual(code, 0, out + err)
         self.assertEqual(body["notified"]["exit"], 124)
         self.assertIn("timed out", body["warnings"][0])
 
     def test_a_command_that_reads_stdin_gets_an_empty_one_not_ccp_s(self):
         # ccp's own stdin is a pipe nobody closes: a command reading it would wait out its timeout
-        self.set_plane(notify={"command": f"cat >/dev/null && {APPEND}", "timeout_seconds": 10})
+        self.set_plane(notify={"command": f"cat >/dev/null && {APPEND}"})
         r, w = os.pipe()
         saved = os.dup(0)
         os.dup2(r, 0)
@@ -250,10 +251,10 @@ class Config(unittest.TestCase):
             notify.send(self.load({"command": "true"}), "lunch")
 
     def test_a_bad_block_is_refused(self):
-        for bad in ({"command": ""}, {"command": 3}, {"timeout_seconds": 0}, {"timeout_seconds": True}, "mail"):
+        for bad in ({"command": ""}, {"command": 3}, "mail"):
             with self.subTest(bad=bad), self.assertRaises(config.ConfigError):
                 self.load(bad)
-        self.assertEqual(self.load({"command": "notify-me", "timeout_seconds": 5}).notify["timeout_seconds"], 5)
+        self.assertEqual(self.load({"command": "notify-me", "timeout_seconds": 5}).notify["timeout_seconds"], 30)
 
 
 class Gates(unittest.TestCase):

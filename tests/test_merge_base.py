@@ -180,10 +180,10 @@ class OnTheMergeBase(WtFixture, unittest.TestCase):
         code, res, _, err = self.base_run("true", extra=("--timeout", "60"))
         self.assertEqual((code, res["timed_out"]), (0, False), err)
 
-    def test_the_timeout_defaults_to_the_env_hook_timeout(self):
-        self.plane(env={"timeout_seconds": 1})
+    def test_the_timeout_defaults_to_the_hook_time_limit(self):
         started = time.monotonic()
-        code, res, _, err = self.base_run("sleep", "30")
+        with mock.patch.dict(config.ENV_DEFAULTS, {"timeout_seconds": 1}):
+            code, res, _, err = self.base_run("sleep", "30")
         self.assertLess(time.monotonic() - started, 20)
         self.assertEqual((code, res["timed_out"]), (124, True), err)
         self.assert_nothing_left()

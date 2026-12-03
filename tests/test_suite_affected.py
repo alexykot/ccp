@@ -70,12 +70,6 @@ class Affected(Scratch, unittest.TestCase):
         self.assertEqual(lines, ["tests.test_a", "tests.test_b"])
         self.assertIn("ccp suite run --lane part -- python3 -m unittest tests.test_a tests.test_b\n", err)
 
-    def test_the_command_names_the_lane_the_product_gives_the_part_role(self):
-        self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "language": "python", "suite": {"roles": {"part": "quick"}}}))
-        _, lines, err = self.run_cli("--paths", "pkg/a.py")
-        self.assertEqual(lines, ["tests.test_a"])
-        self.assertIn("ccp suite run --lane quick -- python3 -m unittest tests.test_a", err)
-
     def test_a_language_with_no_command_named_gets_no_command_line(self):
         with mock.patch.dict(doclang.PACKS, {"python": lambda: replace(py_pack.PACK, test_command=None)}):
             code, lines, err = self.run_cli("--paths", "pkg/a.py")
@@ -98,14 +92,6 @@ class Affected(Scratch, unittest.TestCase):
         self.assertIn("run them with: ccp suite run --lane part -- python3 -m unittest tests.test_a tests.test_b\n", err)
         self.assertNotIn("full lane", err)
 
-    def test_the_full_lane_line_names_the_lane_the_product_gives_the_full_role(self):
-        self.p.write("docs/delivery/plane.json", json.dumps(
-            {"project_id": "demo", "language": "python", "suite": {"roles": {"full": "everything"}}}))
-        _, lines, err = self.run_cli("--paths", *FILLERS[:3], "pkg/a.py")
-        self.assertEqual(len(lines), 4)
-        self.assertIn("4 of 8 test modules: skip the pre-gate and run the full lane: ccp suite run --lane everything\n",
-                      err)
-
     def test_the_full_lane_line_leaves_stdout_the_list_alone(self):
         code, lines, err = self.run_cli("--paths", *FILLERS[:3])
         self.assertEqual((code, lines), (0, ["tests.test_filler1", "tests.test_filler2", "tests.test_filler3"]))
@@ -118,9 +104,9 @@ class Affected(Scratch, unittest.TestCase):
         self.p.write("tests/helper.py", "X = 1\n")  # not a test module
         self.assertEqual(py_pack.suite_size(self.p.root, suite._tracked_files(self.p.root)), 8)
 
-    def lanes(self, lanes: dict, roles: dict | None = None) -> None:
+    def lanes(self, lanes: dict) -> None:
         self.p.write("docs/delivery/plane.json", json.dumps(merged_plane(
-            {"language": "python", "suite": {"lanes": lanes, **({"roles": roles} if roles else {})}})))
+            {"language": "python", "suite": {"lanes": lanes}})))
 
     @staticmethod
     def ran_with(err: str) -> str:
@@ -144,15 +130,6 @@ class Affected(Scratch, unittest.TestCase):
         self.assertEqual(err, "ccp suite affected: run them with: ccp suite run --lane part -- scripts/gate.sh -q "
                               "tests.test_a tests.test_b tests.test_filler1\n")
 
-    def test_the_declared_argv_is_the_lane_the_product_gives_the_part_role(self):
-        self.lanes({"gate": ["true"], "part": ["not-this"], "quick": ["run-quick"]}, roles={"part": "quick"})
-        _, _, err = self.run_cli("--paths", "pkg/a.py")  # its first line warns that suite.roles is a constant
-        self.assertEqual(err.splitlines()[-1],
-                         "ccp suite affected: run them with: ccp suite run --lane quick -- run-quick tests.test_a")
-        self.lanes({"gate": ["true"], "part": ["not-this"]}, roles={"part": "quick"})  # the role's lane is undeclared
-        _, _, err = self.run_cli("--paths", "pkg/a.py")
-        self.assertEqual(self.ran_with(err), "--lane quick -- python3 -m unittest tests.test_a")
-
     def test_a_staged_part_lane_runs_as_declared(self):
         self.lanes({"gate": ["true"], "part": [{"name": "unit", "cmd": "make unit"}]})
         staged = "ccp suite affected: the part lane has stages and takes no modules: run it with: ccp suite run --lane part\n"
@@ -161,11 +138,6 @@ class Affected(Scratch, unittest.TestCase):
         self.touch_three_of_eight()  # past the share: still the part lane as declared, never the full lane
         code, lines, err = self.run_cli("--paths", "pkg/a.py")
         self.assertEqual((code, lines, err), (0, ["tests.test_a", "tests.test_b", "tests.test_filler1"], staged))
-
-    def test_the_staged_line_names_the_lane_the_product_gives_the_part_role(self):
-        self.lanes({"gate": ["true"], "quick": [{"name": "unit", "cmd": "make unit"}]}, roles={"part": "quick"})
-        _, _, err = self.run_cli("--paths", "pkg/a.py")
-        self.assertEqual(self.ran_with(err), "--lane quick")
 
     def test_a_declared_part_lane_never_counts_the_suite(self):
         def no_count(*_):

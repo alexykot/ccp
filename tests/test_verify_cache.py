@@ -7,7 +7,7 @@ import unittest
 
 from ccp import config, drill, report, suite, tasklog
 from tests.helpers import PLANE_ROOT
-from tests.suite_fixture import PY, SuiteFixture
+from tests.suite_fixture import PY, SuiteFixture, writes_result
 from tests.verify_cache_fixture import CacheFixture
 
 SECTION = "`verify.accept_cache`"
@@ -149,8 +149,7 @@ class ColdFromTheSuiteRecord(SuiteFixture, CacheFixture, unittest.TestCase):
         return json.loads((self.q / "verification/0002-second.json").read_text())["gate"]["runs"]
 
     def test_a_run_with_nothing_cached_is_cold_and_an_uncounted_cold_ask_is_not(self):
-        self.tally()
-        counted = self.gate("print('Ran 5 tests in 0.1s'); print('gate: 5 modules ran, 0 cached; 5 tests ran in 0 s')")
+        counted = self.gate(writes_result({"tests": 5, "ran": 5, "cached": 0}))
         asked = self.gate("print('Ran 5 tests in 0.1s')", "--cold")
         self.assertEqual([(r["cached"], r["cold"]) for r in self.rows() if r["op"] == "ended"], [(0, True), (None, None)])
         runs_ = self.recorded([{"suite_id": counted}, {"suite_id": asked}])

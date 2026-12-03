@@ -308,7 +308,7 @@ class Registry(unittest.TestCase):
             *path, name = key.split(".")
             node: Any = config.BLOCK_DEFAULTS
             for part in path:
-                node = node[part]
+                node = config.SUITE_SUMMARY_DEFAULTS if part == "summary" else node[part]
             with self.subTest(key=key):
                 self.assertIn(name, node)
                 self.assertIn(repr(node[name]), config.KEY_OUTCOMES[key].why)

@@ -391,7 +391,7 @@ judge), `mut` (a mutation copy) and `mac` (a machine check), all detached at `--
   worktree and its record whatever COMMAND did, and whatever failed once the worktree was made. It
   prints `{name, head, merge_base, exit, removed, timed_out}` and exits with COMMAND's code (127 when
   it is not found, 128 + N when signal N ended it). COMMAND still running after `--timeout` seconds
-  (default plane.json `env.timeout_seconds`) is killed with its process group: exit 124. A descendant
+  (by default the plane's hook time limit) is killed with its process group: exit 124. A descendant
   that left that process group and keeps COMMAND's output open is not killed, and holds the run open
   past the timeout until it exits or closes the output. A SIGTERM to `ccp` kills COMMAND's process
   group, removes the worktree and its record, and exits 143 with `signal: 15` in the result; one that
@@ -779,10 +779,8 @@ has a `Suite:` line but no suite run is recorded for its run.
   and skips. The defaults are the language pack's (Python's read
   unittest's `OK (skipped=N)` and `FAILED (failures=N, errors=N, skipped=N)`); with `language: none`
   there are none, and only the product's own patterns count. No pattern reads the units ran or cached
-  from the output unless a product still sets `suite.summary`'s `ran_re`, `cached_re` or
-  `cached_tests_re` (§29.3): those (a pattern or a list, first group a number, summed) give the units
-  ran and cached and the tests behind the cached units. The older keys `suite.summary.modules_ran_re` and `modules_cached_re` are removed
-  keys (§29.3). `section_re` and `show_re` shape the summary.
+  from the output. `suite.summary`'s `ran_re`, `cached_re`, `cached_tests_re`, `modules_ran_re` and
+  `modules_cached_re` are removed keys (§29.3). `section_re` and `show_re` shape the summary.
 - **An all-cached run:** with no test count found and the run saying 0 units ran and some cached,
   the test count is 0, not none; `cached_tests` is recorded beside it, and the summary ends
   `; N tests behind the cached results`.

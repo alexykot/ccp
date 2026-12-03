@@ -1204,7 +1204,7 @@ def sign_off_carried(queue: Path, task_id: str, signed: str, head: str) -> bool:
 def catch_up_refusal(cfg: Config, queue: Path, rec: dict[str, Any], task_id: str, head: str) -> str | None:
     """§16.5 rule 4: why the record's `catch_up` does not cover `head`, or None when it does: it starts
     from the approved head (`head_sha`), ends at `head`, and its `gate_run` is a recorded `ccp suite run`
-    of the product's gate lane (`suite.roles`), bound to this task, that passed."""
+    of the product's gate lane, bound to this task, that passed."""
     from ccp import suite  # noqa: PLC0415
     from ccp.config import lane_for  # noqa: PLC0415
     cu = rec.get("catch_up")

@@ -567,8 +567,8 @@ gates nothing.
   with its trigger and the rotate command, and the ledger's rotations (`runner`/`rotate` events)
   against the tasks done (distinct tasks moved to `done`); `rotation` in `--json`.
 - **Small tasks:** the share of the tasks merged in the window whose diff (lines added plus deleted,
-  summed over all of a task's merges in the window) is strictly fewer than `health.small_task_lines`
-  lines, with the count and the line, so the task-log owner sees follow-ups drifting into one task
+  summed over all of a task's merges in the window) is strictly fewer than the plane's small-task line count,
+  with the count and the line, so the task-log owner sees follow-ups drifting into one task
   each (bundle them by area, the writing-tasks skill); `small_tasks` in `--json`.
 - **Sign-off wait:** per review point, the tasks that waited after their verified approve on an
   operator sign-off or a merge gate, with the median and the longest wait (from the latest approving

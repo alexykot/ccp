@@ -1520,8 +1520,8 @@ def catch_up_precondition(has_gate_lane: bool, lane: str, has_merge_worktree: bo
     role's, is named in the text); (2) it has no merge worktree (no `worktrees.dir`); (3) the queue keeps
     its verification records in git (`records_written` is False), where close records no catch-up."""
     if not has_gate_lane:
-        return (f"no gate lane: plane.json suite.lanes names no lane {lane!r} for the gate role "
-                "(suite.roles), so there is no gate to run on the merge")
+        return (f"no gate lane: plane.json suite.lanes names no lane {lane!r} for the gate role, "
+                "so there is no gate to run on the merge")
     if not has_merge_worktree:
         return "no merge worktree: the product has no worktrees.dir to run the gate in"
     if not records_written:

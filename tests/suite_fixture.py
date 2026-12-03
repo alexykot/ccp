@@ -8,7 +8,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from unittest import mock
 
+from ccp.config import SUITE_SUMMARY_DEFAULTS
 from tests.helpers import PLANE_ROOT
 from tests.toolkit_fixture import ToolkitFixture
 
@@ -27,8 +29,9 @@ def ccp_proc(cwd: Path, *args: str, env: dict | None = None, stdin: bytes | None
     return subprocess.run([CCP, *args], cwd=cwd, env=e, input=stdin, capture_output=True, timeout=60)
 
 
-# A product whose gate prints its own cache tally (`<name>: N modules ran, N cached; …the cached
-# modules' last runs: N tests…`) and writes no result file keeps its counts with these knobs.
+# A gate that prints its own cache tally (`<name>: N modules ran, N cached; …the cached modules' last runs: N
+# tests…`) and writes no result file is read with these patterns. `ran_re`, `cached_re` and `cached_tests_re` are
+# constants no product sets (SPEC §29.3): `tallied()` holds them in process; `show_re` is a setting.
 TALLY_SUMMARY = {
     "ran_re": r"^\S+: (\d+) modules? ran, \d+ cached",
     "cached_re": r"^\S+: \d+ modules? ran, (\d+) cached",
@@ -37,15 +40,20 @@ TALLY_SUMMARY = {
 }
 
 
+def tallied() -> "mock._patch_dict":
+    """The plane's `ran_re`, `cached_re` and `cached_tests_re` constants, in process, as `TALLY_SUMMARY` has them."""
+    return mock.patch.dict(SUITE_SUMMARY_DEFAULTS, {k: TALLY_SUMMARY[k] for k in ("ran_re", "cached_re",
+                                                                                  "cached_tests_re")})
+
+
+def writes_result(result: dict, code: int = 0) -> str:
+    """The `-c` script of a gate that writes `result` to `$CCP_SUITE_RESULT` (SPEC §14.1) and exits `code`."""
+    return (f"import json, os, sys; json.dump({result!r}, open(os.environ['CCP_SUITE_RESULT'], 'w')); "
+            f"sys.exit({code})")
+
+
 class SuiteFixture(ToolkitFixture):
     PLANE_JSON = {**ToolkitFixture.PLANE_JSON, "language": "python"}  # the tests below print unittest's output
-
-    def tally(self, summary: dict | None = None) -> None:
-        """Configure the product's tally regexes (the pre-contract defaults) in its plane.json."""
-        p = self.runner / "docs/delivery/plane.json"
-        cfg = json.loads(p.read_text())
-        cfg.setdefault("suite", {})["summary"] = summary or TALLY_SUMMARY
-        p.write_text(json.dumps(cfg))
 
     def rows(self) -> list[dict]:
         p = self.q / "runs" / "_suites.jsonl"
