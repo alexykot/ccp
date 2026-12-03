@@ -1818,7 +1818,7 @@ tasks:
     depends_on: []
     path: tasks/0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes.md
   - id: 0369-a-text-mutant-may-name-the-line-its-old-text-starts-on
-    status: pending
+    status: done
     title: A text mutant may name the line its old text starts on (<file>:<line>:<old>=><new>), so an old text that occurs more than once is placed in one try, with its signed §20.6 sentence, the ambiguity refusal naming the form, and the CLI help and the worker prompt giving it
     depends_on: []
     path: tasks/0369-a-text-mutant-may-name-the-line-its-old-text-starts-on.md

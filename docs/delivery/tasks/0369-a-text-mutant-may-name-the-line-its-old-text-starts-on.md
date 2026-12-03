@@ -1,7 +1,7 @@
 ---
 task_id: 0369-a-text-mutant-may-name-the-line-its-old-text-starts-on
 title: A text mutant may name the line its old text starts on (<file>:<line>:<old>=><new>), so an old text that occurs more than once is placed in one try, with its signed §20.6 sentence, the ambiguity refusal naming the form, and the CLI help and the worker prompt giving it
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S20"]
@@ -114,3 +114,5 @@ on the grace of moved keys, not on `ccp mutate`; no clash.
 - `docs/cli/03-quality.md`'s row now lists the plain, the line-anchored and the patch forms of `--mutant`.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #452 head `eda0419` (close's catch-up of the approved `ec4c646`, gate run st-20261203T093606Z-264cdb) (squash `2e3d6cf`): APPROVE. Passed: spec-01, code-01, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0369-a-text-mutant-may-name-the-line-its-old-text-starts-on.json.
+
