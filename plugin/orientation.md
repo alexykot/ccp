@@ -1,7 +1,6 @@
 <!--
   Control-plane orientation (SPEC §9). Role-neutral. The control-plane plugin's SessionStart
-  hook gives it to every session in a managed product; a product still on managed copies imports
-  its copy (docs/delivery/CONTROL-PLANE.md) from CLAUDE.md. `ccp orientation` prints it for a session
+  hook gives it to every session in a managed product. `ccp orientation` prints it for a session
   that started before the product was adopted. Keep it to about one screen, and well
   under the hook's 10,000-character cap. No role-specific permissions here: those live in role docs.
 -->
@@ -75,8 +74,7 @@ whose lead is the design seat (plane SPEC §2).
 
 Role docs come from the ccp plugin: agents `ccp:delivery-*`, skills
 `ccp:spec-maintainer`, `ccp:review-triage`, `ccp:architect` and
-`ccp:writing-tasks`. A product still on managed copies has them in .claude/agents/,
-.claude/skills/ and docs/delivery/ instead.
+`ccp:writing-tasks`.
 
 - Launched as the **implementer**: your task prompt and docs/delivery/standing-dod.md govern you
   and your agent definition (the reviewer and verifier have theirs).

@@ -303,21 +303,9 @@ def notify_operator(root: Path, trigger: str, task_id: str, ident: str, actor: s
     return warns + notify.fire(cfg, root, trigger, task_id=task_id, ident=ident, who=actor)[1]
 
 
-def protocol_doc_path(cfg: dict[str, str], root: Path) -> str:
-    """Absolute path of the maintainer's protocol doc: `protocol_doc` relative to `cwd`, else the plugin skill (§17)."""
-    doc = cfg.get("protocol_doc") or "docs/delivery/SPEC-MAINTAINER.md"
-    if doc == "docs/delivery/SPEC-MAINTAINER.md":
-        base = cfg.get("cwd") or product_root(root)
-        if base and not os.path.isfile(f"{base.rstrip('/')}/{doc}"):
-            doc = "plugin:ccp:spec-maintainer"  # §9.1: a product on the plugin has no copy
-    if doc.startswith("plugin:"):
-        # SPEC §9.1: the protocol is the plugin's skill, e.g. plugin:ccp:spec-maintainer.
-        skill = doc.rsplit(":", 1)[-1]
-        return str(Path(__file__).resolve().parents[2] / "plugin" / "skills" / skill / "SKILL.md")
-    if doc.startswith("/"):
-        return doc
-    base = cfg.get("cwd") or product_root(root)
-    return f"{base.rstrip('/')}/{doc}" if base else doc
+def protocol_doc_path() -> str:
+    """Absolute path of the maintainer's protocol: the plugin's `spec-maintainer` skill (§17.2)."""
+    return str(Path(__file__).resolve().parents[2] / "plugin" / "skills" / "spec-maintainer" / "SKILL.md")
 
 
 def out(obj: dict[str, Any], code: int = 0) -> int:
@@ -468,13 +456,6 @@ def cmd_raise(args: argparse.Namespace) -> int:
     return out(result)
 
 
-def protocol_doc_label(root: Path) -> str:
-    """Where the lead's protocol is: the product's SPEC-MAINTAINER.md when it has one, else the
-    plugin's spec-maintainer skill (§9.1)."""
-    p = protocol_doc_path({}, root)
-    return "the control-plane plugin's spec-maintainer skill" if "/plugin/skills/" in p else p
-
-
 def lead_message_action(root: Path, q: dict[str, Any]) -> dict[str, Any]:
     """§17.3: the one message the runner sends the team lead for a spec question."""
     qid = q["question_id"]
@@ -483,7 +464,8 @@ def lead_message_action(root: Path, q: dict[str, Any]) -> dict[str, Any]:
         "to": "team-lead",
         "message": (f"Spec question {qid} for task {q['task_id']} (blocks {', '.join(q.get('blocks') or [])}). "
                     f"Question file: {qpath(root, qid)}. Answer file: {apath(root, qid)}. "
-                    f"Rule per {protocol_doc_label(root)}, then reply with the verdict and commit sha."),
+                    f"Rule per the control-plane plugin's spec-maintainer skill ({protocol_doc_path()}), then reply with the "
+                    "verdict and commit sha."),
         "detail": "Then skip ahead (spec-maintainer-ask.sh blocked) or wait for the reply; on the reply run "
                   f"spec-maintainer-ask.sh process {qid}.",
     }

@@ -187,11 +187,7 @@ def unscoped(agent_type: str) -> str:
 
 
 def definition(cfg: Config, agent_type: str) -> tuple[str, Path | None]:
-    """The agent type to launch and the file that defines it: the product's own managed copy while it
-    has one (before §4), else the plugin's (`ccp:<type>`)."""
-    own = cfg.root / ".claude" / "agents" / f"{agent_type}.md"
-    if own.is_file():
-        return agent_type, own
+    """The agent type to launch and the file that defines it: the plugin's (`ccp:<type>`), always (SPEC §9.1)."""
     from ccp.queue import PLANE  # noqa: PLC0415
     f = PLANE / "plugin" / "agents" / f"{agent_type}.md"
     return f"{PLUGIN}:{agent_type}", (f if f.is_file() else None)

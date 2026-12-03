@@ -1,8 +1,8 @@
 """The architect seat (SPEC §19): when a pass is due, the isolated pass itself, and its triage.
 
 One seat owns a product's structural health across four lenses (structure, docs, tests, process).
-A fresh, read-only `claude -p` runs the product's managed `architect` skill and returns one report;
-the task-log owner triages it under `docs/delivery/REVIEW-TRIAGE.md`. Everything after the call is
+A fresh, read-only `claude -p` runs the plugin's `architect` skill and returns one report;
+the task-log owner triages it under the plugin's `review-triage` skill. Everything after the call is
 §19's review kit (`ccp/architecture_review.py`), which holds the seat's state (`architect.json`), lock
 (`architect.lock`), id prefixes (`ar-` for a pass, `sh-` for a shape) and lenses.
 
@@ -49,7 +49,6 @@ from ccp.config import ARCHITECT_DEFAULTS, Config
 from ccp.lib import fmt_dt, lock_is_stale, parse_dt, read_json, write_atomic, write_json
 from ccp.queue import QueueError, spawn_detached
 
-SKILL = ar.ARCHITECT_SKILL
 MAX_FINDINGS = {"pass": 25, "shape": 10}
 AWAITING = ("reported", "triaging", "triage_sent", "triage_failed")
 RULE_DISPOSITIONS = ("applied", "rejected", "needs_operator")
@@ -425,7 +424,7 @@ def prompt_for(cfg: Config, q: Path, rid: str, mode: str, lenses: list[str], hea
         f"head={head} base={base or 'none'}" + (f" adr={adr}" if adr else ""),
         "",
         f"You are the isolated architect for project {cfg.project_id} (control-plane SPEC §19). If the architect "
-        f"skill is not loaded, read {ar.architect_skill(cfg.root)} now and follow it exactly. You are read-only: no edits, no commits, "
+        f"skill is not loaded, read {ar.architect_skill()} now and follow it exactly. You are read-only: no edits, no commits, "
         "nothing that writes, spends or sends.",
         f"Mode: {mode}. Lenses: {', '.join(lenses)}. At most {MAX_FINDINGS[mode]} findings.",
     ]
@@ -577,8 +576,8 @@ def _head(cfg: Config) -> str:
     head = ar.git(pr, "rev-parse", "HEAD")
     if not head:
         raise SystemExit(f"ccp architect: not a git checkout: {pr}")
-    if not Path(ar.architect_skill(cfg.root)).is_file():
-        raise SystemExit(f"ccp architect: no architect skill: neither {SKILL} nor the plugin's (SPEC §9.1)")
+    if not Path(ar.architect_skill()).is_file():
+        raise SystemExit("ccp architect: no architect skill: the plugin's is missing (SPEC §9.1)")
     return head
 
 
@@ -676,7 +675,7 @@ def _run_one(cfg: Config, q: Path, a: argparse.Namespace, actor: str, mode: str,
         tools = ar.BASE_READ_TOOLS + [f"Bash({p}:*)" for p in s["probes"]]
         deny = [ar.DENY_TOOLS] + deny_rules(list(s["private_dirs"]), _abs_roots(cwd, pr))
         argv = headless.claude_argv("CCP_ARCHITECT_CLAUDE_BIN", prompt, [
-            *ar.headless_flags(cfg), *ar.plugin_args(cfg.root), "--output-format", "json", "--allowedTools", ",".join(tools),
+            *ar.headless_flags(cfg), *ar.plugin_args(), "--output-format", "json", "--allowedTools", ",".join(tools),
             "--disallowedTools", ",".join(deny)])
         try:
             prompt_ref = promptaudit.write(q, task_id=ar.AUDIT_TASK, phase=f"architect-{mode}", argv=argv, prompt=prompt,
@@ -913,7 +912,7 @@ def cmd_triage(cfg: Config, q: Path, rid: str, actor: str) -> int:
     report = read_json(rp) if rp.is_file() else {}
     return ar.triage(q, rid, actor, max_new=s["max_new_tasks"],
                      prompt_extra=triage_extra(cfg, report), extra_check=triage_check,
-                     product_dir=str(cfg.root), ids=refs.ids(cfg))
+                     ids=refs.ids(cfg))
 
 
 # ---------------------------------------------------------------- status and CLI

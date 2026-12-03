@@ -4,13 +4,12 @@ on a working worker. With `parallel.max_in_flight` 1 none of it applies."""
 from __future__ import annotations
 
 import json
-import subprocess
 import time
 import unittest
 
-from tests.helpers import PLANE_ROOT
+from tests.helpers import idle_hook
 from tests.parallel_claims_fixture import ParallelFixture
-from tests.team_hosting_fixture import HOOK, TeamCase
+from tests.team_hosting_fixture import TeamCase
 
 
 class Runner(ParallelFixture, unittest.TestCase):
@@ -95,9 +94,8 @@ class Hook(TeamCase):
                                                               "lease_holder": "runner", "waiting_on": None}))
 
     def hook(self):
-        r = subprocess.run(["bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp"], capture_output=True,
-                           text=True, input=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": "runner",
-                                                        "cwd": str(self.prod.root)}), env=self.env)
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": "runner",
+                                               "cwd": str(self.prod.root)}, env=self.env)
         return r.returncode, r.stderr
 
     def test_a_task_whose_worker_works_is_not_ready(self):

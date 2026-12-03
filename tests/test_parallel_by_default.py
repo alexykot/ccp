@@ -6,15 +6,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
-import subprocess
 import sys
 import unittest
 from unittest import mock
 
 from ccp import config, parallel
-from tests.helpers import PLANE_ROOT
+from tests.helpers import idle_hook, PLANE_ROOT
 from tests.parallel_claims_fixture import ParallelFixture, task
-from tests.team_hosting_fixture import HOOK, TeamCase
+from tests.team_hosting_fixture import TeamCase
 
 
 class NoParallelBlock(ParallelFixture, unittest.TestCase):
@@ -87,10 +86,8 @@ class ReadersAgree(TeamCase):
         (self.q / "work.json").write_text(json.dumps({
             "status": "running", "scope": ["0001-a", "0002-b"], "in_flight": [],
             "runners": {"runner-2": {"bound_name": "runner-2-x"}}}))
-        r = subprocess.run(["bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp"], capture_output=True,
-                           text=True, env=self.env, input=json.dumps({
-                               "hook_event_name": "TeammateIdle", "teammate_name": "runner-2-x",
-                               "cwd": str(self.prod.root)}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": "runner-2-x",
+                                               "cwd": str(self.prod.root)}, env=self.env)
         self.assertEqual(r.returncode, 2, r.stderr)  # a slot with a task to claim: `next` was asked
         self.assertIn("ccp tasks claim 0001-a --holder runner-2", r.stderr)
 

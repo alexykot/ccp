@@ -1480,8 +1480,7 @@ The runner raises spec questions, including ones its implementer, reviewer or ve
 spec questions. The operator gates (§3) are not spec questions and keep their route (§17.9). No
 binding is needed for the lead to be the maintainer; a binding's `spec_maintainer` block is a removed key
 (§8.3) and is not read. The lead's protocol is the
-plugin's `spec-maintainer` skill, or the product's `docs/delivery/SPEC-MAINTAINER.md` where one is
-installed.
+plugin's `spec-maintainer` skill.
 
 ### 17.3 The question channel
 

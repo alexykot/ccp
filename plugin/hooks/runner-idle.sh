@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # runner-idle.sh — SPEC §18.2 TeammateIdle hook. Shipped by the control-plane
-# plugin (SPEC §9.1), which calls it with no arguments: it then asks `ccp where` for the queue and
-# the plane. A product still on managed copies calls its copy with --queue-root and --ccp.
+# plugin (SPEC §9.1), which calls it with no arguments: it asks `ccp where` for the queue and the plane.
 #
 # Keeps the runner teammate working while its scope still has a ready task and nothing waits on
 # the lead or the operator. Exit 2 = keep working (stderr is the feedback); exit 0 = let it go idle.
@@ -23,46 +22,38 @@
 # asks it too while every task the runner holds waits (none on quota): a report overdue for triage waits
 # on the lead (let it idle); a pass due tells it to start the pass.
 #
-# settings.json:
-#   {"hooks": {"TeammateIdle": [{"hooks": [{"type": "command", "timeout": 20,
-#     "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/runner-idle.sh --queue-root <QUEUE_ROOT> --ccp <PLANE>/bin/ccp"}]}]}}
+# hooks.json wires it as a TeammateIdle hook.
 set -uo pipefail
 # The hook's JSON arrives on stdin; the heredoc below takes stdin for the script, so pass it by env.
 HOOK_INPUT="$(cat)"
 export HOOK_INPUT
-exec python3 - "$@" <<'PY'
+exec python3 - <<'PY'
 import contextlib, datetime, io, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 
 # An ACTOR the session exports never reaches the `ccp` calls below: each records as ccp's default actor.
 os.environ.pop("ACTOR", None)
-args = sys.argv[1:]
-def arg(name, default=None):
-    return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
 
 try:
     hook = json.loads(os.environ.get("HOOK_INPUT") or "{}")
 except ValueError:
     sys.exit(0)
-root = Path(arg("--queue-root", "") or "/nonexistent")
-ccp = arg("--ccp", "ccp")
+# The project's queue and plane come from `ccp where` (SPEC §9).
 where = {}
-if not arg("--queue-root"):
-    # Plugin mode (SPEC §9): the project's queue and plane come from `ccp where`.
-    try:
-        on_path = shutil.which("ccp") or "ccp"
-        w = subprocess.run([on_path, "--root", os.environ.get("CLAUDE_PROJECT_DIR") or ".", "where"],
-                           capture_output=True, text=True, timeout=10)
-        where = json.loads(w.stdout) if w.returncode == 0 else {}
-    except (OSError, ValueError, subprocess.SubprocessError):
-        where = {}
-    root = Path(where.get("queue_root") or "/nonexistent")
-    ccp = where.get("ccp") or on_path
+try:
+    on_path = shutil.which("ccp") or "ccp"
+    w = subprocess.run([on_path, "--root", os.environ.get("CLAUDE_PROJECT_DIR") or ".", "where"],
+                       capture_output=True, text=True, timeout=10)
+    where = json.loads(w.stdout) if w.returncode == 0 else {}
+except (OSError, ValueError, subprocess.SubprocessError):
+    where = {}
+root = Path(where.get("queue_root") or "/nonexistent")
+ccp = where.get("ccp") or on_path
 if not root.is_dir() or not (root / "work.json").is_file():
     sys.exit(0)   # no queue, or no runner has ever run here: nothing to keep working, nothing to log
 
 # SPEC §8.3: the runner's name and agent are derived, not the binding's. The idle limit is a constant (3, §18.2)
-# that `ccp where` reports; a product on managed copies has no `where`.
+# that `ccp where` reports.
 RUNNER_NAME, RUNNER_AGENT, IDLE_LIMIT = "runner", "delivery-runner", 3
 if isinstance(where.get("idle_limit"), int) and where["idle_limit"] >= 1:
     IDLE_LIMIT = where["idle_limit"]
@@ -219,11 +210,11 @@ for tid in scope:
 
 architect_due = None
 # The product's configuration as ccp loads it, defaults included (SPEC §8.1): the hook reads no plane.json
-# itself. The plane is the checkout `ccp where` named, or the one the `--ccp` path sits in; with neither,
+# itself. The plane is the checkout `ccp where` named, or the one `ccp` sits in; with neither,
 # or a configuration that does not load (no plane.json, invalid JSON, a ConfigError), the product runs one
 # slot with no architect. The load's warnings are not printed.
-# A `--ccp` wrapper kept outside a plane checkout (not `<plane>/bin/ccp`) names no plane: it gets the fallback.
-plane = where.get("plane") if not arg("--queue-root") else None
+# A `ccp` wrapper kept outside a plane checkout (not `<plane>/bin/ccp`) names no plane: it gets the fallback.
+plane = where.get("plane")
 if not plane:
     cand = Path(shutil.which(ccp) or ccp).resolve().parent.parent
     plane = str(cand) if (cand / "ccp" / "config.py").is_file() else None

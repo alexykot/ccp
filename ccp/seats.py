@@ -7,9 +7,8 @@ headless pass in progress (architect, the estimator), and any other telemetry se
 seen in the last WINDOW_MINUTES (a teammate, or a seat the receiver adds).
 
 Expected (pinned) values come from the pins in effect: a run's record (what `ccp prompt` read from
-the definition), else the agent definition (`runs.definition`: the product's `.claude/agents` copy
-while it has one, else the plugin's); the binding's runner agent type's definition; the product's
-`models.lead` (`config.design_seat`, advisory, §24); the headless reviewers' `--model`/`--effort`
+the definition), else the agent definition (`runs.definition`: the plugin's); the binding's runner
+agent type's definition; the product's `models.lead` (`config.design_seat`, advisory, §24); the headless reviewers' `--model`/`--effort`
 (`architecture_review.HEADLESS_MODEL`, the default; `models.architect` overrides it); the estimator's
 (`estimator.HEADLESS_MODEL`, §26.3, the same).
 
@@ -72,11 +71,10 @@ def definition_pins(cfg: Config, agent_type: str) -> dict[str, Any]:
     agent_type = runs.unscoped(agent_type or "")
     if not agent_type:
         return {"model": None, "effort": None, "source": "unknown agent type"}
-    launched, f = runs.definition(cfg, agent_type)
+    _, f = runs.definition(cfg, agent_type)
     model, effort = runs.expected(cfg, agent_type)
-    where = "product copy" if not launched.startswith(runs.PLUGIN + ":") else "plugin"
     return {"model": model, "effort": effort,
-            "source": f"{_rel(cfg, f)} ({where})" if f else f"no definition of {agent_type} found"}
+            "source": f"{_rel(cfg, f)} (plugin)" if f else f"no definition of {agent_type} found"}
 
 
 def headless_pins(cfg: Config | None = None) -> dict[str, Any]:

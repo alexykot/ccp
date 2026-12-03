@@ -869,8 +869,8 @@ queue_root: /path/to/.delivery-queue/example-product
 | `orientation.md` | the role-neutral orientation (§9.3) |
 | `hooks/hooks.json` | **SessionStart** injects the orientation (`orientation.sh`); **SubagentStart** and **SubagentStop** call `ccp agent start|stop` (`run-binding.sh`); **TeammateIdle** runs the idle check (`runner-idle.sh`, §18) |
 
-- A product's own copy of an agent definition in `.claude/agents/` wins over the plugin's while it
-  keeps one; run binding and the agent hooks accept either name.
+- The plane launches the plugin's agent definitions (`ccp:<type>`); run binding and the agent hooks accept the
+  name with or without the `ccp:` prefix.
 - Workers get their instructions from their agent definition and from `ccp prompt` (§13).
 
 ### 9.2 Finding the project

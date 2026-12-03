@@ -1,4 +1,4 @@
-"""The architect tests' harness: a committed product with the architect skill, a team-lead queue and a stub claude.
+"""The architect tests' harness: a committed product, a team-lead queue and a stub claude.
 A fixture module: it holds no tests."""
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ FINDING = {"id": "F01", "title": "Two registries for one concept", "category": "
 
 
 class Harness(unittest.TestCase):
-    """A committed product with the architect skill, a team-lead runtime queue and a stub claude."""
+    """A committed product, a team-lead runtime queue and a stub claude."""
 
     ARCHITECT: dict = {"shape_from_task": "0001"}
     TASKS = 8
@@ -62,8 +62,6 @@ class Harness(unittest.TestCase):
 
     def setUp(self):
         self.p = Product({"architect": self.ARCHITECT, **self.PLANE_EXTRA})
-        self.p.write(".claude/skills/architect/SKILL.md", "---\nname: architect\n---\n# Architect\n")
-        self.p.write("docs/delivery/REVIEW-TRIAGE.md", "# triage\n")
         for i in range(1, self.TASKS + 1):
             self.p.task(f"{i:04d}-t{i}")
         self.p.index()

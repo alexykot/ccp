@@ -57,7 +57,7 @@ it. If it refuses, send the lead its error: the cause needs fixing first. Never 
 The implementer, reviewer and verifier are your subagents (Agent tool), each launched with its own
 agent type: `delivery-implementer`, `delivery-reviewer`, `delivery-verifier` (`subagent_type`), from
 the ccp plugin as `ccp:delivery-implementer` and so on. Use the type `ccp prompt`
-prints: it names the plugin's, or the product's own copy while it still has one.
+prints: it names the plugin's.
 Their agent definitions fix each one's effort and hold its role's default model (SPEC §2.4). **Pass `model` in the Agent call
 only when `ccp prompt` prints it**, for any phase, as printed: plane.json `models` may pick another model for the
 role, and the implementer's for a task. Otherwise pass none: it would override the definition.

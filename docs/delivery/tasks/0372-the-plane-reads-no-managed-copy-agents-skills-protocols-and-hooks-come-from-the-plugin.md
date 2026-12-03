@@ -169,4 +169,12 @@ adjacent sentences (this task the protocol, 0374 the binding's block); recorded 
 
 ## Implementation notes
 
+- Re-measured at `ff507c5d`: the four `git grep` figures (18, 12, 4, 8 lines) and the hook tests' 10 lines in 7 modules were as the brief gives them.
+- `architecture_review.architect_skill`, `plugin_args` and `triage_doc` take no argument now (nothing is left for a product to change); `triage()` lost its `product_dir` parameter and `_checkout` went, since only the triage-protocol lookup used them. `architect.py`'s missing-skill refusal names the plugin's skill only.
+- `spec_maintainer.protocol_doc_path()` takes no argument and returns the plugin's skill; the lead's spec-question message names that skill and its path.
+- `seats.definition_pins` keeps the `(plugin)` suffix on its source; only the "product copy" branch went.
+- `runner-idle.sh` keeps its fallback that finds the plane from the `ccp` the hook uses when `ccp where` names none (as before, for a `ccp` outside a plane checkout); only the argument forms went.
+- The hook tests go through `tests/helpers.py`'s `idle_hook`; the rotation test's stub `ccp` answers `where` itself and names itself as the `ccp` to call. `tests/test_short_binding.py` took `HOOK` from the fixture, so it now names the hook itself, as `tests/test_init.py` does.
+- `tests/test_architect.py`'s two dirty-checkout tests dirty a task file now (they used the triage copy the fixture no longer writes).
+
 ## Verification notes

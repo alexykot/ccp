@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 import time
 
-from tests.helpers import PLANE_ROOT
-from tests.team_hosting_fixture import HOOK, TeamCase
+from tests.helpers import idle_hook, PLANE_ROOT
+from tests.team_hosting_fixture import TeamCase
 
 
 def iso(t: float) -> str:
@@ -22,9 +22,8 @@ class IdleHookRotation(TeamCase):
         self.prod.index()
 
     def hook(self, name):
-        r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp",
-                         stdin=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": name,
-                                           "cwd": str(self.prod.root)}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": name,
+                                               "cwd": str(self.prod.root)}, env=self.env)
         return r.returncode, r.stderr
 
     def span(self, name, tokens, at):
@@ -68,13 +67,16 @@ class IdleHookRotation(TeamCase):
 
     def test_an_unreadable_answer_reads_as_not_due(self):
         self.one_runner(tasks_done=4)
-        stub = self.prod.root / "ccp-stub.sh"  # a ccp that knows no rotation-due: the hook drives as before
-        stub.write_text(f"#!/usr/bin/env bash\nif [ \"$3 $4\" = \"tasks rotation-due\" ]; then exit 2; fi\n"
+        bindir = self.prod.root / "stub-bin"
+        bindir.mkdir()
+        stub = bindir / "ccp"  # a ccp that knows no rotation-due: the hook drives as before
+        where = json.dumps({"queue_root": str(self.q), "plane": str(PLANE_ROOT), "ccp": str(stub)})
+        stub.write_text(f"#!/usr/bin/env bash\nif [ \"$3\" = where ]; then echo '{where}'; exit 0; fi\n"
+                        f"if [ \"$3 $4\" = \"tasks rotation-due\" ]; then exit 2; fi\n"
                         f"exec \"{PLANE_ROOT / 'bin' / 'ccp'}\" \"$@\"\n")
         stub.chmod(0o755)
-        r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", stub,
-                         stdin=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": "runner",
-                                           "cwd": str(self.prod.root)}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": "runner",
+                                               "cwd": str(self.prod.root)}, ccp_dir=bindir, env=self.env)
         self.assertEqual(r.returncode, 2, r.stderr)
 
 
@@ -95,9 +97,8 @@ class IdleHookHeldTask(TeamCase):
                                                       "in_flight": in_flight}))
 
     def hook(self):
-        r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp",
-                         stdin=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": "runner",
-                                           "cwd": str(self.prod.root)}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": "runner",
+                                               "cwd": str(self.prod.root)}, env=self.env)
         return r.returncode, r.stderr
 
     def counter(self):

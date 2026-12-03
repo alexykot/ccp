@@ -9,6 +9,7 @@ The constants and builders are each named for what they make: `PLANE_ROOT` (the 
 a test gives it), `GIT_ENV` (git's identity: a test identity, no global or system config), `LEAD_ENV` and
 `as_lead()` (the environment with the lead's `ACTOR`, for a command only the lead may run), `as_actor(value)`
 (`ACTOR` set to another value, or unset), `defaults_at(path)` (the defaults dict under a dotted plane.json path),
+`idle_hook(queue, project, payload)` (the plugin's `runner-idle.sh` run as the plugin runs it),
 `run_clock(case, *where)` (the one run clock: the stamps a test's runs open and report at, a minute apart from the
 real time unless the test names its `start`), `file_tree` and the rest.
 
@@ -21,6 +22,7 @@ import copy
 import itertools
 import json
 import os
+import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -182,6 +184,19 @@ PLANE_ROOT = Path(__file__).resolve().parents[1]
 RUN_CHECKOUT_SCRIPT = str(PLANE_ROOT / "scripts/run-checkout.sh")
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def idle_hook(queue: Path, project: Path, payload: dict | str, *, ccp_dir: Path | None = None,
+              env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    """Run the plugin's `runner-idle.sh` as the plugin runs it (SPEC §9.1): no arguments, `QUEUE_ROOT` and
+    `CLAUDE_PROJECT_DIR` set, and a directory on `PATH` holding `ccp`, which the hook asks `ccp where` for the
+    queue and the plane. `ccp_dir` is that directory: the head's `bin/` by default, or one holding a test's stub.
+    `env` is the environment to start from (default the test's own); `payload` is the hook's JSON, a dict or text."""
+    base = dict(os.environ if env is None else env)
+    path = f"{ccp_dir or PLANE_ROOT / 'bin'}{os.pathsep}{base.get('PATH', os.defpath)}"
+    base.update(QUEUE_ROOT=str(queue), CLAUDE_PROJECT_DIR=str(project), PATH=path)
+    return subprocess.run(["bash", str(PLANE_ROOT / "plugin" / "hooks" / "runner-idle.sh")], capture_output=True,
+                          text=True, env=base, input=payload if isinstance(payload, str) else json.dumps(payload))
 
 
 def lead_env() -> dict[str, str]:

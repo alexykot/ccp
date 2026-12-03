@@ -1,5 +1,5 @@
 Project {{project_id}}, run `{{run_id}}`.
-CCP (Claude Control Plane) delivers this repo (docs/delivery/CONTROL-PLANE.md).
+CCP (Claude Control Plane) delivers this repo.
 
 Rules for every worker:
 - Work only in your own worktree or checkout named above.

@@ -37,7 +37,7 @@ check it end to end.
   `owner`.
 - **The hook reads its input from the environment.** Its body is a Python heredoc, which takes stdin,
   so the bash wrapper reads the hook JSON first and passes it as `HOOK_INPUT`. The hook ships with
-  the plugin; a product that installed a copy at `.claude/hooks/runner-idle.sh` keeps it working.
+  the plugin.
 - **Rotation names.** While the old teammate still holds the name, the harness gives the fresh one a
   suffixed name (`runner-2`); a spawn records the derived name `runner` and the bind records the
   name the harness gave into `work.json` (single runner: `runner`, with `runner_tasks_done: 0` at
