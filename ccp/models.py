@@ -52,11 +52,12 @@ def model_for(cfg: Config, role: str, task: dict[str, Any] | None = None, estima
     task of kind `refactor`, else `implementer_small` when `estimate_s` (the task's estimated seconds) is at
     most `workers.small_estimate_minutes`, else `implementer`. A deprecated `workers.implementer_model` arm
     applies where `models` does not set that arm."""
+    from ccp.config import WORKERS_DEFAULTS  # noqa: PLC0415
     w = cfg.workers or {}
     if role == "implementer" and task is not None:
         if str(task.get("kind") or "feature") == "refactor":
             role = "implementer_refactor"
-        elif estimate_s is not None and estimate_s <= float(w.get("small_estimate_minutes") or 30) * 60:
+        elif estimate_s is not None and estimate_s <= float(WORKERS_DEFAULTS["small_estimate_minutes"]) * 60:
             role = "implementer_small"
     legacy = (w.get("implementer_model") or {}).get(LEGACY_ARMS.get(role, ""))
     if legacy and role not in cfg.models_given:

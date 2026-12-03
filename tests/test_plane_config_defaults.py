@@ -11,15 +11,14 @@ from contextlib import redirect_stderr
 from typing import Any
 
 from ccp import config
-from tests.helpers import PLANE_ROOT, Product
+from tests.helpers import PLANE_ROOT, Product, defaults_at
 
 SCHEMA = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_text())
 
-# The nested objects whose defaults the code keeps in a dict of their own, not inside the block's: the block,
-# the key, the dict, and the extra keys the schema lists besides it (the keys the plane removed or merged, which
-# `config.KEY_OUTCOMES` holds and the schema marks deprecated).
-SEPARATE = (("suite", "summary", config.SUITE_SUMMARY_DEFAULTS, tuple(config.old_keys("suite.summary"))),
-            ("verify", "accept_cache", config.ACCEPT_CACHE_DEFAULTS, ()))
+# The nested objects whose defaults the code keeps in a dict of their own, not inside the block's (`defaults_at`
+# finds it); the schema lists, besides its keys, the ones the plane removed or merged, which `config.KEY_OUTCOMES`
+# holds and the schema marks deprecated.
+SEPARATE = ("suite.summary", "verify.accept_cache")
 
 
 class PlaneConfigDefaults(unittest.TestCase):
@@ -53,10 +52,11 @@ class PlaneConfigDefaults(unittest.TestCase):
                              extra=tuple(config.old_keys(block)), every_default=True)
 
     def test_nested_defaults_the_code_keeps_apart_match_the_schema(self):
-        for block, key, defaults, extra in SEPARATE:
-            with self.subTest(block=block, key=key):
-                self.compare(f"{block}.{key}", SCHEMA["properties"][block]["properties"][key]["properties"],
-                             defaults, extra=extra)
+        for path in SEPARATE:
+            block, key = path.split(".")
+            with self.subTest(path=path):
+                self.compare(path, SCHEMA["properties"][block]["properties"][key]["properties"],
+                             defaults_at(path), extra=tuple(config.old_keys(path)))
 
     def test_a_null_task_log_block_loads_as_the_defaults(self):
         p = Product({"project_id": "demo", "language": "none", "task_log": None}, bare=True)

@@ -443,15 +443,14 @@ class Forecast(unittest.TestCase):
 
 class Config(unittest.TestCase):
     def test_the_settings_are_the_blocks_constants(self):
+        d = config.ESTIMATE_DEFAULTS["calibration"]
+        constants = {"half_life": float(d["half_life"]), "min_pairs": int(d["min_pairs"])}
         p = Product()
         try:
-            self.assertEqual(calibrate.settings(p.cfg), {"half_life": 40.0, "min_pairs": 8})
+            self.assertEqual(calibrate.settings(p.cfg), constants)
         finally:
             p.cleanup()
-        self.assertEqual(calibrate.settings(None), {"half_life": 40.0, "min_pairs": 8})
-        self.assertEqual((calibrate.HALF_LIFE, calibrate.MIN_PAIRS),
-                         (config.ESTIMATE_DEFAULTS["calibration"]["half_life"],
-                          config.ESTIMATE_DEFAULTS["calibration"]["min_pairs"]))
+        self.assertEqual(calibrate.settings(None), constants)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

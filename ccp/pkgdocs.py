@@ -23,7 +23,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from ccp import config, doclang, refs
-from ccp.config import Config
+from ccp.config import PACKAGE_DOCS_DEFAULTS, Config
 
 # The core's own source suffixes and directory names; a language pack adds its own (ccp/doclang).
 CORE_SUFFIXES = (".sql", ".json", ".md")
@@ -48,7 +48,7 @@ def exempt_dirs(cfg: Config) -> set[str]:
 
 
 def _ref_re(cfg: Config) -> re.Pattern[str]:
-    exts = "|".join(re.escape(s.lstrip(".")) for s in cfg.package_docs["path_ref_suffixes"])
+    exts = "|".join(re.escape(s.lstrip(".")) for s in PACKAGE_DOCS_DEFAULTS["path_ref_suffixes"])
     return re.compile(rf"`([\w./-]+\.(?:{exts}))`")
 
 
@@ -92,7 +92,7 @@ def source_dirs(cfg: Config) -> list[Path]:
         for f in tracked:
             if source(f):
                 found.setdefault(f.parent, set()).add(f.suffix)
-            elif f.name in (pd["doc_name"], "CLAUDE.md"):
+            elif f.name in (PACKAGE_DOCS_DEFAULTS["doc_name"], "CLAUDE.md"):
                 found.setdefault(f.parent, set())
         return sorted(d for d, sf in found.items() if d != cfg.root
                       and not _exempt(cfg, d.relative_to(cfg.root), ex) and judged(d, sf))
@@ -109,13 +109,13 @@ def source_dirs(cfg: Config) -> list[Path]:
 
 def doc_for(cfg: Config, d: Path) -> Path:
     rel = str(d.relative_to(cfg.root))
-    return d / ("CLAUDE.md" if rel in cfg.package_docs["claude_md_dirs"] else cfg.package_docs["doc_name"])
+    return d / ("CLAUDE.md" if rel in cfg.package_docs["claude_md_dirs"] else PACKAGE_DOCS_DEFAULTS["doc_name"])
 
 
 def _is_doc(cfg: Config, f: Path) -> bool:
     """A package doc, not source: the product's `doc_name`, or the file `doc_for` names for the
     directory (`CLAUDE.md` in a listed one), so a doc never counts as its own directory's source."""
-    return f.name in (cfg.package_docs["doc_name"], doc_for(cfg, f.parent).name)
+    return f.name in (PACKAGE_DOCS_DEFAULTS["doc_name"], doc_for(cfg, f.parent).name)
 
 
 def _source_lines(cfg: Config, d: Path) -> int:
@@ -126,8 +126,8 @@ def _source_lines(cfg: Config, d: Path) -> int:
 
 def core_check(cfg: Config) -> list[str]:
     """The language-neutral rules, 1–5."""
-    pd = cfg.package_docs
-    banned = re.compile(r"^#{1,4} .*\b(" + "|".join(re.escape(w) for w in pd["banned_headings"]) + r")\b",
+    fixed = PACKAGE_DOCS_DEFAULTS
+    banned = re.compile(r"^#{1,4} .*\b(" + "|".join(re.escape(w) for w in fixed["banned_headings"]) + r")\b",
                         re.I | re.M)
     ref_re = _ref_re(cfg)
     errs: list[str] = []
@@ -149,11 +149,11 @@ def core_check(cfg: Config) -> list[str]:
         # 4. proportionality
         src = _source_lines(cfg, d)
         n = len(text.splitlines())
-        if src and n > pd["size_ratio"] * src:
+        if src and n > fixed["size_ratio"] * src:
             errs.append(f"{drel}: {n} lines against {src} of source — a map, not a transcript")
         # 5. no dead paths
         for ref in ref_re.findall(text):
-            if ref in {pd["doc_name"], "CLAUDE.md"}:
+            if ref in {fixed["doc_name"], "CLAUDE.md"}:
                 continue
             if not any(c.exists() for c in (cfg.root / ref, d / ref)):
                 errs.append(f"{drel}: names `{ref}`, which does not exist")

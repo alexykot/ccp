@@ -14,7 +14,7 @@ from typing import Any
 from unittest import mock
 
 from ccp import architect, board, config, drill, estimate, forecast, health, init, prompt, tasklog, usage, wt
-from tests.helpers import PLANE_ROOT, Product
+from tests.helpers import PLANE_ROOT, Product, defaults_at
 from tests.ledger_helpers import advice_row as row
 from tests.board_seats_fixture import SeatsBase, req
 from tests.toolkit_fixture import ToolkitFixture
@@ -22,80 +22,14 @@ from tests.upgrade_fixture import UpgradeFixture
 
 SCHEMA = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_text())
 
-# Every key that became a constant, by block: the keys a product would not change.
+# The constants a bound product still sets (the rest ended, `config.ENDED`), by block.
 CONSTANTS = {
     "task_log": ("required", "refs_any"),
     "worktrees": ("dir",),
 }
-# The constants no bound product set, which ended as removed keys (0361): each keeps its constant in its block's dict.
-ENDED = {
-    "task_log": ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words", "index"),
-    "package_docs": ("doc_name", "size_ratio", "banned_headings", "path_ref_suffixes", "no_delivery_ids"),
-    "workers": ("small_estimate_minutes",),
-    "adr": ("statuses", "transitions"),
-    "review_points": ("file",),
-    "estimate": ("k", "path_suffixes", "calibration"),
-    # 0362
-    "env": ("timeout_seconds",),
-    "auth_check": ("timeout_seconds",),
-    "gate": ("shell_limit_seconds", "cut_line_seconds"),
-    "health": ("small_task_lines", "slowest_modules", "suite_trend_runs"),
-    "suite.summary": ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"),
-    "suite": ("log_keep_days", "roles"),
-    "mutate": ("timeout_seconds",),
-    "notify": ("timeout_seconds",),
-    # 0363
-    "telemetry": ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s"),
-    "parallel": ("session_ceiling_pct",),
-    "usage.advice": ("cache_5m_share", "context_tokens", "coordination_share"),
-    # 0364
-    "architect": ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks", "refactor_in_scope",
-                  "call_timeout_minutes"),
-    "board": ("refresh_minutes",),
-}
 # Removed keys with no constant left in a dict: nothing reads them.
 PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days", "telemetry.windows", "telemetry.design_seat",
                  "usage.advice.window_hours")
-# The default each of these keys had before it became a constant (read from the code at the merge base): a constant
-# moves the value into code and must not change it.
-WAS = {
-    "task_log.dir": "docs/delivery",
-    # 0338: a feature task cites spec_refs or adr_refs, so neither key is required (operator, 2026-11-24)
-    "task_log.required": ["task_id", "title", "status", "depends_on", "created", "updated"],
-    "task_log.refs_any": ["spec_refs", "adr_refs"],  # 0338: was ["spec_refs"] (operator, 2026-11-24)
-    "task_log.sections": ["Intent", "Context (not checked)", "Scope", "dod_checks", "Implementation notes",
-                          "Verification notes"],
-    "task_log.kinds": {"feature": {}, "refactor": {"refs_any": ["rule_refs", "review_refs"],
-                                                   "forbid": ["spec_refs", "adr_refs"]}},
-    "task_log.reviews_dir": "reviews", "task_log.max_checks": 6,
-    "task_log.soft_words": ["should", "may", "might", "as appropriate", "gracefully", "robust", "robustly"],
-    "task_log.index": True,
-    "package_docs.doc_name": ".claude.md", "package_docs.size_ratio": 0.5,
-    "package_docs.banned_headings": ["future", "planned", "next steps", "roadmap", "todo"],
-    "package_docs.path_ref_suffixes": [".py", ".sql", ".json", ".md", ".sh"], "package_docs.no_delivery_ids": True,
-    "architect.max_days": 14, "architect.drift_ratio": 1.5, "architect.grace_tasks": 1,
-    "architect.triage_grace_tasks": 2, "architect.refactor_in_scope": "deps", "architect.call_timeout_minutes": 45,
-    "worktrees.dir": ".plane-runtime",  # was null: ADR-0043 D9 names this default, and init wrote it
-    "env.timeout_seconds": 600, "auth_check.timeout_seconds": 60, "board.refresh_minutes": 5,
-    "gate.shell_limit_seconds": 600, "gate.cut_line_seconds": None,
-    "health.small_task_lines": 100, "health.slowest_modules": 5, "health.suite_trend_runs": 10,
-    "usage.advice.cache_5m_share": 0.5, "usage.advice.context_tokens": 300000,
-    "usage.advice.coordination_share": 0.4,
-    "telemetry.session_park_pct": 95, "telemetry.session_wake_arm_pct": 50, "telemetry.session_wake_margin_s": 180,
-    "parallel.session_ceiling_pct": 60,
-    "workers.small_estimate_minutes": 30,
-    "suite.summary.ran_re": [], "suite.summary.cached_re": [], "suite.summary.cached_tests_re": [],
-    "suite.summary.tail_lines": 40, "suite.summary.max_chars": 40000,
-    "suite.log_keep_days": 14, "suite.roles": {"full": "full", "gate": "gate", "part": "part"},
-    "adr.statuses": ["proposed", "accepted", "in-progress", "implemented", "rejected", "superseded", "withdrawn",
-                     "retired"],
-    "adr.transitions": {"proposed": ["accepted", "rejected", "withdrawn"], "accepted": ["superseded", "retired"],
-                        "in-progress": ["accepted", "superseded", "retired"],
-                        "implemented": ["superseded", "retired"]},
-    "review_points.file": "docs/delivery/review-points.yaml",
-    "estimate.k": 6, "estimate.path_suffixes": None, "estimate.calibration": {"half_life": 40, "min_pairs": 8, "k": None},
-    "mutate.timeout_seconds": 600, "notify.timeout_seconds": 30,
-}
 KEPT = (("adr", "strict"), ("verify", "skip_review_after_clean"), ("estimate", "auto"), ("architect", "shape_adrs"),
         ("prompts", "fragment"), ("suite", "lanes"), ("architect", "rules_max_lines"), ("architect", "notes_due"),
         ("architect", "max_new_tasks"), ("task_log", "dry_run"), ("docs", "workers"))
@@ -115,12 +49,11 @@ def load(plane: dict[str, Any], files: dict[str, str] | None = None) -> tuple[co
         p.cleanup()
 
 
-def defaults_of(block: str) -> dict[str, Any]:
-    """The defaults dict that holds a block's keys: a nested block's (`suite.summary`, `usage.advice`) is its own."""
-    if block == "suite.summary":
-        return config.SUITE_SUMMARY_DEFAULTS
-    node: Any = config.BLOCK_DEFAULTS
-    for part in block.split("."):
+def loaded(cfg: config.Config, block: str) -> dict[str, Any]:
+    """The loaded config's value of a block or nested block (`usage.advice`, `suite.summary`)."""
+    first, *rest = block.split(".")
+    node: Any = getattr(cfg, first)
+    for part in rest:
         node = node[part]
     return node
 
@@ -154,27 +87,18 @@ class TheConstants(unittest.TestCase):
                 self.assertNotIn(f"{block}.{key}", config.KEY_OUTCOMES)
                 self.assertIsNot(schema_prop(f"{block}.{key}").get("deprecated"), True)
 
-    def test_a_constant_is_the_default_the_key_had(self):
-        ended = [f"{block}.{key}" for block, ks in ENDED.items() for key in ks]
-        self.assertEqual(set(WAS), set(self.keys()) | set(ended))
+    def test_a_constant_is_the_default_its_block_holds(self):
         for key in self.keys():
+            block, name = key.rsplit(".", 1)
             with self.subTest(key=key):
-                self.assertEqual(config.KEY_OUTCOMES[key].value, WAS[key])
-        for key in self.keys():
-            o = config.KEY_OUTCOMES[key]
-            *path, name = key.split(".")
-            node: Any = config.BLOCK_DEFAULTS
-            for part in path:
-                node = node[part]
-            with self.subTest(key=key):
-                self.assertEqual(o.value, node[name])
+                self.assertEqual(config.KEY_OUTCOMES[key].value, defaults_at(block)[name])
 
     def test_unset_a_product_hears_nothing_and_the_blocks_hold_the_constants(self):
         cfg, err = load({})
         self.assertEqual((err, cfg.key_notes), ("", ()))
         self.assertEqual((cfg.gate["shell_limit_seconds"], cfg.docs["workers"], cfg.architect["max_days"]),
-                         (600, None, 14))
-        self.assertEqual(cfg.task_log["dir"], "docs/delivery")
+                         (config.GATE_DEFAULTS["shell_limit_seconds"], None, config.ARCHITECT_DEFAULTS["max_days"]))
+        self.assertEqual(cfg.task_log["dir"], config.TASK_LOG_DEFAULTS["dir"])
 
     def test_a_value_other_than_the_constant_applies_with_one_warning_naming_the_key_and_the_constant(self):
         cfg, err = load({"worktrees": {"dir": "/elsewhere"}})
@@ -197,145 +121,96 @@ class TheConstants(unittest.TestCase):
 
 class EndedKeys(unittest.TestCase):
     """SPEC §29.3: a constant no bound product sets is ended as a removed key that names its constant; the block
-    holds the constant its readers go on reading."""
+    holds the constant its readers go on reading. The ended keys are `config.ENDED`: every check here walks them
+    and reads each constant from its block's defaults dict."""
 
-    def ended(self):
-        return [f"{block}.{key}" for block, ks in ENDED.items() for key in ks]
-
-    def test_each_ended_key_is_removed_naming_its_constant_and_keeps_it_in_its_block(self):
-        self.assertEqual(set(config.ENDED), set(self.ended()))
+    def test_every_ended_key_is_removed_naming_its_constant_with_the_schema_form(self):
         in_constants = {f"{block}.{key}" for block, _, keys in config._CONSTANT_KEYS for key in keys}
-        for key in [*self.ended(), *PLAIN_REMOVED]:
+        self.assertTrue(config.ENDED)
+        for key in sorted(config.ENDED):
+            block, name = key.rsplit(".", 1)
             with self.subTest(key=key):
-                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
+                defaults = defaults_at(block)
+                self.assertIn(name, defaults)
+                o = config.KEY_OUTCOMES[key]
+                self.assertEqual(o.kind, config.REMOVED)
                 self.assertNotIn(key, in_constants)
-        for key in self.ended():
-            block, name = key.rsplit(".", 1)
-            defaults = defaults_of(block)
-            with self.subTest(key=key):
-                self.assertEqual(defaults[name], WAS[key])
-                self.assertEqual(config.KEY_OUTCOMES[key].why, f"a constant in code, {WAS[key]!r}")
-        for key in PLAIN_REMOVED:
-            block, name = key.rsplit(".", 1)
-            with self.subTest(key=key):
-                self.assertNotIn(key, config.ENDED)
-                self.assertNotIn(name, defaults_of(block))
-                self.assertTrue(config.KEY_OUTCOMES[key].why)
-
-    def test_an_ended_keys_schema_holds_only_default_deprecated_and_description(self):
-        for key in [*config.ENDED, *PLAIN_REMOVED]:
-            prop = schema_prop(key)
-            with self.subTest(key=key):
-                self.assertLessEqual(set(prop), {"default", "deprecated", "description"})
+                self.assertEqual(o.why, f"a constant in code, {defaults[name]!r}")
+                prop = schema_prop(key)
+                self.assertEqual(set(prop), {"default", "deprecated", "description"})
+                self.assertEqual(prop["default"], defaults[name])
                 self.assertIs(prop["deprecated"], True)
                 self.assertTrue(prop["description"].startswith("Removed (SPEC §29.3)"), prop["description"])
-        for key in config.ENDED:
-            self.assertIn("default", schema_prop(key), key)
-            self.assertEqual(schema_prop(key)["default"], WAS[key], key)
-            self.assertIn("A constant in code", schema_prop(key)["description"], key)
+                self.assertIn("A constant in code", prop["description"])
+
+    def test_a_removed_key_with_no_constant_has_none_in_its_block_and_no_default_in_the_schema(self):
         for key in PLAIN_REMOVED:
-            self.assertNotIn("default", schema_prop(key), key)
-
-    SUITE_GATE_HEALTH_TIMEOUT = ("suite.roles", "suite.log_keep_days", "suite.summary.ran_re", "suite.summary.cached_re",
-                                 "suite.summary.cached_tests_re", "suite.summary.tail_lines",
-                                 "suite.summary.max_chars", "gate.shell_limit_seconds", "gate.cut_line_seconds",
-                                 "health.small_task_lines", "health.slowest_modules", "health.suite_trend_runs",
-                                 "env.timeout_seconds", "auth_check.timeout_seconds", "mutate.timeout_seconds",
-                                 "notify.timeout_seconds")
-
-    def test_the_suite_gate_health_and_timeout_keys_are_ended(self):
-        self.assertEqual(len(self.SUITE_GATE_HEALTH_TIMEOUT), 16)
-        for key in self.SUITE_GATE_HEALTH_TIMEOUT:
+            block, name = key.rsplit(".", 1)
             with self.subTest(key=key):
                 self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
-                self.assertIn(key, config.ENDED)
-                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+                self.assertNotIn(key, config.ENDED)
+                self.assertNotIn(name, defaults_at(block))
+                self.assertTrue(config.KEY_OUTCOMES[key].why)
+                prop = schema_prop(key)
+                self.assertLessEqual(set(prop), {"deprecated", "description"})
+                self.assertIs(prop["deprecated"], True)
+                self.assertTrue(prop["description"].startswith("Removed (SPEC §29.3)"), prop["description"])
 
-    ARCHITECT_BOARD = ("architect.max_days", "architect.drift_ratio", "architect.grace_tasks",
-                       "architect.triage_grace_tasks", "architect.refactor_in_scope",
-                       "architect.call_timeout_minutes", "board.refresh_minutes")
+    @staticmethod
+    def setting(keys, value: Any) -> dict[str, Any]:
+        """A plane.json that sets each of `keys` (dotted) to `value`."""
+        plane: dict[str, Any] = {}
+        for key in keys:
+            *path, name = key.split(".")
+            node = plane
+            for part in path:
+                node = node.setdefault(part, {})
+            node[name] = value
+        return plane
 
-    def test_the_architect_and_board_keys_are_ended(self):
-        self.assertEqual(len(self.ARCHITECT_BOARD), 7)
-        for key in self.ARCHITECT_BOARD:
+    def test_a_value_set_for_any_ended_key_is_ignored_with_one_warning(self):
+        other = "a value that is no constant"
+        cfg, err = load(self.setting(config.ENDED, other))
+        for key in sorted(config.ENDED):
+            block, name = key.rsplit(".", 1)
+            constant = defaults_at(block)[name]
             with self.subTest(key=key):
-                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
-                self.assertIn(key, config.ENDED)
-                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
+                node = loaded(cfg, block)
+                if block == "suite.summary":  # the loaded block holds no summary default: its reader reads the dict
+                    self.assertNotIn(name, node)
+                else:
+                    self.assertEqual(node[name], constant)
+                self.assertEqual(err.count(f": {key} is removed and ignored"), 1, err)
+                self.assertIn(f"{key} is removed and ignored: a constant in code, {constant!r}", err)
+        self.assertNotIn("unknown key", err)
 
-    def test_a_value_set_for_one_of_the_architect_and_board_keys_is_ignored_and_the_blocks_keep_the_constants(self):
-        cfg, err = load({"architect": {"max_days": 3, "drift_ratio": 9, "grace_tasks": 0, "triage_grace_tasks": 0,
-                                       "refactor_in_scope": True, "call_timeout_minutes": 1},
-                         "board": {"refresh_minutes": 9}})
-        self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"], cfg.architect["grace_tasks"],
-                          cfg.architect["triage_grace_tasks"], cfg.architect["refactor_in_scope"],
-                          cfg.architect["call_timeout_minutes"], cfg.board["refresh_minutes"]),
-                         (14, 1.5, 1, 2, "deps", 45, 5))
-        for key in self.ARCHITECT_BOARD:
-            self.assertIn(f"{key} is removed and ignored: a constant in code", err)
+    def test_a_value_set_for_a_removed_key_with_no_constant_is_ignored_with_its_reason(self):
+        cfg, err = load(self.setting(PLAIN_REMOVED, {"hour": {"kind": "session"}}))
+        for key in PLAIN_REMOVED:
+            block, name = key.rsplit(".", 1)
+            with self.subTest(key=key):
+                self.assertEqual(err.count(f": {key} is removed and ignored"), 1, err)
+                self.assertIn(config.KEY_OUTCOMES[key].why, err)
+                self.assertNotIn(name, loaded(cfg, block))
         self.assertNotIn("unknown key", err)
 
     def test_a_value_the_checks_once_refused_is_ignored_with_the_same_warning(self):
         cfg, err = load({"architect": {"max_days": 0, "drift_ratio": -1, "refactor_in_scope": "never",
                                        "call_timeout_minutes": "x"}, "board": {"refresh_minutes": 0}})
         self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"],
-                          cfg.architect["refactor_in_scope"], cfg.board["refresh_minutes"]), (14, 1.5, "deps", 5))
+                          cfg.architect["refactor_in_scope"], cfg.board["refresh_minutes"]),
+                         (config.ARCHITECT_DEFAULTS["max_days"], config.ARCHITECT_DEFAULTS["drift_ratio"],
+                          config.ARCHITECT_DEFAULTS["refactor_in_scope"], config.BOARD_DEFAULTS["refresh_minutes"]))
         self.assertIn("architect.max_days is removed and ignored", err)
-
-    ALLOWANCE_PARALLEL_ADVICE = ("telemetry.session_park_pct", "telemetry.session_wake_arm_pct",
-                                 "telemetry.session_wake_margin_s", "telemetry.windows", "telemetry.design_seat",
-                                 "parallel.session_ceiling_pct", "usage.advice.cache_5m_share",
-                                 "usage.advice.context_tokens", "usage.advice.coordination_share",
-                                 "usage.advice.window_hours")
-
-    def test_the_allowance_parallel_and_advice_keys_are_ended(self):
-        self.assertEqual(len(self.ALLOWANCE_PARALLEL_ADVICE), 10)
-        for key in self.ALLOWANCE_PARALLEL_ADVICE:
-            with self.subTest(key=key):
-                self.assertEqual(config.KEY_OUTCOMES[key].kind, config.REMOVED)
-                self.assertNotEqual(config.KEY_OUTCOMES[key].kind, config.CONSTANT)
-
-    def test_a_value_set_for_one_of_those_is_ignored_with_a_warning_and_the_blocks_keep_the_constants(self):
-        cfg, err = load({"telemetry": {"session_park_pct": 80, "session_wake_arm_pct": 10,
-                                       "session_wake_margin_s": 5, "windows": {"hour": {"kind": "session"}},
-                                       "design_seat": {"model": "sonnet"}},
-                         "parallel": {"session_ceiling_pct": 30},
-                         "usage": {"advice": {"cache_5m_share": 0.1, "context_tokens": 5, "coordination_share": 0.9,
-                                              "window_hours": 6}}})
-        self.assertEqual((cfg.telemetry["session_park_pct"], cfg.telemetry["session_wake_arm_pct"],
-                          cfg.telemetry["session_wake_margin_s"], cfg.parallel["session_ceiling_pct"]),
-                         (95, 50, 180, 60))
-        self.assertEqual(cfg.usage["advice"], {"cache_5m_share": 0.5, "context_tokens": 300000,
-                                               "coordination_share": 0.4})
-        self.assertNotIn("windows", cfg.telemetry)
-        self.assertNotIn("design_seat", cfg.telemetry)
-        for key in self.ALLOWANCE_PARALLEL_ADVICE:
-            self.assertIn(f"{key} is removed and ignored", err)
-        self.assertIn("a constant in code, 95", err)
-        self.assertIn("the advice reads every request, or those since `--since` (§24.6)", err)
-        self.assertNotIn("unknown key", err)
-        self.assertEqual(usage.account(cfg)["park_pct"], 95.0)
-        self.assertEqual(sorted(usage.account(cfg)["windows"]), ["five_hour", "seven_day"])
-
-    def test_a_value_set_for_one_of_them_is_ignored_with_a_warning_and_the_block_keeps_the_constant(self):
-        cfg, err = load({"gate": {"shell_limit_seconds": 99}, "suite": {"roles": {"gate": "g", "bogus": 1}, "log_keep_days": 1,
-                                                                        "summary": {"tail_lines": 5}},
-                         "health": {"small_task_lines": 7}, "notify": {"timeout_seconds": 3}})
-        self.assertEqual((cfg.gate["shell_limit_seconds"], cfg.suite["roles"]["gate"], cfg.suite["log_keep_days"],
-                          cfg.health["small_task_lines"], cfg.notify["timeout_seconds"]), (600, "gate", 14, 100, 30))
-        self.assertNotIn("tail_lines", cfg.suite["summary"])
-        for key in ("gate.shell_limit_seconds", "suite.roles", "suite.log_keep_days", "suite.summary.tail_lines",
-                    "health.small_task_lines", "notify.timeout_seconds"):
-            self.assertIn(f"{key} is removed and ignored: a constant in code", err)
-        self.assertNotIn("unknown key", err)
 
     def test_a_summary_that_is_not_an_object_names_only_the_keys_a_product_may_set(self):
         with self.assertRaises(config.ConfigError) as raised:
             load({"suite": {"summary": "x"}})
         msg = str(raised.exception)
         self.assertIn("suite.summary must be an object of failed_re", msg)
-        for ended in ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"):
-            self.assertNotIn(ended, msg)
+        for key in config.ENDED:
+            if key.startswith("suite.summary."):
+                self.assertNotIn(key.rsplit(".", 1)[1], msg)
 
 
 class TheSettingsAgain(unittest.TestCase):

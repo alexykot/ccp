@@ -774,7 +774,7 @@ class Config:
 
     @property
     def delivery_dir(self) -> Path:
-        return self.root / self.task_log["dir"]
+        return self.root / TASK_LOG_DEFAULTS["dir"]
 
     @property
     def tasks_dir(self) -> Path:
@@ -782,7 +782,7 @@ class Config:
 
     @property
     def reviews_dir(self) -> Path:
-        return self.delivery_dir / str(self.task_log.get("reviews_dir") or "reviews")
+        return self.delivery_dir / TASK_LOG_DEFAULTS["reviews_dir"]
 
     @property
     def index_path(self) -> Path:
@@ -936,9 +936,9 @@ def spec_paths(cfg: Any) -> list[str]:
 
 
 def gate_limits(cfg: Any) -> tuple[float, float]:
-    """(the shell limit, the cut line) in seconds (the plane's constants, `GATE_DEFAULTS`, §14.6)."""
-    g = (getattr(cfg, "gate", None) or GATE_DEFAULTS) if cfg is not None else GATE_DEFAULTS
-    limit = g["shell_limit_seconds"]
+    """(the shell limit, the cut line) in seconds (the plane's constants, `GATE_DEFAULTS`, §14.6: no config sets
+    them, so `cfg` is not read)."""
+    limit = GATE_DEFAULTS["shell_limit_seconds"]
     return limit, round(limit * GATE_CUT_SHARE, 3)
 
 

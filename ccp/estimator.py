@@ -42,7 +42,7 @@ from typing import Any
 
 from ccp.envvars import envvar
 from ccp import estimate as est
-from ccp import adr, headless, models, promptaudit, spec, tasklog
+from ccp import adr, config, headless, models, promptaudit, spec, tasklog
 from ccp.refs import ids as _ids
 from ccp.refs import number_prefix
 from ccp.config import Config
@@ -373,7 +373,7 @@ def to_row(tid: str, version: int, thash: str, feats: dict[str, Any], b: dict[st
                                     "tokens": b["tokens"], "cost_usd": b["cost_usd"]},
                        "method": {"name": METHOD, "v": METHOD_V, "prompt_v": PROMPT_V, "model": p["model"],
                                   "effort": p["effort"], "tier": b["tier"], "pool": b["pool"],
-                                  "k": int((cfg.estimate or {}).get("k") or est.K_DEFAULT)}},
+                                  "k": int(config.ESTIMATE_DEFAULTS["k"])}},
             "phases": {ph: {"p50_s": _secs(ans["phases"][ph]["p50_min"]), "p90_s": _secs(ans["phases"][ph]["p90_min"])}
                        for ph in est.PHASES},
             "total": {"p50_s": _secs(ans["total"]["p50_min"]), "p90_s": _secs(ans["total"]["p90_min"])},
@@ -666,7 +666,7 @@ def run(cfg: Config, q: Path, ids: list[str] | None, max_n: int = MAX_DEFAULT, d
         hist = est.history(cfg, q, tasks)
         pool = est._pool(hist)
         est._featured(cfg, pool)
-        k = int((cfg.estimate or {}).get("k") or est.K_DEFAULT)
+        k = int(config.ESTIMATE_DEFAULTS["k"])
         for t, why in work:
             tid = str(t.get("task_id"))
             feats = est.features(cfg, t)
@@ -705,7 +705,7 @@ def prompt_for(cfg: Config, q: Path, task_id: str) -> str:
     est._featured(cfg, pool)
     feats = est.features(cfg, t)
     b = est.baseline(feats, [h for h in pool if h["task_id"] != t.get("task_id")],
-                     int((cfg.estimate or {}).get("k") or est.K_DEFAULT))
+                     int(config.ESTIMATE_DEFAULTS["k"]))
     if b is None:
         raise QueueError("no completed task with a wall time to compare with", 3)
     return render(cfg, q, t, feats, b, reference_class(pool, b, feats))

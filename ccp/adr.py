@@ -432,7 +432,7 @@ def load(cfg: Config, override: str | None = None) -> tuple[list[dict[str, Any]]
     d = adr_dir(cfg, override)
     out: list[dict[str, Any]] = []
     errs: list[str] = []
-    statuses = _settings(cfg).get("statuses") or ADR_DEFAULTS["statuses"]
+    statuses = ADR_DEFAULTS["statuses"]
     register = reviewpoints.load(cfg)[0]
     seen: dict[int, str] = {}
     ids = refs.ids(cfg)
@@ -1096,11 +1096,11 @@ def _reindex(cfg: Config) -> None:
 
 
 def _transition(cfg: Config, meta: dict[str, Any], to: str) -> None:
-    statuses = _settings(cfg).get("statuses") or ADR_DEFAULTS["statuses"]
+    statuses = ADR_DEFAULTS["statuses"]
     if to not in statuses:
         raise AdrError(f"{to!r} is not one of {', '.join(statuses)} (adr.statuses)")
     frm = str(meta.get("status") or "")
-    allowed = (_settings(cfg).get("transitions") or ADR_DEFAULTS["transitions"]).get(frm, [])
+    allowed = ADR_DEFAULTS["transitions"].get(frm, [])
     if to not in allowed:
         raise AdrError(f"{meta['_path']}: {frm or '(none)'} → {to} is not allowed "
                        f"(adr.transitions: {frm or '(none)'} → {', '.join(allowed) or 'nothing'})", 1)

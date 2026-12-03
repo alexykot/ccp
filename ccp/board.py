@@ -278,7 +278,7 @@ def _refactors_waiting(cfg: Config, scope: list[str]) -> dict[str, Any] | None:
     oldest = max(known) if known else None
     return {"count": len(waiting), "ids": [str(t.get("task_id")) for t in waiting][:50],
             "oldest_task_id": oldest[1] if oldest else None, "oldest_age_days": oldest[0] if oldest else None,
-            "mode": cfg.architect["refactor_in_scope"]}
+            "mode": config.ARCHITECT_DEFAULTS["refactor_in_scope"]}
 
 
 def _plan(cfg: Config, q: Path, work: dict[str, Any]) -> dict[str, Any]:
@@ -658,7 +658,7 @@ def _plist(cfg: Config, minutes: int) -> tuple[str, str]:
 
 
 def launchd(cfg: Config, action: str) -> dict[str, Any]:
-    minutes = int((cfg.board or {}).get("refresh_minutes") or 5)
+    minutes = int(config.BOARD_DEFAULTS["refresh_minutes"])
     label, text = _plist(cfg, minutes)
     p = Path.home() / "Library" / "LaunchAgents" / f"{label}.plist"
     dom = f"gui/{os.getuid()}"

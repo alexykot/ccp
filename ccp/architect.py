@@ -196,7 +196,6 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
     """Whether a pass is due, why, and how many merges each reason has waited; and any report
     awaiting triage with the merges since it was reported. With `record=False` it writes nothing:
     no `seen` moment and no reaping (`ccp architect status` reaps first; the board never writes)."""
-    a = _settings(cfg)
     st = load(q, reap=record)
     tasks = tasks if tasks is not None else tasklog.load(cfg)
     done = _done(tasks)
@@ -222,7 +221,7 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
         pass  # the seat enforces nothing without an adoption point
     elif since >= cadence:
         reasons.append(("cadence", f"{since} task(s) done since {label}", len(done) - (since - cadence)))
-    elif days is not None and days >= a["max_days"] and since >= 1:
+    elif days is not None and days >= ARCHITECT_DEFAULTS["max_days"] and since >= 1:
         reasons.append(("max_days", f"{days} days and {since} task(s) done since {label}", -1))
     scope_ids = {str(t.get("task_id")) for t in tasks if scope and tasklog.in_scope(str(t.get("task_id")), scope)}
     if not last:  # §19.6: before the first pass a review point counts its tasks from the adoption point
@@ -236,10 +235,10 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
         reasons.append(("notes", f"{noted} task(s) with a friction note since {label}", -1))
     drift = None
     if adopted:
-        drift = health.trend(health.collect(cfg, q, files=False)["tasks"], a["drift_ratio"])
+        drift = health.trend(health.collect(cfg, q, files=False)["tasks"], ARCHITECT_DEFAULTS["drift_ratio"])
         if last and drift["drift"] and not last.get("health_drift"):  # no drift is judged before the first pass
             reasons.append(("drift", f"health drift: median active time of the last 5 tasks is {drift['drift_ratio']}x "
-                                     f"the 10 before (limit {a['drift_ratio']})", -1))
+                                     f"the 10 before (limit {ARCHITECT_DEFAULTS['drift_ratio']})", -1))
     budgets = rules.budget_failures(cfg) if adopted else []
     if last:
         known = set(last.get("budget_ids") or [])
@@ -299,7 +298,8 @@ def due_info(cfg: Config, q: Path, scope: list[str] | None = None, record: bool 
         "health": drift, "reasons": [t for _, t, _ in reasons], "merges_since_due": max(waited, default=0),
         "shape_due": shape_due(cfg, tasks), "last_failure": last_failure, "failed_in_a_row": failed_in_a_row,
         "merges_since_attempt": len(done) - attempt["done_count"] if restart is not None else None,
-        "grace_tasks": a["grace_tasks"], "triage_grace_tasks": a["triage_grace_tasks"],
+        "grace_tasks": ARCHITECT_DEFAULTS["grace_tasks"],
+        "triage_grace_tasks": ARCHITECT_DEFAULTS["triage_grace_tasks"],
         "adoption_point": start, "rules_doc": _rules_doc_state(cfg),
     }
     if not config.architect_on(cfg):
@@ -322,13 +322,13 @@ def gate(cfg: Config, q: Path, scope: list[str] | None, task: dict[str, Any] | N
     """What `ccp tasks next` enforces (§19.6). `blocked` is the exit-4 reason, or None; `notices`
     are what the runner should act on without being blocked. The two graces are the knobs `grace_tasks` and
     `triage_grace_tasks`."""
-    a = _settings(cfg)
     info = due_info(cfg, q, scope)
+    triage_grace = ARCHITECT_DEFAULTS["triage_grace_tasks"]
     notices: list[str] = []
     if not config.architect_adopted(cfg):
         return {"blocked": None, "notices": notices, "info": info}  # the seat enforces nothing yet (§19.11)
     for w in info["awaiting_triage"]:
-        if w["merges_since"] >= a["triage_grace_tasks"]:
+        if w["merges_since"] >= triage_grace:
             action = (f"run `ccp architect triage {w['review_id']}` and hand it to the task-log owner "
                       "(message the lead), then ask `ccp tasks next` again")
             return {"blocked": f"architect report {w['review_id']} awaits triage: {w['merges_since']} task(s) done "
@@ -336,7 +336,7 @@ def gate(cfg: Config, q: Path, scope: list[str] | None, task: dict[str, Any] | N
                     "kind": "triage", "review_id": w["review_id"],
                     "action": action, "notices": [], "info": info}
         notices.append(f"report {w['review_id']} awaits triage: run `ccp architect triage {w['review_id']}` and hand "
-                       f"it to the owner (blocks `next` after {a['triage_grace_tasks'] - w['merges_since']} more merge(s))")
+                       f"it to the owner (blocks `next` after {triage_grace - w['merges_since']} more merge(s))")
     if info["due"]:
         run = "ccp architect run --detach" + (f" --scope {','.join(scope)}" if scope else "")
         f = info["last_failure"]
@@ -353,12 +353,12 @@ def gate(cfg: Config, q: Path, scope: list[str] | None, task: dict[str, Any] | N
             return {"blocked": None, "notices": notices, "info": info}
         # A failed attempt never re-blocks at the done count it failed at: only a merge (or --force) re-arms it.
         retried_here = bool(f) and info["merges_since_attempt"] == 0
-        if info["merges_since_due"] >= a["grace_tasks"] or (task is None and not retried_here):
+        if info["merges_since_due"] >= ARCHITECT_DEFAULTS["grace_tasks"] or (task is None and not retried_here):
             return {"blocked": "architect pass due: " + info["reason"] + why, "kind": "pass",
                     "action": f"run `{run}`, then ask `ccp tasks next` again",
                     "notices": notices, "info": info}
         notices.append(f"architect pass due ({info['reason']}{why}): run `{run}` "
-                       f"(blocks `next` after {a['grace_tasks'] - info['merges_since_due']} more merge(s))")
+                       f"(blocks `next` after {ARCHITECT_DEFAULTS['grace_tasks'] - info['merges_since_due']} more merge(s))")
     return {"blocked": None, "notices": notices, "info": info}
 
 
@@ -641,7 +641,7 @@ def _run_one(cfg: Config, q: Path, a: argparse.Namespace, actor: str, mode: str,
     head = _head(cfg)
     rid = rid or _new_rid(mode)
     dirty = bool(ar.git(pr, "status", "--porcelain", "--untracked-files=no"))
-    timeout_s = int(s["call_timeout_minutes"]) * 60
+    timeout_s = int(ARCHITECT_DEFAULTS["call_timeout_minutes"]) * 60
     ok, cur = ar.lock_take(q, actor, rid, timeout_s + 600)
     if not ok:
         return {"outcome": "locked", "lock": cur}, 3

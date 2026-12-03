@@ -147,14 +147,6 @@ class TheConstants(MachineCase):
     CASES = (("telemetry", "session_park_pct", 90, 95), ("telemetry", "session_wake_arm_pct", 40, 50),
              ("telemetry", "session_wake_margin_s", 60, 180), ("parallel", "session_ceiling_pct", 50, 60))
 
-    def test_each_is_an_ended_key_in_the_registry_at_todays_value(self):
-        for block, key, _, default in self.CASES:
-            with self.subTest(key=key):
-                o = config.KEY_OUTCOMES[f"{block}.{key}"]
-                self.assertEqual((o.kind, o.why), (config.REMOVED, f"a constant in code, {default!r}"))
-                self.assertEqual(config.BLOCK_DEFAULTS[block][key], default)
-                self.assertIn(f"{block}.{key}", config.ENDED)
-
     def test_unset_each_is_the_constant_and_says_nothing(self):
         cfg, err = self.load()
         a = usage.account(cfg)

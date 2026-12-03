@@ -13,7 +13,7 @@ from typing import Any
 from unittest import mock
 
 from ccp import config, spec, tasklog
-from tests.helpers import PLANE_ROOT, Product
+from tests.helpers import PLANE_ROOT, Product, defaults_at
 from tests.upgrade_fixture import UpgradeFixture
 
 SCHEMA = json.loads((PLANE_ROOT / "contracts/plane_config.schema.json").read_text())
@@ -299,21 +299,11 @@ class Registry(unittest.TestCase):
         self.assertEqual(sorted(set(found) - own), sorted(config.KEY_OUTCOMES))
 
     def test_a_removed_or_merged_key_has_no_default_and_a_constant_is_its_default(self):
-        for key in config.ENDED:  # an ended key is removed and keeps its constant in its block
-            *path, name = key.split(".")
-            node: Any = config.BLOCK_DEFAULTS
-            for part in path:
-                node = config.SUITE_SUMMARY_DEFAULTS if part == "summary" else node[part]
-            with self.subTest(key=key):
-                self.assertIn(name, node)
-                self.assertIn(repr(node[name]), config.KEY_OUTCOMES[key].why)
         for key, o in config.KEY_OUTCOMES.items():
-            if key in config.ENDED:
+            if key in config.ENDED:  # `EndedKeys` checks those against the registry
                 continue
-            *path, name = key.split(".")
-            node: Any = config.BLOCK_DEFAULTS
-            for part in path:
-                node = config.SUITE_SUMMARY_DEFAULTS if part == "summary" else node[part]
+            block, name = key.rsplit(".", 1)
+            node = defaults_at(block)
             with self.subTest(key=key):
                 if o.kind == config.CONSTANT:
                     self.assertEqual(node[name], o.value)
