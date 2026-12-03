@@ -17,7 +17,7 @@ the working directory).
 | `ccp architect triage <id> [--backfill <id> <sha>] [--apply <id>]` | architect | §19 (triage an architect report) |
 | `ccp architect status` | architect | §19 (the state of the architect's passes) |
 | `ccp budgets check --base REF [--json]` | any worker | §20.2 (house-rule budgets on the files this change grew) |
-| `ccp mutate --run RUN_ID --test ID [--test ID …] [--mutant M …] [--mutant-file PATH …] [--revert PATH[:N[-M][,N[-M]…]] …] [--together]` | workers | §20.6 (apply each mutant and run the tests) |
+| `ccp mutate --run RUN_ID --test ID [--test ID …] [--mutant <file>:<old>=><new> …] [--mutant <file>:<line>:<old>=><new> …] [--mutant PATCH …] [--mutant-file PATH …] [--revert PATH[:N[-M][,N[-M]…]] …] [--together]` | workers | §20.6 (apply each mutant and run the tests) |
 | `ccp health note --text T [--task ID] [--by WHO]` | runner | §19.6 (record a friction line) |
 | `ccp review-points [list] [--json]` | any seat | §22.8 (read the register) |
 | `ccp review-points show R<n> [--json]` | any seat | §22.8 (read one point of the register) |

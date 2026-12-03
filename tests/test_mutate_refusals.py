@@ -84,6 +84,49 @@ class TextMutants(PlainFiles):
         eleven = self.refused(mutate._once, "m", "calc.py", ("x\n" * 11).encode(), b"x", False)
         self.assertIn("at lines 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 and 1 more;", eleven)
 
+    def test_a_line_anchored_mutant_takes_the_occurrence_on_its_line(self):
+        for line, want in ((2, CALC.replace("return a + b", "yield a + b")),
+                           (6, CALC.replace("return a - b", "yield a - b"))):
+            m = mutate.parse(self.root, f"calc.py:{line}:return=>yield", self.root)
+            self.assertEqual((m["kind"], m["line"], m["old"]), ("text", line, b"return"))
+            mutate._apply(self.root, m)
+            self.assertEqual((self.root / "calc.py").read_text(), want)
+            (self.root / "calc.py").write_text(CALC)
+        # a plain mutant has no line and reads as before, its old text's digits and colon kept whole
+        self.assertIsNone(mutate.parse(self.root, "calc.py:a + b=>a - b", self.root)["line"])
+        (self.root / "calc.py").write_text("x = 'a'\n12:a + b\n")
+        self.assertEqual(mutate.parse(self.root, "calc.py:2:12:a + b=>x", self.root)["old"], b"12:a + b")
+
+    def test_a_line_anchored_mutant_with_no_occurrence_on_its_line_is_refused(self):
+        msg = self.refused(mutate.parse, self.root, "calc.py:3:return=>yield", self.root)
+        self.assertIn("line 3", msg)
+        self.assertIn("does not start on", msg)
+        self.assertIn("line 99", self.refused(mutate.parse, self.root, "calc.py:99:return=>yield", self.root))  # past the end
+        self.assertIn("line 0", self.refused(mutate.parse, self.root, "calc.py:0:return=>yield", self.root))
+        (self.root / "calc.py").write_text("a = a\n")
+        self.assertIn("starts 2 times on line 1", self.refused(mutate.parse, self.root, "calc.py:1:a=>b", self.root))
+        self.assertIn("a line", self.refused(mutate.parse, self.root, "calc.py:1:=>b", self.root))
+
+    def test_a_line_anchored_mutant_is_one_row_of_its_own_and_works_under_together(self):
+        two = mutate.parse(self.root, "calc.py:2:return=>yield", self.root)
+        six = mutate.parse(self.root, "calc.py:6:return=>yield", self.root)
+        plain = mutate.parse(self.root, "calc.py:a + b=>yield", self.root)
+        self.assertEqual(len({two["digest"], six["digest"], plain["digest"]}), 3)
+        self.assertEqual(two["digest"], mutate.parse(self.root, "calc.py:2:return=>yield", self.root)["digest"])
+        # under --together the line is a line of the file as the earlier parts leave it
+        parts = [mutate.parse(self.root, s, self.root, False) for s in ("calc.py:def add(a, b):\n=>", "calc.py:5:return=>yield")]
+        mutate.together(parts, {"calc.py": CALC.encode()})
+        self.assertIn("line 6", self.refused(mutate.together, [mutate.parse(self.root, s, self.root, False) for s in (
+            "calc.py:def add(a, b):\n=>", "calc.py:6:return=>yield")], {"calc.py": CALC.encode()}))
+        m = mutate.together(parts, {"calc.py": CALC.encode()})
+        mutate._apply(self.root, m)
+        self.assertEqual((self.root / "calc.py").read_text(), "    return a + b\n\n\ndef sub(a, b):\n    yield a - b\n")
+
+    def test_an_ambiguous_old_text_refusal_names_the_line_anchored_form(self):
+        msg = self.refused(mutate.parse, self.root, "calc.py:return=>yield", self.root)
+        self.assertIn("a mutant names one place, or name its line, `<file>:<line>:<old>=><new>`", msg)
+        self.assertNotIn("name its line", self.refused(mutate.parse, self.root, "calc.py:a / b=>x", self.root))
+
     def test_a_mutant_that_is_no_file_or_leaves_the_worktree(self):
         for spec in ("no-such.patch", "../calc.py:a + b=>a - b", "missing.py:a=>b", "/etc/hosts:a=>b",
                      "calc.py=>x", "calc.py:=>x"):
