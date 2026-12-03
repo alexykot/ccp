@@ -115,4 +115,21 @@ file, so they are recorded as a clash and run one at a time, in either order.
 
 ## Implementation notes
 
+Readers moved to the defaults dict (`config.<BLOCK>_DEFAULTS[key]`), no behaviour change:
+- `ccp/config.py`: `Config.delivery_dir` (`task_log.dir`), `Config.reviews_dir` (`task_log.reviews_dir`), `gate_limits` (`gate.shell_limit_seconds`; its `cfg` argument is kept and no longer read).
+- `ccp/models.py`: `workers.small_estimate_minutes` (a local import of `WORKERS_DEFAULTS`, as `config` imports this module).
+- `ccp/reviewpoints.py`: `review_points.file`. `ccp/board.py`: `board.refresh_minutes`, `architect.refactor_in_scope`. `ccp/init.py`: `board.refresh_minutes`, `task_log.dir`.
+- `ccp/estimate.py`, `ccp/estimator.py`: `estimate.k` (six sites); `estimate.K_DEFAULT` is gone and `baseline`'s `k` has no default (every caller passes it).
+- `ccp/calibrate.py`: `HALF_LIFE` and `MIN_PAIRS` are gone; `settings` reads `ESTIMATE_DEFAULTS["calibration"]` (its `cfg` argument is kept and no longer read). `calibrate.K_DEFAULT` and `estimate.HALF_LIFE` are other constants and stay.
+- `ccp/health.py`: `health.slowest_modules`, `health.suite_trend_runs`, `health.small_task_lines`, `usage.advice` (`usage_advice`), `architect.drift_ratio` (`collect`).
+- `ccp/tasklog.py`: `task_log.kinds` (five sites), `soft_words`, `sections`, `max_checks`. `task_log.required`, `refs_any` and `dry_run` stay read from the loaded block.
+- `ccp/architect.py`: `max_days`, `drift_ratio`, `grace_tasks`, `triage_grace_tasks`, `call_timeout_minutes`, from `ARCHITECT_DEFAULTS`.
+- `ccp/adr.py`: `adr.statuses`, `adr.transitions`. `ccp/pkgdocs.py`: `doc_name`, `size_ratio`, `banned_headings`, `path_ref_suffixes`.
+- `ccp/usage.py` already read `TELEMETRY_DEFAULTS`, `PARALLEL_DEFAULTS`; no edit.
+- `docs/design/allowance.md`: the three lines name `ESTIMATE_DEFAULTS["k"]`, `["calibration"]["half_life"]` and `["calibration"]["min_pairs"]`, in `ccp/config.py`.
+
+Tests: `ENDED`, `WAS` and the three per-task tuples are gone from `tests/test_plane_json_constants.py`; `EndedKeys` holds `test_every_ended_key_is_removed_naming_its_constant_with_the_schema_form` and `test_a_value_set_for_any_ended_key_is_ignored_with_one_warning`, both walking `config.ENDED`, and two tests for the five removed keys with no constant (`PLAIN_REMOVED`, which no registry list holds). `defaults_at` in `tests/helpers.py` is the one walk of the nested defaults, used by `test_plane_json_constants`, `test_short_plane_json` and `test_plane_config_defaults`. `test_prompt_review_refs` holds its `reviews_dir` patch around the read.
+
+Not moved (outside `paths`): `ccp/cli.py` (`usage` advice knobs, line 2014) and `ccp/quality.py` (the architect `settings` figures) still read an ended key from the loaded block.
+
 ## Verification notes
