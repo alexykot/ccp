@@ -7,8 +7,8 @@ depends_on: []
 spec_refs: ["S5", "S14", "S17", "S20", "S23", "S27", "S29"]
 review_refs: ["ar-20261203T094014Z-c7b0#F06", "ar-20261203T094014Z-c7b0#F08"]
 review_point: R43
-paths: ["docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "docs/spec/04-observability.md", "ccp/board.py", "ccp/board_page.html", "ccp/lifecycle.py", "ccp/config.py", "contracts/plane_config.schema.json", "tests/test_board.py", "tests/test_rotation.py", "tests/test_short_binding.py", "tests/test_kinds.py", "tests/test_team_hosting.py"]
-clashes_with: ["0191-the-grace-release-ends", "0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes"]
+paths: ["docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "docs/spec/04-observability.md", "ccp/board.py", "ccp/board_page.html", "ccp/lifecycle.py", "ccp/config.py", "contracts/plane_config.schema.json", "tests/test_board.py", "tests/test_rotation.py", "tests/test_short_binding.py", "tests/test_kinds.py", "tests/test_team_hosting.py", "tests/test_plane_json_constants.py"]
+clashes_with: ["0191-the-grace-release-ends", "0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin", "0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes"]
 sign_off: brief
 adopt: "none"
 created: 2026-12-03
@@ -50,13 +50,17 @@ Measured at `ed0bc7e0`:
   starts (§20.4); its schema description says so in place of "A constant in code, `deps`.".
 - Tests: `tests/test_board.py` and `tests/test_rotation.py` and `tests/test_short_binding.py` stop reading the two
   fields; `tests/test_kinds.py`'s `test_deps_is_the_default` goes (the loaded block no longer holds the key);
-  `tests/test_team_hosting.py`'s `spec-maintainer.lock` assertion goes.
+  `tests/test_team_hosting.py`'s `spec-maintainer.lock` assertion goes; `tests/test_plane_json_constants.py`'s
+  `test_a_value_the_checks_once_refused_is_ignored_with_the_same_warning` drops `refactor_in_scope` from its input
+  and its tuple (it reads `ARCHITECT_DEFAULTS["refactor_in_scope"]`, which goes); `EndedKeys` checks the removed key
+  as it checks every other.
 
 **How this fits with 0191** (on hold; its `paths` hold `ccp/config.py`, `contracts/plane_config.schema.json`, the
 four SPEC files and all of `tests/`): it ends the grace of moved keys in the same registry and SPEC; recorded as a
 clash. **With 0373**: both change the ended-key registry's entries and the schema's deprecated descriptions;
-recorded as a clash, so they run one at a time. **With 0372**: both edit §17.2's paragraph, in different sentences
-(this task the binding's block, 0372 the protocol file); no shared logic, no clash.
+recorded as a clash, so they run one at a time (both also edit `tests/test_plane_json_constants.py`). **With
+0372**: both edit §17.2's paragraph in `docs/spec/02-delivery.md`, in adjacent sentences (this task the binding's
+block, 0372 the protocol file); recorded as a clash, so the second rebases on the first's text.
 
 ## Scope
 
@@ -127,9 +131,9 @@ recorded as a clash, so they run one at a time. **With 0372**: both edit §17.2'
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nE 'rw\.mode|"mode": config|"trigger": "tasks"|"refactor_in_scope": "deps"' -- ccp`.
-    2. Run `git grep -nE 'rw\["mode"\]|d\["trigger"\]|body\["trigger"\]|due\["trigger"\]|test_deps_is_the_default|spec-maintainer\.lock' -- tests/test_board.py tests/test_rotation.py tests/test_short_binding.py tests/test_kinds.py tests/test_team_hosting.py`.
+    2. Run `git grep -nE 'rw\["mode"\]|d\["trigger"\]|body\["trigger"\]|due\["trigger"\]|test_deps_is_the_default|spec-maintainer\.lock|DEFAULTS\["refactor_in_scope"\]' -- tests/test_board.py tests/test_rotation.py tests/test_short_binding.py tests/test_kinds.py tests/test_team_hosting.py tests/test_plane_json_constants.py`.
   expect: steps 1 and 2 each print nothing (git grep's exit 1).
-  dry run (`ed0bc7e0`): step 1 exit 0, 5 lines; step 2 exit 0, 7 lines.
+  dry run (`ed0bc7e0`): step 1 exit 0, 5 lines; step 2 exit 0, 8 lines.
 - id: `test-01`
   story: As a maintainer, the modules that read the two fields or the constant pass without them.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).

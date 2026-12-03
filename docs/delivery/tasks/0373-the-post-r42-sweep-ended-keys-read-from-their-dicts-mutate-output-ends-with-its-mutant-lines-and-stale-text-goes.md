@@ -7,8 +7,8 @@ depends_on: []
 spec_refs: ["S20", "S29"]
 review_refs: ["ar-20261203T094014Z-c7b0#F03", "ar-20261203T094014Z-c7b0#F05", "ar-20261203T094014Z-c7b0#F10"]
 review_point: R43
-paths: ["ccp/cli.py", "ccp/quality.py", "ccp/config.py", "ccp/calibrate.py", "ccp/health.py", "ccp/suite.py", "ccp/mutate.py", "ccp/tasklog.py", "contracts/plane_config.schema.json", "contracts/adr.schema.json", "docs/design/orientation.md", "docs/design/board.md", "tests/test_stale_blockers_retired.py", "tests/test_calibrate.py", "tests/test_gate_time.py", "tests/test_machine_account.py", "tests/test_rules.py", "tests/test_pkgdocs_config.py", "tests/test_short_plane_json.py", "tests/test_mutate.py", "tests/test_mutate_refusals.py"]
-clashes_with: ["0191-the-grace-release-ends", "0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields"]
+paths: ["ccp/cli.py", "ccp/quality.py", "ccp/config.py", "ccp/calibrate.py", "ccp/health.py", "ccp/suite.py", "ccp/mutate.py", "ccp/tasklog.py", "contracts/plane_config.schema.json", "contracts/adr.schema.json", "docs/design/orientation.md", "docs/design/board.md", "tests/test_stale_blockers_retired.py", "tests/test_calibrate.py", "tests/test_gate_time.py", "tests/test_machine_account.py", "tests/test_rules.py", "tests/test_pkgdocs_config.py", "tests/test_short_plane_json.py", "tests/test_mutate.py", "tests/test_mutate_refusals.py", "tests/test_plane_json_constants.py"]
+clashes_with: ["0191-the-grace-release-ends", "0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin", "0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields"]
 adopt: "none"
 created: 2026-12-03
 updated: 2026-12-03
@@ -70,6 +70,9 @@ Measured at `ed0bc7e0`:
 - A line-anchored mutant whose line has more than nine digits is refused before `int()` (exit 2), with the refusal
   for a line the file does not have; `together`'s docstring says a part may name its line.
 - `config.constant_override`'s warning shows the value set as JSON (`_as_json`), as it shows the constant.
+  `tests/test_plane_json_constants.py`'s three assertions of the old form (the values `/elsewhere`, `.other` and
+  `../trees`; `git grep -n "the value '" -- tests/test_plane_json_constants.py` at `ed0bc7e0`: 3 lines) assert the
+  value as JSON (`the value "/elsewhere" set here still applies`).
 - The two schema descriptions say "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran and cached
   (SPEC §14.3)."; `contracts/adr.schema.json`'s `status` says one of the plane's ADR statuses (`ADR_DEFAULTS`), moved
   by `ccp adr status` along its transitions; `ccp/tasklog.py`'s comment says the canonical six (the plane's
@@ -89,7 +92,9 @@ Measured at `ed0bc7e0`:
 **How this fits with 0191** (on hold; its `paths` hold `ccp/config.py`, `contracts/plane_config.schema.json` and all
 of `tests/`): it ends the grace of moved keys in the same loader, its warnings and the schema's deprecated
 descriptions; recorded as a clash. **With 0374**: that task makes `architect.refactor_in_scope` a plain removed key
-in the same registry and schema and its tests; recorded as a clash, so they run one at a time, in either order.
+in the same registry and schema and its tests (both edit `tests/test_plane_json_constants.py`); recorded as a clash,
+so they run one at a time, in either order. **With 0372**: both edit `docs/design/board.md` (0372 its pinned-definition
+line, this task the architect card); recorded as a clash.
 
 ## Scope
 
@@ -112,9 +117,10 @@ in the same registry and schema and its tests; recorded as a clash, so they run 
   story: As a worker, the mutant lines end the combined output, a huge line is refused cleanly, and a set constant's warning shows both values as JSON.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
-    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_mutate.Outcomes.test_the_mutant_lines_end_the_output_when_both_streams_share_one_pipe tests.test_mutate_refusals.TextMutants.test_a_line_of_more_than_nine_digits_is_refused_with_exit_2 tests.test_short_plane_json.Constants.test_the_value_set_is_shown_as_json_beside_the_constant tests.test_mutate_refusals tests.test_short_plane_json tests.test_gate_time tests.test_calibrate tests.test_machine_account tests.test_rules tests.test_pkgdocs_config tests.test_stale_blockers_retired`.
-  expect: exit 0.
-  dry run (`ed0bc7e0`): exit 1, 3 errors: the 3 named new tests do not exist.
+    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_mutate.Outcomes.test_the_mutant_lines_end_the_output_when_both_streams_share_one_pipe tests.test_mutate_refusals.TextMutants.test_a_line_of_more_than_nine_digits_is_refused_with_exit_2 tests.test_short_plane_json.Constants.test_the_value_set_is_shown_as_json_beside_the_constant tests.test_mutate_refusals tests.test_short_plane_json tests.test_gate_time tests.test_calibrate tests.test_machine_account tests.test_rules tests.test_pkgdocs_config tests.test_stale_blockers_retired tests.test_plane_json_constants`.
+    2. Run `git grep -n "the value '" -- tests/test_plane_json_constants.py`.
+  expect: step 1 exits 0; step 2 prints nothing (git grep's exit 1).
+  dry run (`ed0bc7e0`): step 1 exit 1, 3 errors: the 3 named new tests do not exist; step 2 exit 0, 3 lines.
 - id: `doc-01`
   story: As a reader, no description, comment or design note names an ended key or retired text as current.
   setup: A checkout of the PR head (any seat).
