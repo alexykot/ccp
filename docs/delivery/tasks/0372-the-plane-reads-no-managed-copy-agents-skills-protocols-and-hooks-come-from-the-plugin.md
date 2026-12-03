@@ -1,7 +1,7 @@
 ---
 task_id: 0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin
 title: The plane reads no managed copy, as §9.5 says: agent definitions, the architect skill and the triage and spec-maintainer protocols come from the plugin, the hooks take no managed-copy arguments, every worker prompt stops naming docs/delivery/CONTROL-PLANE.md, and the fixtures and hook tests use the plugin path, with §9.1, §17.2, §19.3 and §19.7 for the operator to sign
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S9", "S17", "S19"]
@@ -178,3 +178,5 @@ adjacent sentences (this task the protocol, 0374 the binding's block); recorded 
 - `tests/test_architect.py`'s two dirty-checkout tests dirty a task file now (they used the triage copy the fixture no longer writes).
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #456 head `c7d2217` (squash `bf2881d`): APPROVE. Passed: spec-01, code-01, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin.json.
+

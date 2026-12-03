@@ -1833,7 +1833,7 @@ tasks:
     depends_on: []
     path: tasks/0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95.md
   - id: 0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin
-    status: pending
+    status: done
     title: The plane reads no managed copy, as §9.5 says: agent definitions, the architect skill and the triage and spec-maintainer protocols come from the plugin, the hooks take no managed-copy arguments, every worker prompt stops naming docs/delivery/CONTROL-PLANE.md, and the fixtures and hook tests use the plugin path, with §9.1, §17.2, §19.3 and §19.7 for the operator to sign
     depends_on: []
     path: tasks/0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin.md
