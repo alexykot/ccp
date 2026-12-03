@@ -288,7 +288,7 @@ PREGATE_LANE = "pregate"
 # and `cached` (units run and served from the cache, in the product's unit: tests, modules, files)
 # and `cached_tests` (the tests behind the cached units). `failed_re`, `skipped_re` and
 # `section_re` default to None, the language pack's (ccp/doclang, house rule E18); `ran`, `cached` and
-# `cached_tests` match nothing until a product sets them. `section_re` starts a
+# `cached_tests` match nothing (constants, `[]`). `section_re` starts a
 # failing test's section (the line after a `====` rule); `show_re` lines are shown whatever the
 # result; `tail_lines` and `max_chars` bound what a failure shows. A key left out keeps its default. `ran_re`,
 # `cached_re`, `cached_tests_re`, `tail_lines` and `max_chars` are constants (`_ENDED_KEYS`): a value set is ignored.
@@ -946,8 +946,7 @@ def gate_limits(cfg: Any) -> tuple[float, float]:
     """(the shell limit, the cut line) in seconds (the plane's constants, `GATE_DEFAULTS`, §14.6)."""
     g = (getattr(cfg, "gate", None) or GATE_DEFAULTS) if cfg is not None else GATE_DEFAULTS
     limit = g["shell_limit_seconds"]
-    cut = g["cut_line_seconds"]
-    return limit, (cut if cut is not None else round(limit * GATE_CUT_SHARE, 3))
+    return limit, round(limit * GATE_CUT_SHARE, 3)
 
 
 def lane_for(cfg: Any, role: str) -> str:
@@ -1561,7 +1560,8 @@ def _toolkit(raw: dict[str, Any], root: Path) -> dict[str, dict[str, Any]]:
     sm = out["suite"]["summary"]
     if sm is not None:
         if not isinstance(sm, dict) or set(sm) - set(SUITE_SUMMARY_DEFAULTS):
-            bad.append(f"suite.summary must be an object of {', '.join(SUITE_SUMMARY_DEFAULTS)}")
+            bad.append("suite.summary must be an object of "
+                       f"{', '.join(k for k in SUITE_SUMMARY_DEFAULTS if f'suite.summary.{k}' not in ENDED)}")
         else:
             for k, v in sm.items():
                 pats = v if isinstance(v, list) else [v]

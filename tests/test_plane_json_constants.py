@@ -254,6 +254,14 @@ class EndedKeys(unittest.TestCase):
             self.assertIn(f"{key} is removed and ignored: a constant in code", err)
         self.assertNotIn("unknown key", err)
 
+    def test_a_summary_that_is_not_an_object_names_only_the_keys_a_product_may_set(self):
+        with self.assertRaises(config.ConfigError) as raised:
+            load({"suite": {"summary": "x"}})
+        msg = str(raised.exception)
+        self.assertIn("suite.summary must be an object of failed_re", msg)
+        for ended in ("ran_re", "cached_re", "cached_tests_re", "tail_lines", "max_chars"):
+            self.assertNotIn(ended, msg)
+
 
 class TheSettingsAgain(unittest.TestCase):
     """The five keys a product sets as ordinary settings again (operator, 2026-11-24): each keeps the default it had

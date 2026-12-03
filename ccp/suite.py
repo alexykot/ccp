@@ -610,8 +610,6 @@ def digest(log: Path, scfg: dict[str, Any], count_res: list[re.Pattern[bytes]]) 
     if held_dash is not None and cur is not None:
         cur.append(held_dash)
     close(n)
-    if not scfg["tail_lines"]:
-        tail = []
     return {"sections": sections, "dropped": dropped, "dropped_chars": dropped_chars, "show": show,
             "tail": tail, "lines": n + 1}
 

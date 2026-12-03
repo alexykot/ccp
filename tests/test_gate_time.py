@@ -33,12 +33,10 @@ class GateKnobs(unittest.TestCase):
         self.assertEqual(config.gate_limits(self.load()), (600, 540))
         self.assertEqual(config.gate_limits(None), (600, 540))
 
-    def test_the_line_follows_the_limit_unless_the_constant_names_one(self):
+    def test_the_line_follows_the_limit(self):
         with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300}):
             self.assertEqual(config.gate_limits(None), (300, 270))
-        with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300, "cut_line_seconds": 200}):
-            self.assertEqual(config.gate_limits(None), (300, 200))
-            self.assertEqual(config.gate_limits(self.load()), (300, 200))
+            self.assertEqual(config.gate_limits(self.load()), (300, 270))
 
     def test_a_value_a_product_sets_is_ignored(self):
         self.assertEqual(config.gate_limits(self.load({"shell_limit_seconds": 300, "cut_line_seconds": 200})),

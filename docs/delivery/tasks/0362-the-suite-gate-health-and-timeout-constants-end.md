@@ -191,5 +191,12 @@ the moved and required keys, not on constants; recorded as a clash because both 
 - **Left in place (flagged).** `ran_re`, `cached_re` and `cached_tests_re` are now `[]` in production, so the output-pattern
   reading of units ran and cached (`suite._Counter`, `_field_patterns`) is data-driven and idle; its removal is a larger
   refactor than this task's scope, and the in-process tests still exercise it through `tallied()`.
+- **Fix round 1.** `gate_limits` returns `round(limit * GATE_CUT_SHARE, 3)` as the cut line: the `cut_line_seconds` arm was
+  reachable only by patching the constant to a value it never holds, and the test's patched-cut-line assertions went with it
+  (`GateKnobs.test_the_line_follows_the_limit`). `GATE_DEFAULTS` keeps `cut_line_seconds: None` as the ended key's constant.
+  The stale `SUITE_SUMMARY_DEFAULTS` comment no longer says a product sets `ran`/`cached`/`cached_tests`; the
+  `suite.summary` object-check message lists only the keys not in `ENDED`; `suite.digest`'s zero-tail branch (unreachable,
+  `tail_lines` being the constant 40) is gone. SPEC §12.2's `--own-hooks` sentence (review MINOR-1) is left for the lead's
+  ruling, recorded as a follow-up.
 
 ## Verification notes
