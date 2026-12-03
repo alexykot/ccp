@@ -64,9 +64,10 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   (the event ledger, §23) is never rewritten: its alias is listed in ccp/lib.py's legacy tables and names no end. A
   fix-up command a release ships for a breaking change (§29.3) names its end in docs/ROADMAP.md: it is retired, with any
   compatibility reading it serves, once no bound product's dry run changes anything. A plane.json key made a constant is
-  read at a non-default value only until every bound product's `ccp upgrade status` shows it unset; then its readers are
-  removed. A contract no code writes or reads is removed, not kept.
-  check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends
+  read at a non-default value only until every bound product's `ccp upgrade status` shows it unset; then it is a removed
+  key, its value is stated once in code, and each branch only another value reached goes with its tests. A contract no
+  code writes or reads is removed, not kept.
+  check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends; and the architect looks for tests that patch a plane constant to reach a branch its real value never takes
 - **E27** A seat's actor id (the lead's, the runner's, the verifier's) is named once, in the seat table, and code and tests
   read it by name. A command the SPEC gives to one seat refuses, through one shared guard, every ACTOR that does not name
   that seat (unset or unknown included), and a reader counts only that seat's records.
@@ -81,10 +82,9 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
 - **E14** Git merge analysis (merge-tree, patch-id, remerge-diff) goes through one helper module; no
   other module calls those git subcommands.
   check: command — architect.checks `E14`
-- **E16** Only ccp/config.py reads plane.json. A hook, script, shared library or ccp module that
-  needs a setting asks `ccp` (JSON out) or takes it from ccp.config's loaded Config; it never opens
-  the file, by literal name or by `CONFIG_REL`, and never defaults a key itself. A command that
-  records into plane.json edits its text through ccp/jsonedit.py.
+- **E16** Only ccp/config.py reads plane.json. A hook, script, shared library or ccp module that needs a setting asks `ccp`
+  (JSON out) or takes it from ccp.config's loaded Config; it never opens the file, by literal name or by `CONFIG_REL`, and
+  never defaults a key itself. A command that records into plane.json edits its text through ccp/jsonedit.py.
   check: command — architect.checks `E16`
 - **E17** One module, ccp/lib.py, resolves a binding (by queue or project id) and parses it; every other reader calls it.
   check: command — architect.checks `E17` (the parser, and no binding path built outside ccp/lib.py); pass — the architect looks for binding paths resolved outside lib.py

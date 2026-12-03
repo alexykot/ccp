@@ -29,8 +29,8 @@ roadmap's trigger for this form ("a placement that takes more than one retry, or
 signed task adds the form", deferred from `ar-20261125T184522Z-c248` F11 and restated at `ar-20261130T163933Z-c749`
 F12) fired: a 0361 verifier's friction note (2026-12-03) reports "a few retries" because the old text occurred more
 than once or spanned lines. Text that spans lines is already `--mutant-file`'s (§20.6), so this task adds only the
-line. The form is a change to §20.6's signed grammar: the operator signs it with this brief (question 2 of triage
-`ar-20261203T013536Z-6c2a`). If the operator declines, this task is dropped and the roadmap item comes back.
+line. The form is a change to §20.6's signed grammar: the operator signed the PROPOSED below on 2026-12-03 (question
+2 of triage `ar-20261203T013536Z-6c2a`, "Sign it (Recommended)"), and the lead records the brief sign-off.
 
 Measured at `dd76bb1c`: `mutate.parse` splits a substitution at the first `:` (`target.partition(":")`), so
 `calc.py:12:a + b=>a - b` reads today as the old text `12:a + b`, found nowhere; `git grep -n '<file>:<old>=><new>' --
@@ -96,7 +96,7 @@ on the grace of moved keys, not on `ccp mutate`; no clash.
   story: As a worker, the CLI help and my prompt give the line-anchored form.
   setup: A checkout of the PR head (any seat).
   steps:
-    1. Run `git grep -c '<file>:<line>:<old>=><new>' -- ccp/cli.py templates/prompts/_common.md`.
+    1. Run `git grep -cE '[<]file[>]:[<]line[>]:[<]old[>]=[>][<]new[>]' -- ccp/cli.py templates/prompts/_common.md`.
   expect: `ccp/cli.py:1` and `templates/prompts/_common.md:1`.
   dry run (`dd76bb1c`): exit 1, no output.
 

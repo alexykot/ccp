@@ -7,8 +7,9 @@ depends_on: []
 spec_refs: ["S18", "S19", "S23", "S29"]
 review_refs: ["ar-20261201T043621Z-0ea1#F06", "ar-20261201T043621Z-0ea1#F08"]
 review_point: R42
-paths: ["scripts/observability/write-prompt-audit.sh", "contracts/prompt_audit.schema.json", "docs/design/observability.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "docs/spec/04-observability.md", "docs/spec/05-operations.md", "docs/design/orientation.md", "docs/design/architect.md", "ccp/architecture_review.py", "ccp/lib.py", "ccp/queue.py", "ccp/seats.py", "contracts/project.schema.json", "tests/test_review_aliases_retired.py", "tests/test_promptaudit.py", "tests/test_contract_writers.py"]
+paths: ["scripts/observability/write-prompt-audit.sh", "contracts/prompt_audit.schema.json", "docs/design/observability.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "docs/spec/04-observability.md", "docs/spec/05-operations.md", "docs/design/orientation.md", "docs/design/architect.md", "docs/design/board.md", "ccp/architecture_review.py", "ccp/lib.py", "ccp/queue.py", "ccp/seats.py", "contracts/project.schema.json", "tests/test_review_aliases_retired.py", "tests/test_promptaudit.py", "tests/test_contract_writers.py"]
 clashes_with: []
+sign_off: brief
 adopt: "none"
 created: 2026-12-03
 updated: 2026-12-03
@@ -29,7 +30,8 @@ Findings F06 and F08 of architect pass `ar-20261201T043621Z-0ea1`, which the ope
 record's questions 2 and 3, option (a) each, "All four signed."), deferred in `docs/ROADMAP.md` to "the next triage
 with a free slot" and tasked by triage `ar-20261203T013536Z-6c2a`. The CURRENT text and the signed PROPOSED are in
 `docs/delivery/reviews/ar-20261201T043621Z-0ea1.md`; this task carries them, re-read at `dd76bb1c`, and declares
-no new sign-off for them (the operator's signature is that record's).
+`sign_off: brief`, as that record's question 3 option (a) says, so the operator signs this brief's words before the
+claim.
 
 **The audit fields**, measured at `dd76bb1c`: `scripts/observability/write-prompt-audit.sh` writes
 `"env_stripped": [...]` and `"wallet": "prepaid_oauth"`; `contracts/prompt_audit.schema.json` lists both in
@@ -42,13 +44,24 @@ holds both; `git grep -n 'wallet\|env_stripped' -- ccp tests` at `dd76bb1c` prin
 docstring). ADR-0034 D5 ("The old architecture-review and docs-audit aliases are retired") is the decision each names.
 
 **Ruled.**
-- The writer stops writing `env_stripped` and `wallet`. The contract drops both from `required`; E9 keeps them as
-  read-only properties (`deprecated: true`, a description saying an audit written before this task may hold them),
-  as `prompt_body` is kept, so an older audit in a live queue still validates. The design note's example drops
-  both.
+- The writer stops writing `env_stripped` and `wallet`. The contract drops both from `required` and keeps them as
+  read-only properties (`deprecated: true`, a description saying an audit written before this task may hold them,
+  and nothing reads them), so an audit already in a live queue still validates. The design note's example drops
+  both. The signed 0ea1 answer said to drop both from the contract; the operator approved keeping them as
+  deprecated optional properties on 2026-12-03 (triage `ar-20261203T013536Z-6c2a`, question 4):
+
+  > Keep as deprecated (Recommended)
+
+  This is E9's alias rule (readers accept every value a live queue may hold, until the products' data no longer
+  holds it), not its append-only sentence: an audit is a file `scripts/observability/prune-prompts.sh` may prune
+  on demand (§23.8), not the event ledger, and the two fields are not in `ccp/lib.py`'s legacy tables. So the alias
+  names its end in `docs/ROADMAP.md`: once no bound queue holds an audit with either field, a task removes both
+  properties.
 - §23.8's sentence is the signed PROPOSED below.
 - The four notes go: §19.12 with its heading, §18.4's backstop bullet, §23.4's retired snapshot scripts (the
   sentence becomes the signed PROPOSED below) and §29.4's `.control-plane/` bullet.
+- `docs/design/board.md`'s retired-scripts line and `docs/design/observability.md`'s retired-snapshot note cite
+  `ADR-0034 D7` alone, not the cut §23.4 sentence.
 - Each `§19.12` citation becomes `ADR-0034 D5` (the description in `contracts/project.schema.json` cites
   `ADR-0034 D5, SPEC §29.3`); `docs/design/architect.md`'s line, which cites both, keeps only the ADR.
 - `docs/design/orientation.md`'s section "The earlier mechanism: managed copies" becomes one sentence: before the
@@ -102,14 +115,15 @@ citations; no clash.
   expect: exit 0, both PROPOSED passages found.
   dry run (`dd76bb1c`): exit 1, neither PROPOSED passage found.
 - id: `doc-01`
-  story: As a reader of the SPEC, the four retirement notes are gone, and nothing cites the cut §19.12.
+  story: As a reader of the SPEC, the four retirement notes are gone, and nothing cites the cut §19.12 or §23.4 sentence.
   setup: A checkout of the PR head (any seat).
   steps:
-    1. Run `git grep -nF -e '### 19.12 Older commands' -e 'twelve-hour runaway backstop' -e 'older snapshot (`now.json`' -e 'old `vendor` command' -- docs/spec`.
+    1. Run `git grep -nE '### 19\.12 Older commands|twelve-hour runaway backstop|older snapshot [(].now\.json|old .vendor. command' -- docs/spec`.
     2. Run `git grep -n '19\.12' -- ccp contracts docs/design docs/spec tests`.
     3. Run `git grep -nE 'sync-product-docs|--daily-stamp|--allow-dirty' -- docs/design/orientation.md`.
-  expect: steps 1 to 3 each print nothing (git grep's exit 1).
-  dry run (`dd76bb1c`): step 1 exit 0, 4 lines; step 2 exit 0, 10 lines; step 3 exit 0, 4 lines.
+    4. Run `git grep -n '§23\.4' -- docs/design/board.md docs/design/observability.md`.
+  expect: steps 1 to 4 each print nothing (git grep's exit 1).
+  dry run (`dd76bb1c`): step 1 exit 0, 4 lines; step 2 exit 0, 10 lines; step 3 exit 0, 4 lines; step 4 exit 0, 2 lines.
 - id: `code-01`
   story: As an operator reading an audit, it holds no stripped-keys list or wallet, and the contract no longer requires them.
   setup: A checkout of the PR head (any seat).

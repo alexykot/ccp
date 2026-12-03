@@ -111,7 +111,7 @@ schema's deprecated properties. **With 0370**: both change how the ended keys ar
   steps:
     1. Run `git grep -nF -e '"ran_re": []' -e '"cached_re": []' -e '"cached_tests_re": []' -e '"index": True' -e '"no_delivery_ids": True' -e '"path_suffixes": None' -e '"cut_line_seconds": None' -e '"k": None' -- ccp/config.py`.
     2. Run `git grep -nw tallied -- tests`.
-    3. Run `git grep -nF -e 'its name is `ran_re`' -e 'its name is `cached_re`' -e '`small_estimate_minutes` an integer' -e '{defaults[key]!r}' -e 'shown = repr(' -- ccp/config.py`.
+    3. Run `git grep -nE 'its name is .ran_re.|its name is .cached_re.|.small_estimate_minutes. an integer|[{]defaults\[key\]!r[}]|shown = repr[(]' -- ccp/config.py`.
   expect: steps 1 to 3 each print nothing (git grep's exit 1).
   dry run (`dd76bb1c`): step 1 exit 0, 8 lines; step 2 exit 0, 7 lines; step 3 exit 0, 5 lines.
 - id: `test-01`

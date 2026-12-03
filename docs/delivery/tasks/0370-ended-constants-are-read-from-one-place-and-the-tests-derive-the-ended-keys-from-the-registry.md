@@ -6,8 +6,8 @@ kind: refactor
 depends_on: []
 review_refs: ["ar-20261203T013536Z-6c2a#F03", "ar-20261203T013536Z-6c2a#F04"]
 review_point: R42
-paths: ["ccp/config.py", "ccp/models.py", "ccp/reviewpoints.py", "ccp/board.py", "ccp/init.py", "ccp/estimate.py", "ccp/estimator.py", "ccp/calibrate.py", "ccp/health.py", "ccp/tasklog.py", "ccp/architect.py", "ccp/adr.py", "ccp/pkgdocs.py", "ccp/usage.py", "tests/helpers.py", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_machine_account.py", "tests/test_calibrate.py", "tests/test_estimate.py", "tests/test_prompt_review_refs.py", "tests/test_mutate.py"]
-clashes_with: ["0191-the-grace-release-ends", "0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output"]
+paths: ["ccp/config.py", "ccp/models.py", "ccp/reviewpoints.py", "ccp/board.py", "ccp/init.py", "ccp/estimate.py", "ccp/estimator.py", "ccp/calibrate.py", "ccp/health.py", "ccp/tasklog.py", "ccp/architect.py", "ccp/adr.py", "ccp/pkgdocs.py", "ccp/usage.py", "tests/helpers.py", "tests/test_plane_json_constants.py", "tests/test_short_plane_json.py", "tests/test_plane_config_defaults.py", "tests/test_machine_account.py", "tests/test_calibrate.py", "tests/test_estimate.py", "tests/test_prompt_review_refs.py", "tests/test_mutate.py", "docs/design/allowance.md"]
+clashes_with: ["0191-the-grace-release-ends", "0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks", "0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output"]
 adopt: "none"
 created: 2026-12-03
 updated: 2026-12-03
@@ -36,8 +36,12 @@ instead changes no behaviour, which makes this a refactor.
   the dict's (`git grep -n 'calibrate.HALF_LIFE, calibrate.MIN_PAIRS' -- tests` at `dd76bb1c`: 1 line). `calibrate.K_DEFAULT`
   (10.0, the shrinkage strength) and `estimate.HALF_LIFE` (30 completions) are other constants and stay;
 - loaded-block readers the report names: `git grep -nF -e 'getattr(cfg, "health", None) or HEALTH_DEFAULTS' -e 'getattr(cfg, "gate", None) or GATE_DEFAULTS' -e 'tl["soft_words"]' -- ccp` at `dd76bb1c`: 4 lines (`ccp/health.py` twice, `config.gate_limits`, `ccp/tasklog.py`'s soft-word check). Others read an ended key from `cfg.<block>` too (the architect keys through `architect._settings`, the ADR statuses and transitions, the package-doc keys, the task-log keys): the implementer lists each reader it moves in its report.
-- tests that patch a constant only while the config loads (`tests/test_prompt_review_refs.py`, deleted by 0367) or
-  around a later read (`tests/test_mutate.py`) follow the reader they patch.
+- tests that patch a constant only while the config loads
+  (`tests.test_prompt_review_refs.PromptRefs.test_the_record_is_in_the_products_own_reviews_directory`, the one test
+  in that module 0367 deletes; the module stays) or around a later read (`tests/test_mutate.py`) follow the reader
+  they patch. If 0370 runs before 0367, it keeps that test passing, moving its patch of `config.TASK_LOG_DEFAULTS`
+  around the read if the `reviews_dir` reader moves; 0367 then deletes it.
+- `docs/design/allowance.md` names the second constants (`git grep -nP 'K_DEFAULT. in .ccp/estimate|.HALF_LIFE., 40|.MIN_PAIRS. \(8' -- docs/design/allowance.md` at `dd76bb1c`: 3 lines, 72, 291 and 306).
 
 **F04, measured at `dd76bb1c`:** `tests/test_plane_json_constants.py` holds `ENDED` (the ended keys by block), `WAS`
 (every constant's value) and three per-task tuples with pinned lengths (`SUITE_GATE_HEALTH_TIMEOUT` 16,
@@ -50,7 +54,9 @@ by `defaults_of`, twice inline in `tests/test_short_plane_json.py` and by `SEPAR
 **Ruled.**
 - Readers: each reads `config.<BLOCK>_DEFAULTS[key]` (or a `config` helper over it), never `cfg.<block>[key]` and
   never with an `or <literal>`; `estimate.K_DEFAULT`, `calibrate.HALF_LIFE` and `calibrate.MIN_PAIRS` go, and the
-  test that holds the two copies together goes. The three constants a bound product still sets (`worktrees.dir`,
+  test that holds the two copies together goes. `docs/design/allowance.md`'s three lines name the defaults-dict
+  keys instead: `ESTIMATE_DEFAULTS["k"]` (6), `ESTIMATE_DEFAULTS["calibration"]["half_life"]` (40) and
+  `ESTIMATE_DEFAULTS["calibration"]["min_pairs"]` (8), in `ccp/config.py`. The three constants a bound product still sets (`worktrees.dir`,
   `task_log.required`, `task_log.refs_any`) are read from the loaded block as now: a set value still applies.
 - Tests: `ENDED`, `WAS` and the three tuples go. Two tests derived from `config.ENDED` replace the per-key and
   per-task ones: `tests.test_plane_json_constants.EndedKeys.test_every_ended_key_is_removed_naming_its_constant_with_the_schema_form`
@@ -69,7 +75,8 @@ by `defaults_of`, twice inline in `tests/test_short_plane_json.py` and by `SEPAR
 tested in the same modules; recorded as a clash. **With 0367**: both change how ended keys are held and tested in
 `ccp/config.py` and `tests/test_plane_json_constants.py`; they run one at a time, in either order. **With 0366**: that
 task rewrites docstrings in `ccp/models.py`, `ccp/reviewpoints.py`, `ccp/health.py`, `ccp/tasklog.py` and
-`ccp/board.py`, not their reads; no clash.
+`ccp/board.py`, not their reads, and other lines of `docs/design/allowance.md` (its null-park text); both edit that
+file, so they are recorded as a clash and run one at a time, in either order.
 
 ## Scope
 
@@ -88,14 +95,15 @@ task rewrites docstrings in `ccp/models.py`, `ccp/reviewpoints.py`, `ccp/health.
   expect: exit 0.
   dry run (`dd76bb1c`): exit 1, 2 errors: the 2 named new tests do not exist.
 - id: `code-02`
-  story: As a maintainer, no ended constant has a fallback literal, a second module constant or a loaded-block reader of the kinds the report names.
+  story: As a maintainer, no ended constant has a fallback literal, a second module constant or a loaded-block reader of the kinds the report names, and the design note names the defaults-dict keys.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nF -e 'small_estimate_minutes") or 30' -e 'or "docs/delivery/review-points.yaml"' -e 'get("reviews_dir") or "reviews"' -e 'get("refresh_minutes") or 5' -e "get('refresh_minutes') or 5" -- ccp`.
     2. Run `git grep -nP '^K_DEFAULT = 6|^HALF_LIFE = 40|^MIN_PAIRS = 8' -- ccp/estimate.py ccp/calibrate.py`.
     3. Run `git grep -nF -e 'getattr(cfg, "health", None) or HEALTH_DEFAULTS' -e 'getattr(cfg, "gate", None) or GATE_DEFAULTS' -e 'tl["soft_words"]' -- ccp`.
-  expect: steps 1 to 3 each print nothing (git grep's exit 1).
-  dry run (`dd76bb1c`): step 1 exit 0, 5 lines; step 2 exit 0, 3 lines; step 3 exit 0, 4 lines.
+    4. Run `git grep -nwP 'K_DEFAULT|HALF_LIFE|MIN_PAIRS' -- docs/design/allowance.md`.
+  expect: steps 1 to 4 each print nothing (git grep's exit 1).
+  dry run (`dd76bb1c`): step 1 exit 0, 5 lines; step 2 exit 0, 3 lines; step 3 exit 0, 4 lines; step 4 exit 0, 3 lines.
 - id: `test-01`
   story: As a maintainer, the tests hold no copy of the ended keys, their values or per-task key lists.
   setup: A checkout of the PR head (any seat).

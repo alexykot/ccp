@@ -8,7 +8,7 @@ spec_refs: ["S12", "S29"]
 review_refs: ["ar-20261203T013536Z-6c2a#F06"]
 review_point: R42
 paths: ["ccp/adr.py", "ccp/lib.py", "ccp/reviewpoints.py", "ccp/health.py", "ccp/tasklog.py", "ccp/models.py", "ccp/prompt.py", "ccp/board.py", "ccp/architect.py", "ccp/upgrade.py", "plugin/hooks/runner-idle.sh", "plugin/skills/writing-tasks/SKILL.md", "plugin/skills/review-triage/SKILL.md", "contracts/plane_config.schema.json", "contracts/task.schema.json", "contracts/task_file.schema.json", "docs/design/allowance.md", "docs/design/board.md", "docs/design/observability.md", "docs/design/architect.md", "docs/spec/02-delivery.md", "tests/test_adr.py", "tests/test_upgrade.py"]
-clashes_with: ["0191-the-grace-release-ends"]
+clashes_with: ["0191-the-grace-release-ends", "0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry"]
 adopt: "none"
 created: 2026-12-03
 updated: 2026-12-03
@@ -80,7 +80,9 @@ and the binding upgrade step (`code-01`), 7 in the design notes and 3 in the ski
 **How this fits with 0191** (on hold; its `paths` hold `ccp/models.py`, `ccp/prompt.py`, `ccp/upgrade.py`, both
 contracts it shares with this task, `docs/spec/02-delivery.md` and all of `tests/`): it ends the grace of moved keys,
 the deprecated `workers.implementer_model` arm among them, in the same docstrings and in the upgrade steps; recorded
-as a clash because both rewrite those docstrings and the upgrade step's text.
+as a clash because both rewrite those docstrings and the upgrade step's text. **With 0370**: both edit
+`docs/design/allowance.md` (this task its null-park text, 0370 the three lines naming the estimate constants); recorded
+as a clash, so they run one at a time, in either order.
 
 ## Scope
 
