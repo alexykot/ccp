@@ -39,8 +39,8 @@ Measured at `281adec2`:
   (`actor_for`) and their calls in `tests/test_refs.py` and `tests/test_operator_rename.py`; SPEC refs are read by
   `ccp/spec.py` and `ccp/docrules.py` with their own patterns.
 - `calibrate.model(q, cfg, by)` reads no `cfg` (`settings()` takes none since 0373):
-  `git grep -nE 'calibrate\.model\([^)]*cfg' -- ccp tests` at `281adec2`: 6 lines (`ccp/cli.py` twice,
-  `ccp/estimate.py`'s call and its error text, `ccp/estimator.py`, `tests/test_calibrate.py`).
+  `git grep -nE 'calibrate\.model\([^)]*cfg' -- ccp tests` at `281adec2`: 6 lines, 5 calls (`ccp/cli.py` twice,
+  `ccp/estimate.py`, `ccp/estimator.py`, `tests/test_calibrate.py`) and `ccp/estimate.py`'s error text.
 - `mutate._ranges` calls `int()` on each bound that `RANGE_RE` (`[1-9][0-9]*`) matched, with no digit bound, so a
   bound of more than 4300 digits raises the interpreter's `ValueError`, a traceback; a text mutant's line got
   `MAX_LINE_DIGITS` in 0373. §20.6 already says "a range outside the file, refuses the call (exit 2)"
@@ -87,7 +87,7 @@ clash because both edit tests.
     1. Run `git grep -nwE 'actor_for|spec_ref|spec_ref_re' -- ccp scripts plugin tests bin`.
     2. Run `git grep -nE 'calibrate\.model\([^)]*cfg|def model[(]q: Path . None, cfg' -- ccp tests`.
   expect: steps 1 and 2 each print nothing (git grep's exit 1).
-  dry run (`281adec2`): step 1 exit 0, 7 lines; step 2 exit 0, 7 lines (the definition and 6 calls).
+  dry run (`281adec2`): step 1 exit 0, 7 lines; step 2 exit 0, 7 lines (the definition, 5 calls and `ccp/estimate.py`'s error text).
 - id: `code-02`
   story: As a worker, a huge revert range is refused cleanly, and the touched modules pass.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).

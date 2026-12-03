@@ -1854,12 +1854,12 @@ tasks:
     path: tasks/0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections.md
   - id: 0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes
     status: pending
-    title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with §19.6 trigger 2 for the operator to sign; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
+    title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with its signed §19.6 trigger 2; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
     depends_on: []
     path: tasks/0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes.md
   - id: 0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go
     status: pending
-    title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with §25.2's opening for the operator to sign and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
+    title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with its signed §25.2 opening and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
     depends_on: []
     path: tasks/0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go.md
   - id: 0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is

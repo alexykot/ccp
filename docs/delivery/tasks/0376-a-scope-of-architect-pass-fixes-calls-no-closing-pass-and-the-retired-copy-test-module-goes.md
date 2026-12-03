@@ -1,6 +1,6 @@
 ---
 task_id: 0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes
-title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with §19.6 trigger 2 for the operator to sign; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
+title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with its signed §19.6 trigger 2; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
 status: pending
 kind: feature
 depends_on: []
@@ -33,7 +33,7 @@ F01 is a rule-cost finding; the operator decided it on 2026-12-03:
 
 That is: a review point whose tasks all cite an architect pass in `review_refs` does not call a closing pass (§19.6
 trigger 2); such tasks still count toward the every-N-tasks cadence; the friction, drift, budget and on-demand
-triggers stay as they are. The exact §19.6 text below is the operator's to sign (`sign_off: brief`).
+triggers stay as they are. The operator signed the exact §19.6 text below on 2026-12-03 ("Sign it (Recommended)", question 1 (a)); the lead records the brief sign-off.
 
 Measured at `281adec2`:
 - `ccp/architect.py`'s `due_info` adds the `review_point` reason when `scope_ids <= done and not _covered(...)`,
@@ -56,7 +56,8 @@ Measured at `281adec2`:
 
 **Ruled.**
 - `due_info`: when every task of `scope_ids` has at least one `review_refs` entry whose review id (the part before
-  `#`) starts with `ar-`, no `review_point` reason is added. A `sh-` (shape) ref is not a pass. One task in the scope
+  `#`) is a pass's, its prefix `architecture_review.PREFIXES[0]` (`ar`), no `review_point` reason is added. A shape's
+  ref (`PREFIXES[1]`, `sh`) is not a pass; the code names the prefix from `PREFIXES`, never a literal. One task in the scope
   citing no pass keeps the trigger as now. The cadence, `max_days`, friction, drift and budget reasons are unchanged;
   the tasks count toward the cadence as every done task does.
 - New tests in `tests/test_architect.py`'s `PassIsEnforced` (the fixture's `merge` may take the refs to write):
@@ -79,8 +80,8 @@ ADR-0043's grace release and rules on no §19.6 trigger; recorded as a clash, so
 
 ## Scope
 
-- **In:** the files in `paths`; `tests/test_no_managed_copy.py` (removed); the SPEC, for the operator to sign
-  (triage `ar-20261203T142044Z-e7ee`, question 1):
+- **In:** the files in `paths`; `tests/test_no_managed_copy.py` (removed); the SPEC, signed by the operator on
+  2026-12-03 (triage `ar-20261203T142044Z-e7ee`, question 1 (a)):
 
   CURRENT (`docs/spec/03-quality.md` at `281adec2`), §19.6:
   > 2. **A review point closes.** Every task in the runner's scope is `done`. The scope's closing pass is part of its review pack. `ccp architect due|run --scope` (default: the running runner's `work.json` scope) carries the scope.

@@ -1,6 +1,6 @@
 ---
 task_id: 0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go
-title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with §25.2's opening for the operator to sign and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
+title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with its signed §25.2 opening and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
 status: pending
 kind: feature
 depends_on: []
@@ -72,7 +72,7 @@ Measured at `281adec2`:
   two whole-dict assertions expect that shape, its `test_each_key_set` drops the five-hour `park_pct` line (the
   `park_pct` it asserts from `account` stays), and `test_machine_account` drops its `window_rules(...)["five_hour"]`
   line.
-- §25.2: the opening sentence as PROPOSED below (the operator's to sign), and the per-window bullet's last clause as
+- §25.2: the opening sentence as PROPOSED below (signed), and the per-window bullet's last clause as
   a §31.1 description of 0371's signed change.
 - F03: `_known` takes no `old`; after `_BLOCK_KEYS` is built, one walker adds `old_keys(<dotted path>)` to the dict at
   every path (blocks and nested objects alike), so no entry names its own path.
@@ -90,7 +90,8 @@ Measured at `281adec2`:
 
 ## Scope
 
-- **In:** the files in `paths`; the SPEC, for the operator to sign (triage `ar-20261203T142044Z-e7ee`, question 2):
+- **In:** the files in `paths`; the SPEC, signed by the operator on 2026-12-03 (triage `ar-20261203T142044Z-e7ee`,
+  question 2 (a)):
 
   CURRENT (`docs/spec/04-observability.md` at `281adec2`), §25.2:
   > Each window has a rule: `{kind: weekly|session, stop_pct, park_pct}`. There are two: `seven_day` (weekly, `stop_pct` = the machine's `allowance_stop_weekly`) and `five_hour` (session, `park_pct` 95).
