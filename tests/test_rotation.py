@@ -21,7 +21,7 @@ class Rotation(RotationFixture, unittest.TestCase):
         self.assertIsNone(json.loads((self.q / "tasks/0002-second.json").read_text()).get("lease_holder")
                           if (self.q / "tasks/0002-second.json").is_file() else None)
         due = self.health()["due"]
-        self.assertEqual([(d["slot"], d["trigger"]) for d in due], [("runner-1", "tasks")])
+        self.assertEqual([d["slot"] for d in due], ["runner-1"])
         code, _, out, err = self.ccp("health", root=self.main)  # the text view names the rotation to run
         self.assertEqual(code, 0, err)
         self.assertIn("team.sh runner rotate --slot runner-1", out)
@@ -136,7 +136,7 @@ class RotationDueCommand(RotationFixture, unittest.TestCase):
         self.assertEqual((code, body["due"]), (0, False), out)
         self.slots(tasks_done=4)
         code, body, out = self.due("--holder", "runner-1")
-        self.assertEqual((code, body["due"], body["trigger"]), (0, True, "tasks"), out)
+        self.assertEqual((code, body["due"]), (0, True), out)
         self.assertEqual(body["rotate"], "team.sh runner rotate --slot runner-1")
 
     def test_a_rotated_slot_is_not_due(self):
@@ -148,7 +148,7 @@ class RotationDueCommand(RotationFixture, unittest.TestCase):
         (self.q / "work.json").write_text(json.dumps({"status": "running", "scope": ["0002-second"], "runner": "runner",
                                                       "runner_spawned_at": iso(time.time() - 60), "runner_tasks_done": 4}))
         code, body, out = self.due()
-        self.assertEqual((code, body["due"], body["trigger"]), (0, True, "tasks"), out)
+        self.assertEqual((code, body["due"]), (0, True), out)
 
     def test_a_holder_that_is_no_slot_is_refused(self):
         self.slots(tasks_done=0)

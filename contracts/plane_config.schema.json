@@ -385,9 +385,8 @@
           "description": "After this many features merge since the last refactor, next returns a ready refactor first (0: off)"
         },
         "refactor_in_scope": {
-          "default": "deps",
           "deprecated": true,
-          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `deps`."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A refactor joins the scope a task depending on it starts (SPEC §20.4)."
         },
         "call_timeout_minutes": {
           "default": 45,

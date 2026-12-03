@@ -566,7 +566,7 @@ the records directory (`docs/delivery/reviews`). A product configures the SPEC p
 - Its format is **frozen** at the fields `id`, `status`, `title`, `depends_on`, `path`. The plane never
   changes it; new task fields (`merge_sha`, `done_at`, …) go to the board's data, `board.json` (§28),
   instead.
-- Every product keeps one; a `task_log.index` a product sets is a removed key, ignored with a warning (§29.3).
+- Every product keeps one.
 - The plane's own readers read the task files, not the index.
 
 ## 6. ADRs

@@ -775,8 +775,7 @@ has a `Suite:` line but no suite run is recorded for its run.
   and skips. The defaults are the language pack's (Python's read
   unittest's `OK (skipped=N)` and `FAILED (failures=N, errors=N, skipped=N)`); with `language: none`
   there are none, and only the product's own patterns count. No pattern reads the units ran or cached
-  from the output. `suite.summary`'s `ran_re`, `cached_re`, `cached_tests_re`, `modules_ran_re` and
-  `modules_cached_re` are removed keys (§29.3). `section_re` and `show_re` shape the summary.
+  from the output. `section_re` and `show_re` shape the summary.
 - **An all-cached run:** with no test count found and the run saying 0 units ran and some cached,
   the test count is 0, not none; `cached_tests` is recorded beside it, and the summary ends
   `; N tests behind the cached results`.
@@ -1478,8 +1477,7 @@ and observability (§23).
 The runner raises spec questions, including ones its implementer, reviewer or verifier classifies as
 `spec`. Only the spec maintainer may return `needs_operator`; seats never contact the operator about
 spec questions. The operator gates (§3) are not spec questions and keep their route (§17.9). No
-binding is needed for the lead to be the maintainer; a binding's `spec_maintainer` block is a removed key
-(§8.3) and is not read. The lead's protocol is the
+binding is needed for the lead to be the maintainer. The lead's protocol is the
 plugin's `spec-maintainer` skill.
 
 ### 17.3 The question channel

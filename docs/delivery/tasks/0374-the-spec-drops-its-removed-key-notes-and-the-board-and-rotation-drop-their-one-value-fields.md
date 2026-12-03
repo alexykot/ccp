@@ -145,4 +145,15 @@ block, 0372 the protocol file); recorded as a clash, so the second rebases on th
 
 ## Implementation notes
 
+- The five PROPOSED SPEC passages and the two cuts are applied as signed; §8.3, §29.3 and the other sentences of
+  §17.2's paragraph are untouched.
+- `architect.refactor_in_scope` is a plain removed key: gone from `ARCHITECT_DEFAULTS` and `_ENDED_KEYS`, a
+  `KEY_OUTCOMES` entry with a `why`, and listed in `_BLOCK_KEYS["architect"]` through `old="architect"` (without it
+  the loader called the key unknown, not removed). Its schema entry lost `default`, as the other plain removed keys.
+- The board's `refactors_waiting` has no `mode`, the page always says the next review point takes them, and
+  `rotation_due` and `ccp tasks rotation-due` have no `trigger`.
+- `tests/test_plane_json_constants.py` lists the key in `UNREAD`, so `EndedKeys` checks it as every other.
+- Left alone: `docs/design/plugin.md`'s history item on `spec_maintainer.protocol_doc` is outside this task's paths
+  and its removed-key sweep.
+
 ## Verification notes

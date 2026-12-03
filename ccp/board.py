@@ -277,8 +277,7 @@ def _refactors_waiting(cfg: Config, scope: list[str]) -> dict[str, Any] | None:
     known = [(d, str(t.get("task_id"))) for d, t in zip(days, waiting) if d is not None]
     oldest = max(known) if known else None
     return {"count": len(waiting), "ids": [str(t.get("task_id")) for t in waiting][:50],
-            "oldest_task_id": oldest[1] if oldest else None, "oldest_age_days": oldest[0] if oldest else None,
-            "mode": config.ARCHITECT_DEFAULTS["refactor_in_scope"]}
+            "oldest_task_id": oldest[1] if oldest else None, "oldest_age_days": oldest[0] if oldest else None}
 
 
 def _plan(cfg: Config, q: Path, work: dict[str, Any]) -> dict[str, Any]:

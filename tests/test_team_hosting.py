@@ -264,7 +264,6 @@ class TestTeamLeadQuestions(TeamCase):
         res = self.raise_q()
         self.assertEqual(res["outcome"], "sent_to_lead")
         self.assertEqual(res["actions"][0]["action"], "send_message_to_lead")
-        self.assertFalse((self.q / "spec-maintainer.lock").exists())
         self.assertFalse((self.q / "prompts").exists())
 
     def test_a_binding_without_a_spec_maintainer_block_still_sends_to_the_lead(self):

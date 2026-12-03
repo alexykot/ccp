@@ -914,7 +914,7 @@ function render() {
     <div class="tile"><div class="k">Tasks merged, 7 days</div><div class="v">${merged7}</div><div class="d">median wall ${fmtH(tr.median_wall_s_last10)} (prior 10: ${fmtH(tr.median_wall_s_prior10)})</div></div>
     <div class="tile"><div class="k">Review + verify rounds</div><div class="v">${tr.median_review_verify_rounds ?? "–"}</div><div class="d">median per task</div></div>
     <div class="tile"><div class="k">Tokens per task</div><div class="v">${fmtTok(tr.median_tokens_per_task)}</div><div class="d">median, tasks with usage</div></div>
-    ${rw ? `<div class="tile" title="${esc(rw.ids.join(", "))}"><div class="k">Refactors waiting</div><div class="v">${rw.count}</div><div class="d">${rw.count ? `oldest ${esc(rw.oldest_task_id || "?")} · ${rw.oldest_age_days == null ? "age unknown" : rw.oldest_age_days.toFixed(0) + " d"}` : "none waiting"}${rw.count && rw.mode === "deps" ? " · the next review point takes them" : ""}</div></div>` : ""}
+    ${rw ? `<div class="tile" title="${esc(rw.ids.join(", "))}"><div class="k">Refactors waiting</div><div class="v">${rw.count}</div><div class="d">${rw.count ? `oldest ${esc(rw.oldest_task_id || "?")} · ${rw.oldest_age_days == null ? "age unknown" : rw.oldest_age_days.toFixed(0) + " d"}` : "none waiting"}${rw.count ? " · the next review point takes them" : ""}</div></div>` : ""}
   </div>`);
   top += `<div class="strip">${bans ? `<div>${bans}</div>` : ""}<div class="row">${tiles}${safe("Now", () => nowStrip(n, w, B.plan))}</div></div>`;
 
@@ -958,7 +958,7 @@ function render() {
     <tr><td>Workers</td><td>${n.open_runs.length ? n.open_runs.map((r) => `${esc(r.run_id)} <span class="muted">(${esc(r.state)})</span>`).join("<br>") : "–"}</td></tr>
     <tr><td>Waiting</td><td>${[...n.waits.map((x) => `${esc(x.task_id)} on ${esc(x.waiting_on)}`), ...n.gates.map((g) => `gate ${esc(g.id)} (${esc(g.class)})`), ...n.questions.map((q) => `question ${esc(q.id)}`)].join("<br>") || "nothing"}</td></tr>
   </table></section>`) + safe("Forecast", () => forecastCard(B.forecast)) + (PL.queue || `<p class="muted all">No plan data in this board.</p>`)
-    + safe("Refactors waiting", () => rw && rw.count ? `<section class="card"><h2>Refactors waiting</h2><p>${rw.ids.map((x) => `<code>${esc(x)}</code>`).join(", ")}</p><p class="meta">Outside the scope${rw.mode === "deps" ? "; the next review point takes them" : ""}.</p></section>` : ""));
+    + safe("Refactors waiting", () => rw && rw.count ? `<section class="card"><h2>Refactors waiting</h2><p>${rw.ids.map((x) => `<code>${esc(x)}</code>`).join(", ")}</p><p class="meta">Outside the scope; the next review point takes them.</p></section>` : ""));
 
   // Plane health tab: the plane's own housekeeping.
   const health_html = tabSafe("Plane health", () => safe("Plane health", () => `<section class="card s2"><h2>Plane health</h2><div class="cols"><div><table><tr><th>Source</th><th class="n">updated</th></tr>

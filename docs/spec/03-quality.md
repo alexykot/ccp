@@ -398,9 +398,8 @@ out one cycle at most.
   cycle. The lead may take one out with `team.sh runner scope --remove`, which drops it from the
   list. When a spawn starts no new review point, or `runner scope --add` widens the scope, while
   refactors wait, `team.sh` says how many wait and that they join only at a new `--review-point`.
-- **A `refactor_in_scope` a product sets** is a removed key, ignored with a warning (§29.3).
 
-The board shows the waiting refactors (`now.refactors_waiting`: count, ids, the oldest, the mode;
+The board shows the waiting refactors (`now.refactors_waiting`: count, ids, the oldest;
 with no scope in `work.json`, every pending refactor; `null` unless the seat is adopted), and
 `ccp board status` prints a line when the count is not zero (§28).
 
