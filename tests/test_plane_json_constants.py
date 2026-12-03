@@ -390,7 +390,7 @@ class TheWorktreesDirectory(unittest.TestCase):
         self.assertEqual(config.key_outcomes_set({"worktrees": {"dir": config.WORKTREES_DIR}}), [])
         cfg, err = load({"worktrees": {"dir": ".other"}})
         self.assertEqual(cfg.worktrees["dir"], ".other")
-        self.assertIn(f"worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value ".other" set here still applies", err)
+        self.assertIn(f'worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value ".other" set here still applies', err)
 
     def test_only_that_key_is_quiet_at_its_own_value(self):
         self.assertEqual([k for k, o in config.KEY_OUTCOMES.items() if o.quiet_equal], ["worktrees.dir"])
@@ -398,7 +398,7 @@ class TheWorktreesDirectory(unittest.TestCase):
     def test_a_different_value_applies_with_a_warning_and_null_is_no_worktrees(self):
         cfg, err = load({"worktrees": {"dir": "../trees"}})
         self.assertEqual(cfg.worktrees["dir"], "../trees")
-        self.assertIn(f"worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value "../trees" set here still applies", err)
+        self.assertIn(f'worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value "../trees" set here still applies', err)
         cfg, err = load({"worktrees": {"dir": None}})
         self.assertIsNone(cfg.worktrees["dir"])
         self.assertIn("worktrees.dir is a constant in code", err)
