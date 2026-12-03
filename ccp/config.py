@@ -561,7 +561,7 @@ def constant_override(key: str, given: Any = UNSET, *, notes: list[str] | None =
                "(SPEC §29.3)")
         use = out.value
     else:
-        msg = (f"{where}: {key} is a constant in code ({shown}); the value {given!r} set here still "
+        msg = (f"{where}: {key} is a constant in code ({shown}); the value {_as_json(given)} set here still "
                "applies until you delete the key, or file a plane proposal to keep it (SPEC §29.3)")
         use = given
     if notes is None:
@@ -931,9 +931,9 @@ def spec_paths(cfg: Any) -> list[str]:
     return list(getattr(cfg, "spec_paths", SPEC_PATHS_DEFAULT))
 
 
-def gate_limits(cfg: Any) -> tuple[float, float]:
+def gate_limits() -> tuple[float, float]:
     """(the shell limit, the cut line) in seconds (the plane's constants, `GATE_DEFAULTS`, §14.6: no config sets
-    them, so `cfg` is not read)."""
+    them)."""
     limit = GATE_DEFAULTS["shell_limit_seconds"]
     return limit, round(limit * GATE_CUT_SHARE, 3)
 

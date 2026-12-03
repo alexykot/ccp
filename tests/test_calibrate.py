@@ -330,11 +330,11 @@ class Store(unittest.TestCase):
         c = calibrate.model(self.q)
         self.assertFalse(c["cached"])
         self.assertEqual(c["pairs"]["baseline"], 41)
-        with mock.patch.dict(config.ESTIMATE_DEFAULTS, {"calibration": {"half_life": 10, "min_pairs": 8, "k": None}}):
+        with mock.patch.dict(config.ESTIMATE_DEFAULTS, {"calibration": {"half_life": 10, "min_pairs": 8}}):
             p = Product()
             try:
                 self.assertFalse(calibrate.model(self.q, p.cfg)["cached"])  # the settings are in the key
-                self.assertEqual(calibrate.settings(p.cfg)["half_life"], 10)
+                self.assertEqual(calibrate.settings()["half_life"], 10)
             finally:
                 p.cleanup()
 
@@ -445,12 +445,7 @@ class Config(unittest.TestCase):
     def test_the_settings_are_the_blocks_constants(self):
         d = config.ESTIMATE_DEFAULTS["calibration"]
         constants = {"half_life": float(d["half_life"]), "min_pairs": int(d["min_pairs"])}
-        p = Product()
-        try:
-            self.assertEqual(calibrate.settings(p.cfg), constants)
-        finally:
-            p.cleanup()
-        self.assertEqual(calibrate.settings(None), constants)
+        self.assertEqual(calibrate.settings(), constants)
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

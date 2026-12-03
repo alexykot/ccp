@@ -309,7 +309,9 @@ class ArchitectConfig(unittest.TestCase):
 
     def test_defaults(self):
         a = self.load({}).architect
-        self.assertEqual((a["every_n_tasks"], a["grace_tasks"], a["triage_grace_tasks"], a["refactor_every"]), (4, 1, 2, 4))  # the constants the block holds
+        d = config.ARCHITECT_DEFAULTS
+        self.assertEqual((a["every_n_tasks"], a["grace_tasks"], a["triage_grace_tasks"], a["refactor_every"]),
+                         tuple(d[k] for k in ("every_n_tasks", "grace_tasks", "triage_grace_tasks", "refactor_every")))  # the constants the block holds
         p = Product()
         self.assertIsNone(p.cfg.architect)
         p.cleanup()

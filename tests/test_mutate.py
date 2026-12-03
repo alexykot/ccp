@@ -147,6 +147,15 @@ class Outcomes(MutateFixture, unittest.TestCase):
                          [(self.run_id, 1, 0)])
         self.assertIn("FAIL: test_add", Path(body["log"]).read_text())
 
+    def test_the_mutant_lines_end_the_output_when_both_streams_share_one_pipe(self):
+        args = [sys.executable, str(PLANE_ROOT / "bin/ccp"), "--root", str(self.mut), "mutate", "--run", self.run_id,
+                "--test", ADD, "--mutant", "calc.py:a + b=>a - b"]
+        r = subprocess.run(args, cwd=str(self.mut), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, timeout=120)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertTrue(r.stdout.lstrip().startswith("{"), r.stdout)  # the JSON body comes first
+        self.assertTrue(r.stdout.rstrip().splitlines()[-1].startswith("mutant 1:"), r.stdout)
+
     def test_no_command_runs_the_packs_runner(self):
         p = self.mut / "docs/delivery/plane.json"
         body = json.loads(p.read_text())

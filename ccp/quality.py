@@ -140,8 +140,10 @@ def _architect_view(cfg: Config, a: dict[str, Any], due: dict[str, Any], tasks: 
         since_refactor = None
     drift = due.get("health") or {}
     return {
-        "settings": {k: a[k] for k in ("every_n_tasks", "max_days", "notes_due", "drift_ratio", "grace_tasks",
-                                       "triage_grace_tasks", "refactor_every")},
+        # every_n_tasks, notes_due and refactor_every are live in the loaded block; the other four ended (SPEC §29.3)
+        "settings": {k: (a if k in ("every_n_tasks", "notes_due", "refactor_every") else config.ARCHITECT_DEFAULTS)[k]
+                     for k in ("every_n_tasks", "max_days", "notes_due", "drift_ratio", "grace_tasks",
+                               "triage_grace_tasks", "refactor_every")},
         "due": due.get("due"), "reason": _cut(due.get("reason"), 300), "reasons": [_cut(r, 200) for r in due.get("reasons") or []],
         "done_since_last": due.get("done_since_last"), "days_since_last": due.get("days_since_last"),
         "cadence_tasks": due.get("cadence_tasks"), "notes_tasks": due.get("notes_tasks"),

@@ -30,17 +30,17 @@ class GateKnobs(unittest.TestCase):
         return p.cfg
 
     def test_the_defaults_are_the_harness_limit_and_ninety_percent(self):
-        self.assertEqual(config.gate_limits(self.load()), (600, 540))
-        self.assertEqual(config.gate_limits(None), (600, 540))
+        limit = config.GATE_DEFAULTS["shell_limit_seconds"]
+        self.assertEqual(config.gate_limits(), (limit, round(limit * config.GATE_CUT_SHARE, 3)))
 
     def test_the_line_follows_the_limit(self):
         with mock.patch.dict(config.GATE_DEFAULTS, {"shell_limit_seconds": 300}):
-            self.assertEqual(config.gate_limits(None), (300, 270))
-            self.assertEqual(config.gate_limits(self.load()), (300, 270))
+            self.assertEqual(config.gate_limits(), (300, round(300 * config.GATE_CUT_SHARE, 3)))
 
     def test_a_value_a_product_sets_is_ignored(self):
-        self.assertEqual(config.gate_limits(self.load({"shell_limit_seconds": 300, "cut_line_seconds": 200})),
-                         (600, 540))
+        self.load({"shell_limit_seconds": 300, "cut_line_seconds": 200})  # loads, and changes nothing
+        limit = config.GATE_DEFAULTS["shell_limit_seconds"]
+        self.assertEqual(config.gate_limits(), (limit, round(limit * config.GATE_CUT_SHARE, 3)))
 
     def test_the_schema_names_the_block_and_the_cold_field(self):
         root = PLANE_ROOT / "contracts"

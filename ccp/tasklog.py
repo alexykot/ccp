@@ -1341,7 +1341,7 @@ def check(cfg: Config) -> list[str]:
             errs.append(f"{rel}: gate {t.get('gate')!r} is not `cold`, the one value it takes (§15.3)")
         errs += _check_shaping(cfg, t, rel, shaped)
         errs += _check_placeholders(t, rel)
-        for s in config.TASK_LOG_DEFAULTS["sections"]:  # the canonical six by default; a product may require more
+        for s in config.TASK_LOG_DEFAULTS["sections"]:  # the canonical six (the plane's constant)
             if section(t["_text"], s) is None:
                 errs.append(f"{rel}: missing section `## {s}`")
         checks = t["_checks"]

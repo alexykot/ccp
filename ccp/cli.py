@@ -758,6 +758,7 @@ def _toolkit(fn, after=None) -> object:
         for w in body.get("warnings") or []:
             print(f"warning: {w}", file=sys.stderr)
         print(json.dumps(body, indent=2, ensure_ascii=False))
+        sys.stdout.flush()  # before the `after` lines, so they end the output when both streams share a pipe
         for line in after(body) if after else []:
             print(line, file=sys.stderr)
         return code
@@ -2012,7 +2013,7 @@ def cmd_usage(cfg: config.Config, a: argparse.Namespace) -> int:
         bm = usage.by_model(q, usage.fold(q), a.seat)
         print(json.dumps(bm, indent=2) if a.json else usage.by_model_table(bm))
         return 0
-    knobs = (cfg.usage or config.USAGE_DEFAULTS)["advice"]  # §24.6, from --since, else every request
+    knobs = config.USAGE_DEFAULTS["advice"]  # §24.6, from --since, else every request
     report = usage.fold(q, tid, config.design_seat(cfg), knobs, since)
     report.pop("recent", None)  # the board's live-seat rows, not a usage figure
     report.pop("timeline", None)  # the board's drill-down intervals, likewise

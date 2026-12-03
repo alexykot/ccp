@@ -593,7 +593,7 @@ def gate_time(cfg: Config | None, q: Path, rows: list[dict[str, Any]] | None = N
     earlier, or one with an `ended` row (an interrupted run included), is not listed. With `start`, only
     the runs started at or after it are judged or listed."""
     from ccp.config import gate_limits  # noqa: PLC0415
-    limit, line = gate_limits(cfg)
+    limit, line = gate_limits()
     now = time.time() if now is None else now
     rows = _folded(q, now) if rows is None else rows
     lane, cold = cold_gate_runs(cfg, q, rows, start)
@@ -852,7 +852,7 @@ def trend(rows: list[dict[str, Any]], ratio: float) -> dict[str, Any]:
             "drift": r is not None and r > ratio}
 
 
-def small_tasks(cfg: Config, rows: list[dict[str, Any]]) -> dict[str, Any]:
+def small_tasks(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """How many of the merged tasks' rows changed fewer lines than the plane's small-task line count (`HEALTH_DEFAULTS`), and their share."""
     line = HEALTH_DEFAULTS["small_task_lines"]
     small = sum(1 for r in rows if r["lines"] < line)
@@ -1084,7 +1084,7 @@ def collect(cfg: Config, q: Path | None, since: str | None = None, files: bool =
     if from_adoption:
         out.update(adopted_at=adopted, before_adoption=before)
     if files:
-        out["small_tasks"] = small_tasks(cfg, out_rows)  # needs the lines, which only `files` counts
+        out["small_tasks"] = small_tasks(out_rows)  # needs the lines, which only `files` counts
         out["budget_failures"] = budget_failures(cfg)  # diagnostics; `ccp architect due` makes them a trigger
         try:  # §14.6: a damaged suites file or report never breaks health
             out["gate_time"] = gate_time(cfg, q, start=window) if q else None

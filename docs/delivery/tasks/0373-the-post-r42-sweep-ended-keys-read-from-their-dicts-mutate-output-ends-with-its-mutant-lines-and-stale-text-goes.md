@@ -143,4 +143,29 @@ line, this task the architect card); recorded as a clash.
 
 ## Implementation notes
 
+- Premises re-measured at `12ceb0e0`: every figure the Context holds is unchanged (the two `(cfg.usage ...)` lines, the 13
+  `gate_limits`/`settings`/`small_tasks` lines, no `flush`, the 3 schema lines, 1 tasklog line, 2 `23.4` lines, 2 doc lines,
+  5 copied constants, 3 `the value '` lines).
+- `quality._architect_view` keeps the key order of `settings`; the live three come from the loaded block, the four ended from
+  `ARCHITECT_DEFAULTS`.
+- The refusal of a line of more than nine digits is `MAX_LINE_DIGITS` in `ccp/mutate.py`, checked in `parse` before `int()`; it
+  says the old text does not start on that line, as `_once` does for a line the file lacks. A `--together` part is parsed by
+  the same function, so it is refused the same way. Narrowest reading: leading zeros count as digits (changed in fix round 1,
+  below).
+- `test_gate_time`'s "a value a product sets is ignored" now loads the product with the `gate` block and compares
+  `gate_limits()` with the constants (the function takes no config any more).
+- `test_machine_account`'s `TheConstants.test_unset_each_is_the_constant_and_says_nothing` still holds its four literal
+  figures; the Context leaves it in place.
+
+- Fix round 1: the review's MINOR is fixed (the `assertNotIn("'nine'", ...)` in `test_the_value_set_is_shown_as_json_beside_the_constant`
+  is gone: the `assertIn` already pins the JSON form) and its first NIT (that test builds the constant's text from
+  `config._as_json(config.BOARD_DEFAULTS["refresh_minutes"])`, not a copied `(5)`). The second NIT is taken: `parse` counts the
+  digits of a line after `lstrip("0")`, so `calc.py:0000000002:...` names line 2 as it did before the PR, and a run of zeros
+  with no digit after it is line 0 for `int()`; the refusal still comes before `int()`. The two follow-ups
+  (`calibrate.model`'s unread `cfg`, `_ranges`' unbounded `int()`) are left alone as the runner asked.
+- Fix round 2: the verifier's MAJOR is fixed. Round 1 counted the digits after `lstrip("0")` but `int()` still got the raw
+  digits, so a run of more than 4300 zeros before a short line was a traceback. `parse` now keeps the stripped digits and reads
+  `int(digits or "0")`, the refusal still before `int()`. `test_a_line_of_more_than_nine_digits_is_refused_with_exit_2` also
+  parses 5001 zeros then `2` as line 2 and refuses 5000 zeros then `12345678901` with exit 2, with and without the count.
+
 ## Verification notes

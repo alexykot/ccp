@@ -1,6 +1,6 @@
 """ADR-0034 D6, SPEC §18.3: no seat stale rule and no verify-stale blocker. The board raises neither
 for a silent seat or a verifier with no progress, ignores the binding's old threshold knob, heartbeats
-are still recorded, and a queue whose last snapshot (retired, §23.4) carries the retired blockers
+are still recorded, and a queue whose last snapshot (retired, ADR-0034 D7) carries the retired blockers
 still builds."""
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class StaleBlockersRetired(ToolkitFixture, unittest.TestCase):
             self.assertNotIn(kind, out)
 
     def test_the_board_builds_over_an_old_snapshot_it_never_rebuilt(self):
-        # The board reads no snapshot (§23.4): the old one's retired blockers add nothing to it, and
+        # The board reads no snapshot (ADR-0034 D7): the old one's retired blockers add nothing to it, and
         # the file is left as it was.
         snap = self.q / "observability" / "now.json"
         old = snap.read_text()

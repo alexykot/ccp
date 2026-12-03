@@ -9,7 +9,7 @@
   "properties": {
     "id": {"type": "string", "minLength": 1, "description": "<prefix><number>, equal to the file's number"},
     "title": {"type": "string", "minLength": 1},
-    "status": {"type": "string", "minLength": 1, "description": "One of plane.json adr.statuses; moved by `ccp adr status` along adr.transitions"},
+    "status": {"type": "string", "minLength": 1, "description": "One of the plane's ADR statuses (`ADR_DEFAULTS`); moved by `ccp adr status` along its transitions"},
     "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "When the ADR was proposed"},
     "deciders": {"type": "string", "description": "Who decides"},
     "supersedes": {"type": "array", "items": {"$ref": "#/$defs/link"}, "description": "ADRs or decisions this ADR replaces"},

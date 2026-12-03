@@ -94,9 +94,9 @@ KEYS = {"wall": ("wall_s", "p50_s", "p90_s"), "tokens": ("tokens", "p50", "p90")
 ROW_KEY = {"wall": "total", "tokens": "tokens", "cost": "cost_usd"}
 
 
-def settings(cfg: Any = None) -> dict[str, Any]:
+def settings() -> dict[str, Any]:
     """The half-life in merges (a pair this many merges older weighs half) and the fewest scored pairs for a source
-    and metric (fewer: factors 1.0): the plane's constants, `ESTIMATE_DEFAULTS["calibration"]`; `cfg` is not read."""
+    and metric (fewer: factors 1.0): the plane's constants, `ESTIMATE_DEFAULTS["calibration"]`."""
     c = config.ESTIMATE_DEFAULTS["calibration"]
     return {"half_life": float(c["half_life"]), "min_pairs": int(c["min_pairs"])}
 
@@ -493,7 +493,7 @@ def _key(by: dict[str, list[dict[str, Any]]], s: dict[str, Any]) -> str:
 def model(q: Path | None, cfg: Any = None, by: dict[str, list[dict[str, Any]]] | None = None) -> dict[str, Any]:
     """The calibration, cached in board/estimate-calibration.json by the hash of its inputs. The
     cached copy keeps the private fields `apply` reads; `summary` drops them for the board."""
-    s = settings(cfg)
+    s = settings()
     by = by if by is not None else (est.all_rows(q) if q is not None else {})
     key = _key(by, s)
     p = q / "board" / CACHE if q is not None else None
