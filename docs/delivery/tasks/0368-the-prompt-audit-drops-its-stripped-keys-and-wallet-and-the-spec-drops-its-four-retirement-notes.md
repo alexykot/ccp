@@ -1,7 +1,7 @@
 ---
 task_id: 0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes
 title: A prompt audit no longer records the stripped environment keys or the wallet, with §23.8's signed sentence, and the SPEC's four retirement notes are cut as signed (§19.12 with its heading, §18.4's backstop, §23.4's snapshot scripts, §29.4's vendored copy), the code and docs citing §19.12 citing ADR-0034 D5 instead and the orientation note's managed-copies section one sentence
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S18", "S19", "S23", "S29"]
@@ -151,3 +151,5 @@ citations; no clash.
   snapshot's retirement; it now cites `ADR-0034 D7`, as `board.md` and `observability.md` do.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #451 head `c634a67` (squash `b6dea1c`): APPROVE. Passed: spec-01, doc-01, code-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes.json.
+
