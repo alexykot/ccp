@@ -2,7 +2,7 @@
 
 `build` folds every source into QUEUE_ROOT/board/board.json and writes board/index.html; `status` is a terminal
 summary of the same, with §23.4's exit codes; `task` is one task's drill-down (ccp/drill.py); `install` is a launchd
-timer that rebuilds it every `board.refresh_minutes`. The flags are in `docs/cli`.
+timer that rebuilds it every 5 minutes (`BOARD_DEFAULTS`). The flags are in `docs/cli`.
 
 Each §10.3 command that changes delivery state also calls `refresh` once it succeeds: a detached,
 debounced `board build --drain` that never blocks, fails or prints into the command (§28.3).

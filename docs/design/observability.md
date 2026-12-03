@@ -61,10 +61,9 @@ Contract: `contracts/prompt_audit.schema.json`.
 }
 ```
 
-`prompts.keep_body` and `prompts.audit_keep_days` are constants (ADR-0043 D9) that no bound product sets, so they are ended
-(SPEC §29.3): an audit holds the hash and the length, never the body, and the writer replaces an `argv` entry that is the
-prompt itself with `<prompt>`; every audit is kept, and `ccp prompt` prunes none (SPEC §23.8, §23.9). A value a product
-sets for either key is ignored, with a warning naming the key, and `ccp upgrade status` lists it. An audit written before
+`prompts.keep_body` and `prompts.audit_keep_days` are removed keys (SPEC §29.3): no audit keeps the body, and `ccp prompt`
+prunes none (SPEC §23.8, §23.9). An audit holds the hash and the length, and the writer replaces an `argv` entry that is
+the prompt itself with `<prompt>`. A value a product sets for either key is ignored, with a warning naming the key, and `ccp upgrade status` lists it. An audit written before
 the body was ended may hold `prompt_body` (it is optional in the schema): health's prompt sizes (§27.1) read
 `prompt_chars`, or the body's length in such an audit. `prune-prompts.sh` prunes on demand: it ages audits by the UTC stamp
 in the file name (a copied queue rewrites mtimes) and touches only audit files; the rendered prompt and env files beside

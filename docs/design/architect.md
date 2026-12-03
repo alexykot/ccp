@@ -38,8 +38,8 @@ nothing; a `docs_audit` block in `plane.json` is an unknown key (SPEC §8.1).
 ## Choices made where the rules left room
 
 - **A merge is a task reaching `done`.** Each pass records the done set at its start; "since none"
-  counts every done task. `grace_tasks` blocks once that many merges have followed the moment a pass
-  became due; `triage_grace_tasks` once that many have followed the report ("at least").
+  counts every done task. A due pass blocks once 1 merge has followed the moment it became due, and its
+  triage once 2 have followed the report ("at least"): the plane's constants (`ARCHITECT_DEFAULTS`).
 - **A closed scope blocks at once.** When `next` would name no task, a due pass blocks immediately
   (exit 4, not 3), which is how the review-point trigger is enforced: a closed scope has no further
   merges for a grace to count.
@@ -94,7 +94,7 @@ its first `next`. Switch on in this order:
 4. In the same change that adds the block, start the first pass, before any runner sees the block:
    `QUEUE_ROOT=<queue> ccp architect run --force --detach`. A running pass does not block `next`.
 5. Rotate the runner, so it works from the brief with the exit-4 step. Then triage the first report
-   within `triage_grace_tasks` merges.
+   within 2 merges (the triage grace).
 
 ## Acceptance walk-throughs
 
