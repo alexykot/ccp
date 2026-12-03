@@ -484,6 +484,8 @@ def _count_res(cfg: Config | None) -> list[re.Pattern[bytes]]:
 # ------------------------------------------------------------------------------ summary mode
 
 SUMMARY_FIELDS = ("failed", "skipped", "ran", "cached", "cached_tests")
+# §14.3: the fields a run's output gives, with no result file; only a result file gives the others.
+OUTPUT_FIELDS = ("failed", "skipped")
 # Record fields the counters had before the gate-result contract, read as their new names.
 LEGACY_FIELDS = {"modules_ran": "ran", "modules_cached": "cached"}
 SHOW_MAX = 20  # `show_re` lines kept, at most
@@ -521,7 +523,7 @@ def section_patterns(cfg: Config | None) -> list[re.Pattern[str]]:
 
 
 def _field_patterns(scfg: dict[str, Any]) -> dict[str, list[re.Pattern[bytes]]]:
-    return {f: [re.compile(p.pattern.encode()) for p in scfg[f"{f}_re"]] for f in SUMMARY_FIELDS}
+    return {f: [re.compile(p.pattern.encode()) for p in scfg[f"{f}_re"]] for f in OUTPUT_FIELDS}
 
 
 def _cut(line: str) -> str:

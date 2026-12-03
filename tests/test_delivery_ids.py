@@ -200,7 +200,6 @@ class Config(unittest.TestCase):
     def test_defaults(self):
         p = Product({"language": "python", "package_docs": {}})
         try:
-            self.assertIs(p.cfg.package_docs["no_delivery_ids"], True)
             self.assertEqual(p.cfg.package_docs["delivery_id_patterns"], [])
         finally:
             p.cleanup()

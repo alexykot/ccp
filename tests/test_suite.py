@@ -17,7 +17,7 @@ from pathlib import Path
 from ccp import board, config, suite
 from tests.helpers import Product, PLANE_ROOT
 from tests.report_helpers import done_report
-from tests.suite_fixture import (CCP, FAILING_MODULE, PY, SuiteFixture, TALLY_SUMMARY, _start_log, ccp_proc, tallied,
+from tests.suite_fixture import (CCP, FAILING_MODULE, PY, SuiteFixture, TALLY_SUMMARY, _start_log, ccp_proc,
                                  writes_result)
 
 
@@ -1050,12 +1050,22 @@ class Digest(unittest.TestCase):
         dig, scfg, log = digested(self, text, cfg=product(summary))
         return suite.render_summary("st-1", log, code, lane, 1.0, tests, fields, None, dig, scfg["max_chars"])
 
-    def test_a_cache_tally_gives_the_module_counts(self):
-        with tallied():
-            tests, fields = counts_of(self.TALLIED, TALLY_SUMMARY)
-            out = self.summary(self.TALLIED, TALLY_SUMMARY)
-        self.assertEqual((tests, fields["ran"], fields["cached"], fields["skipped"], fields["cached_tests"]),
-                         (3, 1, 1, 1, 4))
+    def summary_of(self, text: bytes, tests: int | None, fields: dict[str, int | None]) -> str:
+        """What summary mode prints at the end of a passed gate run whose log holds `text`, with the counts a result
+        file gave (`tests`, `fields`) and the tally lines `TALLY_SUMMARY` shows."""
+        dig, scfg, log = digested(self, text, cfg=product(TALLY_SUMMARY))
+        return suite.render_summary("st-1", log, 0, "gate", 1.0, suite.all_cached_tests(tests, fields), fields, None,
+                                    dig, scfg["max_chars"])
+
+    @staticmethod
+    def fields(**given: int) -> dict[str, int | None]:
+        return {**dict.fromkeys(suite.SUMMARY_FIELDS), **given}
+
+    def test_only_failed_and_skipped_are_read_from_the_output(self):
+        self.assertEqual(set(suite._field_patterns(suite._summary_cfg(product()))), {"failed", "skipped"})
+
+    def test_the_summary_line_gives_the_module_counts(self):
+        out = self.summary_of(self.TALLIED, 3, self.fields(skipped=1, ran=1, cached=1, cached_tests=4))
         self.assertIn("3 tests, 1 skipped; ran 1, cached 1", out)
         self.assertIn("\ngate: 1 modules ran, 1 cached; 3 tests ran", out)  # the product's own tally line
         self.assertNotIn("run: tests.test_a", out)
@@ -1066,44 +1076,31 @@ class Digest(unittest.TestCase):
         self.assertEqual((tests, fields["ran"], fields["cached"], fields["cached_tests"]), (3, None, None, None))
 
     def test_the_removed_knob_names_are_ignored(self):
-        old = {"modules_ran_re": TALLY_SUMMARY["ran_re"], "modules_cached_re": TALLY_SUMMARY["cached_re"]}
+        old = {"modules_ran_re": r"^\S+: (\d+) modules? ran",
+               "modules_cached_re": r"^\S+: \d+ modules? ran, (\d+) cached"}
         tests, fields = counts_of(b"Ran 1 test in 0.1s\ng: 2 modules ran, 5 cached\n", old)
         self.assertEqual((fields["ran"], fields["cached"]), (None, None))
 
     def test_the_ended_summary_keys_a_config_holds_are_read_as_their_constants(self):
         held = {"ran_re": r"^ran (\d+)", "cached_re": r"^cached (\d+)", "tail_lines": 3, "max_chars": 1000}
         scfg = suite._summary_cfg(product(held))
-        self.assertEqual((scfg["ran_re"], scfg["cached_re"], scfg["tail_lines"], scfg["max_chars"]),
-                         ([], [], 40, 40000))
+        self.assertEqual((scfg["tail_lines"], scfg["max_chars"]),
+                         (config.SUITE_SUMMARY_DEFAULTS["tail_lines"], config.SUITE_SUMMARY_DEFAULTS["max_chars"]))
         tests, fields = counts_of(b"Ran 2 tests in 0.1s\nran 5\ncached 7\n", held)
         self.assertEqual((tests, fields["ran"], fields["cached"]), (2, None, None))
 
     def test_an_all_cached_gate_counts_zero_tests_ran_and_its_cached_tests(self):
-        # no unittest ran, so no `Ran N tests` line
-        with tallied():
-            tests, fields = counts_of(self.ALL_CACHED, TALLY_SUMMARY)
-            out = self.summary(self.ALL_CACHED, TALLY_SUMMARY)
-        self.assertEqual((tests, fields["ran"], fields["cached"], fields["cached_tests"]), (None, 0, 2, 9))
-        self.assertEqual(suite.all_cached_tests(tests, fields), 0)
+        # no unittest ran, so the result file gives no test count
+        fields = self.fields(ran=0, cached=2, cached_tests=9)
+        self.assertEqual(suite.all_cached_tests(None, fields), 0)
+        out = self.summary_of(self.ALL_CACHED, None, fields)
         self.assertIn("passed, exit 0, lane gate", out)
         self.assertIn("; 0 tests; ran 0, cached 2; 9 tests behind the cached results", out)
         self.assertNotIn("no test count found", out)
 
     def test_a_module_that_ran_without_a_count_line_leaves_no_count(self):
         # a worker that died before its result: the module ran, so 0 would be false
-        text = (b"gate: 1 modules ran, 2 cached; 0 tests ran in 0 s, 0 skipped; the cached modules' last runs: "
-                b"9 tests, 0 skipped; a warm run\n")
-        with tallied():
-            tests, fields = counts_of(text, TALLY_SUMMARY)
-        self.assertEqual((tests, fields["cached_tests"]), (None, 9))
-        self.assertIsNone(suite.all_cached_tests(tests, fields))
-
-    def test_a_quoted_tally_inside_a_line_is_not_counted(self):
-        text = (b"AssertionError: 'gate: 0 modules ran, 2 cached; the cached modules' last runs: 9 tests'\n"
-                b"Ran 4 tests in 0.1s\n")
-        with tallied():
-            tests, fields = counts_of(text, TALLY_SUMMARY)
-        self.assertEqual((tests, fields["cached_tests"]), (4, None))
+        self.assertIsNone(suite.all_cached_tests(None, self.fields(ran=1, cached=2, cached_tests=9)))
 
     def test_no_tally_still_means_no_count(self):
         text = b"gate: 0 modules ran, 0 cached\n"

@@ -27,9 +27,12 @@ CONSTANTS = {
     "task_log": ("required", "refs_any"),
     "worktrees": ("dir",),
 }
+# The ended keys whose constant went once nothing read it: plain removed keys saying what applies.
+UNREAD = ("suite.summary.ran_re", "suite.summary.cached_re", "suite.summary.cached_tests_re", "task_log.index",
+          "package_docs.no_delivery_ids", "estimate.path_suffixes", "gate.cut_line_seconds")
 # Removed keys with no constant left in a dict: nothing reads them.
 PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days", "telemetry.windows", "telemetry.design_seat",
-                 "usage.advice.window_hours")
+                 "usage.advice.window_hours", *UNREAD)
 KEPT = (("adr", "strict"), ("verify", "skip_review_after_clean"), ("estimate", "auto"), ("architect", "shape_adrs"),
         ("prompts", "fragment"), ("suite", "lanes"), ("architect", "rules_max_lines"), ("architect", "notes_due"),
         ("architect", "max_new_tasks"), ("task_log", "dry_run"), ("docs", "workers"))
@@ -104,13 +107,13 @@ class TheConstants(unittest.TestCase):
         cfg, err = load({"worktrees": {"dir": "/elsewhere"}})
         self.assertEqual(cfg.worktrees["dir"], "/elsewhere")
         self.assertEqual(err.count("worktrees.dir"), 1, err)
-        self.assertIn("is a constant in code ('.plane-runtime')", err)
+        self.assertIn('is a constant in code (".plane-runtime")', err)
         self.assertIn("the value '/elsewhere' set here still applies", err)
 
     def test_a_value_equal_to_the_constant_warns_that_the_key_can_go(self):
         cfg, err = load({"task_log": {"refs_any": ["spec_refs", "adr_refs"]}})
         self.assertEqual(cfg.task_log["refs_any"], ["spec_refs", "adr_refs"])
-        self.assertIn("task_log.refs_any is a constant in code (['spec_refs', 'adr_refs']) and is set to that value: "
+        self.assertIn('task_log.refs_any is a constant in code (["spec_refs", "adr_refs"]) and is set to that value: '
                       "delete it", err)
 
     def test_an_invalid_value_is_still_refused(self):
@@ -135,13 +138,27 @@ class EndedKeys(unittest.TestCase):
                 o = config.KEY_OUTCOMES[key]
                 self.assertEqual(o.kind, config.REMOVED)
                 self.assertNotIn(key, in_constants)
-                self.assertEqual(o.why, f"a constant in code, {defaults[name]!r}")
+                self.assertEqual(o.why, f"a constant in code, {json.dumps(defaults[name], sort_keys=True)}")
                 prop = schema_prop(key)
                 self.assertEqual(set(prop), {"default", "deprecated", "description"})
                 self.assertEqual(prop["default"], defaults[name])
                 self.assertIs(prop["deprecated"], True)
                 self.assertTrue(prop["description"].startswith("Removed (SPEC §29.3)"), prop["description"])
                 self.assertIn("A constant in code", prop["description"])
+
+    def test_a_key_nothing_reads_is_a_plain_removed_key_saying_what_applies(self):
+        for key in UNREAD:
+            block, name = key.rsplit(".", 1)
+            with self.subTest(key=key):
+                o = config.KEY_OUTCOMES[key]
+                self.assertEqual(o.kind, config.REMOVED)
+                self.assertNotIn(key, config.ENDED)
+                self.assertNotIn(name, defaults_at(block))
+                self.assertTrue(o.why)
+                self.assertNotIn("a constant in code", o.why)
+
+    def test_an_ended_keys_why_shows_its_constant_as_json(self):
+        self.assertEqual(config.KEY_OUTCOMES["task_log.dir"].why, 'a constant in code, "docs/delivery"')
 
     def test_a_removed_key_with_no_constant_has_none_in_its_block_and_no_default_in_the_schema(self):
         for key in PLAIN_REMOVED:
@@ -181,7 +198,8 @@ class EndedKeys(unittest.TestCase):
                 else:
                     self.assertEqual(node[name], constant)
                 self.assertEqual(err.count(f": {key} is removed and ignored"), 1, err)
-                self.assertIn(f"{key} is removed and ignored: a constant in code, {constant!r}", err)
+                self.assertIn(f"{key} is removed and ignored: a constant in code, {json.dumps(constant, sort_keys=True)}",
+                              err)
         self.assertNotIn("unknown key", err)
 
     def test_a_value_set_for_a_removed_key_with_no_constant_is_ignored_with_its_reason(self):
@@ -372,7 +390,7 @@ class TheWorktreesDirectory(unittest.TestCase):
         self.assertEqual(config.key_outcomes_set({"worktrees": {"dir": config.WORKTREES_DIR}}), [])
         cfg, err = load({"worktrees": {"dir": ".other"}})
         self.assertEqual(cfg.worktrees["dir"], ".other")
-        self.assertIn(f"worktrees.dir is a constant in code ('{config.WORKTREES_DIR}'); the value '.other' set here still applies", err)
+        self.assertIn(f"worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value '.other' set here still applies", err)
 
     def test_only_that_key_is_quiet_at_its_own_value(self):
         self.assertEqual([k for k, o in config.KEY_OUTCOMES.items() if o.quiet_equal], ["worktrees.dir"])
@@ -380,7 +398,7 @@ class TheWorktreesDirectory(unittest.TestCase):
     def test_a_different_value_applies_with_a_warning_and_null_is_no_worktrees(self):
         cfg, err = load({"worktrees": {"dir": "../trees"}})
         self.assertEqual(cfg.worktrees["dir"], "../trees")
-        self.assertIn(f"worktrees.dir is a constant in code ('{config.WORKTREES_DIR}'); the value '../trees' set here still applies", err)
+        self.assertIn(f"worktrees.dir is a constant in code ({json.dumps(config.WORKTREES_DIR)}); the value '../trees' set here still applies", err)
         cfg, err = load({"worktrees": {"dir": None}})
         self.assertIsNone(cfg.worktrees["dir"])
         self.assertIn("worktrees.dir is a constant in code", err)
