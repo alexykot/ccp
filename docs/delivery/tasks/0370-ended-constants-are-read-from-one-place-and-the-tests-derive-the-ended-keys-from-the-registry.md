@@ -1,7 +1,7 @@
 ---
 task_id: 0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry
 title: Every reader of an ended constant takes it from its block's defaults dict, with no fallback literal or second module constant, and the tests derive the ended keys from config.ENDED and KEY_OUTCOMES instead of restating the registry, its values and per-task key lists
-status: pending
+status: done
 kind: refactor
 depends_on: []
 review_refs: ["ar-20261203T013536Z-6c2a#F03", "ar-20261203T013536Z-6c2a#F04"]
@@ -135,3 +135,5 @@ Not moved (outside `paths`): `ccp/cli.py` (`usage` advice knobs, line 2014) and 
 Fix round 1: the comment above `_ENDED_KEYS` in `ccp/config.py` and the `EndedKeys` docstring said the readers go on reading the constant from the loaded block, which this task makes false; both now say the readers read it from the block's defaults dict.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #448 head `9fe347a` (squash `e7d9706`): APPROVE. Passed: code-01, code-02, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry.json.
+

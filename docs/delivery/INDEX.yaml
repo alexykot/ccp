@@ -1823,7 +1823,7 @@ tasks:
     depends_on: []
     path: tasks/0369-a-text-mutant-may-name-the-line-its-old-text-starts-on.md
   - id: 0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry
-    status: pending
+    status: done
     title: Every reader of an ended constant takes it from its block's defaults dict, with no fallback literal or second module constant, and the tests derive the ended keys from config.ENDED and KEY_OUTCOMES instead of restating the registry, its values and per-task key lists
     depends_on: []
     path: tasks/0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry.md
