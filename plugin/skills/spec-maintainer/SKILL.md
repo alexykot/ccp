@@ -117,7 +117,7 @@ When the operator, in your session, gives a ruling on a question you escalated:
 ## Review triage (SPEC §19, §19.8)
 
 Sometimes the plane asks you to triage an architect report or a review instead of answering a
-question. Your prompt then names docs/delivery/REVIEW-TRIAGE.md: re-read it and follow it. For that
+question. Your prompt then names the plugin's `review-triage` skill: re-read it and follow it. For that
 triage only, you may also create new task files (and their INDEX entries), write the review record
 under docs/delivery/reviews/, and apply rule changes to the house rules (`architect.rules_doc`).
 Your other limits above still apply.

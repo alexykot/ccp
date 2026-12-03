@@ -81,9 +81,6 @@ class ToolkitFixture:
                                                               deps='"0001-first"', ver="*Append-only, per check id: pass or fail, with evidence.*"))
         put(".venv/marker", "")
         put(".gitignore", f".venv/\n{config.WORKTREES_DIR}/\nclosed-*\n")
-        (main / ".claude/agents").mkdir(parents=True)
-        for a in ("implementer", "reviewer", "verifier"):
-            shutil.copy(PLANE_ROOT / f"plugin/agents/delivery-{a}.md", main / f".claude/agents/delivery-{a}.md")
         from ccp import tasklog
         tasklog.write_index(config.load(main))
         git(main, "add", "-A")

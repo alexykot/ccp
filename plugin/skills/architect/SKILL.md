@@ -43,7 +43,8 @@ you are given are diagnostics.
   project's own engineering standards. Its *Known intentional* section lists deliberate oddities:
   don't raise them. If the project has no rules doc yet, `docs/delivery/LOCAL.md` plays that part.
 - **The standing definition of done** (`docs/delivery/standing-dod.md` or the plane's), and the
-  implementer, reviewer and verifier briefs (`.claude/agents/`), for the process lens.
+  implementer, reviewer and verifier briefs (the plugin's agent definitions, `plugin/agents/`, `ccp:delivery-*`),
+  for the process lens.
 - **Earlier reviews:** `docs/delivery/reviews/*.md`. Each finding there has a disposition. **Don't
   raise a finding again** unless its evidence changed; then set `prior` to the earlier id and say
   what changed. A pending task that already covers a finding: count it under `skipped_known`.

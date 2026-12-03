@@ -44,15 +44,9 @@ def out(obj: dict[str, Any], code: int = 0) -> int:
 
 def runner_cfg(root: Path) -> dict[str, str]:
     # SPEC §8.3: the runner's agent, name and worktree are derived, not the binding's.
-    c = {"agent_type": "delivery-runner", "name": RUNNER_NAME}
+    c = {"agent_type": "ccp:delivery-runner", "name": RUNNER_NAME}
     if worktree := runner_worktree(root):
         c["worktree"] = worktree
-    # SPEC §9: the product's own copy of the runner while it has one, else the plugin's type.
-    t = c["agent_type"].split(":", 1)[-1]
-    prod = sm.product_root(root)
-    if prod and not (Path(prod) / ".claude" / "agents" / f"{t}.md").is_file() \
-            and (HERE.parents[1] / "plugin" / "agents" / f"{t}.md").is_file():
-        c["agent_type"] = f"ccp:{t}"
     return c
 
 

@@ -13,7 +13,6 @@ from tests.helpers import binding, PLANE_ROOT, Product
 
 
 TEAM = PLANE_ROOT / "scripts" / "team.sh"
-HOOK = PLANE_ROOT / "plugin" / "hooks" / "runner-idle.sh"
 
 
 class TeamCase(unittest.TestCase):
@@ -23,8 +22,6 @@ class TeamCase(unittest.TestCase):
 
     def setUp(self):
         self.prod = Product()
-        self.prod.write("docs/delivery/SPEC-MAINTAINER.md", "# protocol\n")
-        self.prod.write("docs/delivery/REVIEW-TRIAGE.md", "# triage\n")
         self._q = tempfile.TemporaryDirectory()
         self.q = Path(self._q.name)
         (self.q / "project.yaml").write_text(binding(product_root=self.prod.root))

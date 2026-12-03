@@ -46,7 +46,7 @@ diagnostics, never targets.
 | Piece | Where |
 | --- | --- |
 | Skill | The plugin's `architect` skill. It carries the structure and docs lenses that replaced the `architecture-review` and `docs-audit` skills |
-| Triage protocol | The plugin's `review-triage` skill (a product may still carry `docs/delivery/REVIEW-TRIAGE.md`) |
+| Triage protocol | The plugin's `review-triage` skill |
 | House rules | Product-owned, at `plane.json` `architect.rules_doc`; template `templates/docs-project/ENGINEERING.md` (§20.1), optional starter set `templates/docs-project/starter-rules.md` (§20.5) |
 | Driver | `ccp architect due \| run [--mode pass\|shape] [--lens L,…] [--adr ID[,ID…]\|due] [--force] \| triage <id> \| status` |
 | Measurements | `ccp health [--since DATE] [--json]`, `ccp health note`, `ccp health record` (§27) |
@@ -171,7 +171,7 @@ count toward any task's timers.
 ### 19.7 The run
 
 1. **Preconditions.** Take `architect.lock` (atomic; stale after the call timeout plus 10 minutes,
-   by §11's stale rule). The architect skill must be present (the plugin's, or a product copy); the
+   by §11's stale rule). The plugin's architect skill must be present; the
    run fails closed without it. Record `head` (HEAD of the product root, `product_root`), `base` (the previous pass's
    `head`) and whether the tree is dirty. A `running` pass whose lock is gone or stale is marked
    `failed` at the next check.

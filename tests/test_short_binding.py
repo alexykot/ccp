@@ -19,9 +19,10 @@ from ccp import cli, config, lifecycle, upgrade
 from ccp.queue import PLANE, lib
 from tests.binding_reader_fixture import BindingDir
 from tests.sandbox_fixture import SandboxCase
-from tests.team_hosting_fixture import HOOK, TeamCase
+from tests.team_hosting_fixture import TeamCase
 from tests.upgrade_fixture import UpgradeFixture
 
+HOOK = PLANE / "plugin" / "hooks" / "runner-idle.sh"
 SCHEMA = json.loads((PLANE / "contracts" / "project.schema.json").read_text())
 KEPT = ["project_id", "integration_branch", "product_root", "queue_root"]
 # The binding `ccp init` wrote before this task: the keys the plane no longer reads, and the runner's.

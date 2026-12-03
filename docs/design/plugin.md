@@ -39,11 +39,10 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
   no `version`, so each commit on `main` is a version (Claude Code's rule), which is how "merged is
   released" reaches plugin users.
 - **Agent types.** `ccp prompt` prints `ccp:<type>` and reads the expected model and effort
-  from the plugin's definition, unless the product still has its own copy in `.claude/agents/`.
-  `team.sh runner spawn` names the product's own runner type while it has the copy.
+  from the plugin's definition. `team.sh runner spawn` names the plugin's runner type, `ccp:delivery-runner`.
 - **The project lookup.** A binding (`projects/*.yaml`) maps a product checkout to its queue;
-  `ccp architect` and its triage use the product's own architect skill and
-  `REVIEW-TRIAGE.md` while it has them, else the plugin's, and add `--plugin-dir` for headless runs.
+  `ccp architect` and its triage use the plugin's architect and `review-triage`
+  skills, and add `--plugin-dir` for headless runs.
   The lookup needs both a valid `project_id` and a binding whose `product_root` is this checkout or
   its main checkout, so a scratch clone or a fork naming a live project's id gets no queue.
   The test suite sets `CCP_NO_BINDING_QUEUE=1` and clears an inherited `QUEUE_ROOT` and

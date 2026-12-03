@@ -22,13 +22,10 @@ from tests.toolkit_fixture import ToolkitFixture
 WT_EXEC = "wt exec --"
 
 
-def product(root: Path, own_ccp: bool, managed: bool = False) -> SimpleNamespace:
+def product(root: Path, own_ccp: bool) -> SimpleNamespace:
     if own_ccp:
         (root / "bin").mkdir(parents=True, exist_ok=True)
         (root / "bin" / "ccp").write_text("")
-    if managed:
-        (root / ".claude" / "agents").mkdir(parents=True, exist_ok=True)
-        (root / ".claude" / "agents" / "delivery-implementer.md").write_text("")
     return SimpleNamespace(root=root)
 
 
@@ -57,10 +54,6 @@ class CcpCommand(unittest.TestCase):
         self.assertEqual(self.render(on_path=False), f"{CCP_BIN} {WT_EXEC}")
         self.cfg = product(Path(self._tmp.name) / "other", own_ccp=False)
         self.assertEqual(self.render(on_path=False), str(CCP_BIN))
-
-    def test_managed_copies_keep_the_plane_path_and_still_run_the_head(self):
-        self.cfg = product(self.root, own_ccp=True, managed=True)
-        self.assertEqual(self.render(on_path=True), f"{CCP_BIN} {WT_EXEC}")
 
 
 CHILD = """\

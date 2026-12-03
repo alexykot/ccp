@@ -295,10 +295,6 @@ class RunnerSpawn(TeamCase):
         self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "models": {"runner": "opus"}}))
         self.assertEqual(self.spawn()["model"], "opus")
 
-    def test_a_runner_with_a_definition_of_the_products_own_keeps_that_definitions_model(self):
-        self.prod.write(".claude/agents/delivery-runner.md", "---\nname: delivery-runner\nmodel: opus\neffort: max\n---\n")
-        self.assertNotIn("model", self.spawn())
-
     def test_a_runner_moved_to_its_own_default_passes_none(self):
         self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "models": {"runner": "sonnet"}}))
         self.assertNotIn("model", self.spawn())

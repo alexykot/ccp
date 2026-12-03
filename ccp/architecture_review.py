@@ -31,7 +31,6 @@ from ccp.lib import (
     fmt_dt,
     lock_is_stale,
     looks_like_secret,
-    product_root,
     project_id,
     read_json,
     write_json,
@@ -74,25 +73,22 @@ def headless_flags(cfg: Any = None) -> list[str]:
     return models.headless_flags("architect", cfg)
 
 
-ARCHITECT_SKILL = ".claude/skills/architect/SKILL.md"  # §19: a product's managed copy, if it keeps one
 PLUGIN_DIR = Path(__file__).resolve().parents[1] / "plugin"
 
 
-def architect_skill(product: str | Path) -> str:
-    """SPEC §9.1: the product's own architect skill while it has a managed copy, else the plugin's."""
-    own = Path(product) / ARCHITECT_SKILL
-    return str(own) if own.is_file() else str(PLUGIN_DIR / "skills" / "architect" / "SKILL.md")
+def architect_skill() -> str:
+    """SPEC §9.1: the plugin's architect skill."""
+    return str(PLUGIN_DIR / "skills" / "architect" / "SKILL.md")
 
 
-def plugin_args(product: str | Path) -> list[str]:
-    """A headless run in a product on the plugin loads it explicitly, without trust or installs (§9)."""
-    return [] if (Path(product) / ARCHITECT_SKILL).is_file() else ["--plugin-dir", str(PLUGIN_DIR)]
+def plugin_args() -> list[str]:
+    """A headless run loads the plugin explicitly, without trust or installs (§9)."""
+    return ["--plugin-dir", str(PLUGIN_DIR)]
 
 
-def triage_doc(base: str) -> str:
-    """The review-triage protocol: the product's docs/delivery/REVIEW-TRIAGE.md, else the plugin skill."""
-    own = f"{base.rstrip('/')}/docs/delivery/REVIEW-TRIAGE.md" if base else "docs/delivery/REVIEW-TRIAGE.md"
-    return own if os.path.isfile(own) else str(PLUGIN_DIR / "skills" / "review-triage" / "SKILL.md")
+def triage_doc() -> str:
+    """The review-triage protocol: the plugin's skill."""
+    return str(PLUGIN_DIR / "skills" / "review-triage" / "SKILL.md")
 
 
 # ---------------------------------------------------------------- helpers
@@ -381,22 +377,12 @@ def apply_triage(root: Path, rid: str, actor: str, t: dict[str, Any]) -> dict[st
             "dispositions": counts, "actions": actions}
 
 
-def _checkout(named: str, product_dir: str | None) -> str:
-    """A product directory that exists. A Mac path recorded in the queue is not one on a cloud seat."""
-    if named and os.path.isdir(named):
-        return named
-    if product_dir and os.path.isdir(product_dir):
-        return product_dir
-    return product_dir or named or ""
-
-
 def triage(root: Path, rid: str, actor: str, max_new: int, prompt_extra: str = "",
-           extra_check: Any = None, product_dir: str | None = None, ids: refs.Ids = refs.DEFAULT) -> int:
+           extra_check: Any = None, ids: refs.Ids = refs.DEFAULT) -> int:
     """Hand one report to the task-log owner, or apply its triage file (§19.8).
 
     The architect (§19) passes `max_new` (its `max_new_tasks`), `prompt_extra` for §19.8's steps,
-    `extra_check(triage, report) -> errors`, and `product_dir` for a queue whose binding (§8.3) names
-    no product_root; `ids` is the product's id shapes (§7.1)."""
+    `extra_check(triage, report) -> errors`; `ids` is the product's id shapes (§7.1)."""
     if not RID_RE.match(rid):
         die(f"bad review id {rid!r}", 2)
     rp, tp = report_path(root, rid), triage_path(root, rid)
@@ -420,10 +406,9 @@ def triage(root: Path, rid: str, actor: str, max_new: int, prompt_extra: str = "
             return out(apply_triage(root, rid, actor, t))
         return out({"outcome": "invalid_triage", "review_id": rid, "errors": errs}, 1)
     pid = project_id(root)
-    pr = _checkout(product_root(root), product_dir)
-    doc = triage_doc(pr or "")
+    doc = triage_doc()
     if not os.path.isfile(doc):
-        die(f"missing {doc}: the review-triage protocol (the plugin's skill, or docs/delivery/REVIEW-TRIAGE.md)", 1)
+        die(f"missing {doc}: the review-triage protocol (the plugin's skill)", 1)
     prompt = triage_prompt(pid, doc, rp, tp, max_new, prompt_extra)
     # §17, §17.3: the lead (the task-log owner) triages in its own session and writes the triage file.
     transition(root, st, rid, "triage_sent", actor)

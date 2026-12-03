@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.helpers import binding, PLANE_ROOT
+from tests.helpers import binding, idle_hook, PLANE_ROOT
 
 
 
@@ -273,8 +273,7 @@ class ReviewFixes(unittest.TestCase):
     def test_runner_idle_logs_nothing_where_no_runner_ran(self):
         q = self.tmp / "q"
         q.mkdir()
-        r = subprocess.run(["bash", str(PLANE_ROOT / "plugin/hooks/runner-idle.sh"), "--queue-root", str(q), "--ccp", "ccp"],
-                           input='{"teammate_name": "runner"}', capture_output=True, text=True)
+        r = idle_hook(q, PLANE_ROOT, '{"teammate_name": "runner"}')
         self.assertEqual(r.returncode, 0)
         self.assertFalse((q / "observability").exists())
 

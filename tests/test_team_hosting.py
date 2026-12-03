@@ -12,8 +12,8 @@ import unittest
 from pathlib import Path
 
 from ccp.queue import lib
-from tests.helpers import PLANE_ROOT, REVIEW_REGISTER, tagged_task
-from tests.team_hosting_fixture import HOOK, TEAM, TeamCase
+from tests.helpers import idle_hook, PLANE_ROOT, REVIEW_REGISTER, tagged_task
+from tests.team_hosting_fixture import TEAM, TeamCase
 
 ASK = PLANE_ROOT / "scripts" / "spec-maintainer-ask.sh"
 
@@ -331,9 +331,8 @@ class TestTeamLeadQuestions(TeamCase):
 
 class TestIdleHook(TeamCase):
     def hook(self, name="runner", **extra):
-        r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp",
-                         stdin=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": name,
-                                           "cwd": str(self.prod.root), **extra}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": name,
+                                               "cwd": str(self.prod.root), **extra}, env=self.env)
         self.stderr = r.stderr
         return r.returncode
 

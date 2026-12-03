@@ -17,14 +17,11 @@ RUNNER, IMPLEMENTER = models.default("runner"), models.default("implementer")  #
 
 
 class Expected(SeatsBase, unittest.TestCase):
-    def test_the_product_copy_wins_over_the_plugin(self):
-        f = self.main / ".claude/agents/delivery-implementer.md"
-        f.write_text(f.read_text().replace("effort: high", "effort: max"))
+    def test_the_pins_are_the_plugins_definitions(self):
         cfg = config.load(self.main)
         imp = seats.definition_pins(cfg, "delivery-implementer")
-        self.assertEqual((imp["model"], imp["effort"]), (IMPLEMENTER[0], "max"))
-        self.assertIn(".claude/agents/delivery-implementer.md (product copy)", imp["source"])
-        # no product copy of the runner: the plugin's definition, read from the real file
+        self.assertEqual((imp["model"], imp["effort"]), IMPLEMENTER)
+        self.assertEqual(imp["source"], "plane:plugin/agents/delivery-implementer.md (plugin)")
         run = seats.definition_pins(cfg, "ccp:delivery-runner")
         self.assertEqual((run["model"], run["effort"]), RUNNER)
         self.assertEqual(run["source"], "plane:plugin/agents/delivery-runner.md (plugin)")

@@ -9,9 +9,9 @@ import json
 import time
 import unittest
 
-from tests.helpers import TASK, PLANE_ROOT
+from tests.helpers import idle_hook, TASK, PLANE_ROOT
 from tests.rotation_fixture import RotationFixture, iso
-from tests.team_hosting_fixture import HOOK, TeamCase
+from tests.team_hosting_fixture import TeamCase
 from tests.git_helpers import git
 from tests.toolkit_fixture import ToolkitFixture
 
@@ -94,9 +94,8 @@ class IdleHookMidRotation(TeamCase):
         self.prod.index()
 
     def hook(self, name):
-        r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp",
-                         stdin=json.dumps({"hook_event_name": "TeammateIdle", "teammate_name": name,
-                                           "cwd": str(self.prod.root)}))
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": name,
+                                               "cwd": str(self.prod.root)}, env=self.env)
         return r.returncode, r.stderr
 
     def slots(self, rotated_at):

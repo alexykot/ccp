@@ -124,7 +124,7 @@ class Toolkit(ToolkitFixture, unittest.TestCase):
         code, body, out, err = self.ccp("prompt", "implement", "0002", "--base", "abc1234", "--note", "line numbers are stale")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(body["run_id"], "0002-second/implement")
-        self.assertEqual(body["agent_call"]["subagent_type"], "delivery-implementer")
+        self.assertEqual(body["agent_call"]["subagent_type"], "ccp:delivery-implementer")
         self.assertEqual(body["agent_call"]["description"], "0002 implement")
         self.assertEqual((body["expected_model"], body["expected_effort"]), ("claude-opus-5-5", "high"))
         text = Path(body["prompt_path"]).read_text()

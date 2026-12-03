@@ -526,7 +526,7 @@ class ThePassRunsInItsOwnWorktree(Harness):
         self.assertFalse(Path(f"{self.report}.argv").exists())  # nothing launched
 
     def test_a_dirty_caller_checkout_names_the_head_the_pass_reads(self):
-        f = self.p.root / "docs/delivery/REVIEW-TRIAGE.md"
+        f = self.p.root / "docs/delivery/tasks/0001-t1.md"
         f.write_text(f.read_text() + "uncommitted\n")
         self.stub_report([])
         code, res, _ = self.dpj("architect", "run", "--force")
@@ -538,7 +538,7 @@ class ThePassRunsInItsOwnWorktree(Harness):
 
     def test_a_dirty_product_root_without_a_worktrees_dir_keeps_the_committed_state_line(self):
         self.plane(worktrees={"dir": None})
-        f = self.p.root / "docs/delivery/REVIEW-TRIAGE.md"
+        f = self.p.root / "docs/delivery/tasks/0001-t1.md"
         f.write_text(f.read_text() + "uncommitted\n")
         self.stub_report([])
         code, res, _ = self.dpj("architect", "run", "--force")

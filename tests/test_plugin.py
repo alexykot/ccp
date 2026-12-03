@@ -247,13 +247,10 @@ class AgentTypes(unittest.TestCase):
     def tearDown(self):
         self.p.cleanup()
 
-    def test_the_plugin_type_unless_the_product_has_its_own_copy(self):
+    def test_the_plugin_type_and_its_pins(self):
         name, f = runs.definition(self.p.cfg, "delivery-implementer")
         self.assertEqual((name, f), ("ccp:delivery-implementer", PLUGIN / "agents/delivery-implementer.md"))
         self.assertEqual(runs.expected(self.p.cfg, "delivery-implementer"), ("claude-opus-5-5", "high"))
-        self.p.write(".claude/agents/delivery-implementer.md", "---\nname: delivery-implementer\nmodel: claude-x\neffort: low\n---\n")
-        self.assertEqual(runs.definition(self.p.cfg, "delivery-implementer")[0], "delivery-implementer")
-        self.assertEqual(runs.expected(self.p.cfg, "delivery-implementer"), ("claude-x", "low"))
 
     def test_a_scoped_type_binds_its_run(self):
         self.assertEqual(runs.unscoped("ccp:delivery-verifier"), "delivery-verifier")
@@ -418,7 +415,7 @@ class ProtocolFromThePlugin(unittest.TestCase):
         import sys
         sys.path.insert(0, str(PLANE_ROOT / "scripts/observability"))
         import spec_maintainer as sm
-        path = sm.protocol_doc_path({"protocol_doc": "plugin:ccp:spec-maintainer"}, Path("/nonexistent"))
+        path = sm.protocol_doc_path()
         self.assertEqual(Path(path), PLUGIN / "skills/spec-maintainer/SKILL.md")
         self.assertTrue(Path(path).is_file())
 
@@ -428,26 +425,17 @@ if __name__ == "__main__":
 
 
 class ArchitectFromThePlugin(unittest.TestCase):
-    def test_skill_triage_doc_and_plugin_dir_follow_the_product(self):
+    def test_skill_triage_doc_and_plugin_dir_are_the_plugins(self):
         from ccp import architecture_review as ar
-        p = Product()
-        try:
-            self.assertEqual(Path(ar.architect_skill(p.root)), PLUGIN / "skills/architect/SKILL.md")
-            self.assertEqual(ar.plugin_args(p.root), ["--plugin-dir", str(PLUGIN)])
-            self.assertEqual(Path(ar.triage_doc(str(p.root))), PLUGIN / "skills/review-triage/SKILL.md")
-            p.write(".claude/skills/architect/SKILL.md", "---\nname: architect\n---\n")
-            p.write("docs/delivery/REVIEW-TRIAGE.md", "mine\n")
-            self.assertEqual(Path(ar.architect_skill(p.root)), p.root / ".claude/skills/architect/SKILL.md")
-            self.assertEqual(ar.plugin_args(p.root), [])
-            self.assertEqual(ar.triage_doc(str(p.root)), f"{p.root}/docs/delivery/REVIEW-TRIAGE.md")
-        finally:
-            p.cleanup()
+        self.assertEqual(Path(ar.architect_skill()), PLUGIN / "skills/architect/SKILL.md")
+        self.assertEqual(ar.plugin_args(), ["--plugin-dir", str(PLUGIN)])
+        self.assertEqual(Path(ar.triage_doc()), PLUGIN / "skills/review-triage/SKILL.md")
 
 
 class BindingNeedsNoChange(unittest.TestCase):
     """§9: a product moves to the plugin without its binding changing."""
 
-    def test_runner_type_and_protocol_follow_the_product(self):
+    def test_runner_type_and_protocol_are_the_plugins(self):
         import sys
         sys.path.insert(0, str(PLANE_ROOT / "scripts/observability"))
         import spec_maintainer as sm
@@ -457,10 +445,6 @@ class BindingNeedsNoChange(unittest.TestCase):
             with tempfile.TemporaryDirectory() as q:
                 Path(q, "project.yaml").write_text(binding(product_root=p.root))
                 self.assertEqual(team.runner_cfg(Path(q))["agent_type"], "ccp:delivery-runner")
-                self.assertEqual(Path(sm.protocol_doc_path({}, Path(q))), PLUGIN / "skills/spec-maintainer/SKILL.md")
-                p.write(".claude/agents/delivery-runner.md", "---\nname: delivery-runner\n---\n")
-                p.write("docs/delivery/SPEC-MAINTAINER.md", "mine\n")
-                self.assertEqual(team.runner_cfg(Path(q))["agent_type"], "delivery-runner")
-                self.assertEqual(sm.protocol_doc_path({}, Path(q)), f"{p.root}/docs/delivery/SPEC-MAINTAINER.md")
+                self.assertEqual(Path(sm.protocol_doc_path()), PLUGIN / "skills/spec-maintainer/SKILL.md")
         finally:
             p.cleanup()
