@@ -58,7 +58,7 @@ class Windows(unittest.TestCase):
         self.assertEqual((rec["five_hour"], rec["seven_day"], rec["resets_at"], rec["five_hour_resets_at"]),
                          (40.0, 55.0, "2026-11-09T08:00:00+00:00", "2026-11-05T20:00:00+00:00"))
         self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
-        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 95.0)
+        self.assertEqual(usage.session_settings(p.cfg)[0], 95.0)
         self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 80.0)
 
     def test_the_weekly_checkpoint_judges_seven_day_only(self):
@@ -93,7 +93,7 @@ class Windows(unittest.TestCase):
         self.assertIn("telemetry.windows is removed and ignored", err.getvalue())
         self.assertEqual(sorted(usage.window_rules(p.cfg)), ["five_hour", "seven_day"])
         self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
-        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 95.0)
+        self.assertEqual(usage.session_settings(p.cfg)[0], 95.0)
         self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 90.0)
 
     def test_a_weekly_only_reading_reads_as_no_session_window(self):

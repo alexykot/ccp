@@ -759,3 +759,5 @@ class SessionReviewFixes(unittest.TestCase):
         self.assertNotIn("5-hour", out)
         f["session"] = {"park_pct": 95.0, "note": "2 usable interval(s)"}
         self.assertIn("5-hour window not modelled", forecast.text(f))
+        f["session"] = {"note": "no 5-hour fit"}  # the note prints whatever the sample's park (always 95)
+        self.assertIn("5-hour window not modelled: no 5-hour fit", forecast.text(f))
