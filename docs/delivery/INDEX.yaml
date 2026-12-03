@@ -1813,7 +1813,7 @@ tasks:
     depends_on: []
     path: tasks/0367-ended-keys-nothing-reads-lose-their-constants-and-suite-run-reads-only-failed-and-skipped-from-output.md
   - id: 0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes
-    status: pending
+    status: done
     title: A prompt audit no longer records the stripped environment keys or the wallet, with §23.8's signed sentence, and the SPEC's four retirement notes are cut as signed (§19.12 with its heading, §18.4's backstop, §23.4's snapshot scripts, §29.4's vendored copy), the code and docs citing §19.12 citing ADR-0034 D5 instead and the orientation note's managed-copies section one sentence
     depends_on: []
     path: tasks/0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes.md

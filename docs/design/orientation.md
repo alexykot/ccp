@@ -11,32 +11,8 @@ role-specific authority stays in each role's own instructions.
 
 ## The earlier mechanism: managed copies
 
-Before the plugin, the orientation (`CONTROL-PLANE.md`) and the spec maintainer's protocol
-(`SPEC-MAINTAINER.md`) were managed copies installed into each product:
-
-- `scripts/sync-product-docs.sh <project_id>` copied the templates (`templates/docs-delivery/CONTROL-PLANE.md`
-  and the protocol) into `product_root/docs/delivery/`, as `docs/delivery/CONTROL-PLANE.md` and
-  `docs/delivery/SPEC-MAINTAINER.md`, stamped a header, and added a `## Control plane` section to the
-  product's `CLAUDE.md` holding the import line `@docs/delivery/CONTROL-PLANE.md`.
-- The header named the last plane commit that changed the template (`git log -1 -- <template>`,
-  shown as `<sha>`), not the plane's head, so unrelated plane commits never made every product drift.
-  A sync from an uncommitted template was refused unless `--allow-dirty`, and the stamp then ended
-  `+dirty`. A leading `<!-- … -->` template note was dropped on sync.
-- `scripts/sync-product-docs.sh <project> [--check]` reported drift (a copy differing byte for byte
-  from header plus template, a missing file, a missing import line) and exited non-zero; it never
-  wrote to the product.
-- `--product-root DIR` pointed the sync at a product worktree, so a live runner checkout was never
-  touched. A daily check ran as `--check --daily-stamp "$QUEUE_ROOT/product-docs-check.json"`,
-  recording `{checked_at, date_local, drift, items, priority: low}` in the queue.
-- Product-specific additions went to a product-owned file, never into the copy. The onboarding steps
-  lived in `templates/docs-delivery/README.md`.
-- The protocol doc (`spec_maintainer.protocol_doc`, the product's copy) was read by the old headless
-  ask script (`spec-maintainer-ask.sh`), which refused to run without it; `REVIEW-TRIAGE.md` was the
-  review-triage protocol, copied the same way.
-
-The plugin replaced all of it: the orientation is injected by its SessionStart hook and the
-protocols are its skills, so a release reaches every product with no product commit. Nothing
-checks for the old copies.
+Before the plugin, products held managed copies of the orientation and the protocols; the plugin's
+SessionStart hook and skills replaced them.
 
 ## How the orientation was accepted
 

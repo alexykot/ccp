@@ -1,7 +1,7 @@
 ---
 task_id: 0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes
 title: A prompt audit no longer records the stripped environment keys or the wallet, with §23.8's signed sentence, and the SPEC's four retirement notes are cut as signed (§19.12 with its heading, §18.4's backstop, §23.4's snapshot scripts, §29.4's vendored copy), the code and docs citing §19.12 citing ADR-0034 D5 instead and the orientation note's managed-copies section one sentence
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S18", "S19", "S23", "S29"]
@@ -135,4 +135,21 @@ citations; no clash.
 
 ## Implementation notes
 
+- Premises re-measured at `6b7ba296`: every figure as stated (no `wallet`/`env_stripped` in `ccp` or `tests`; 10
+  `19.12` lines; the dry-run counts of doc-01 and code-01 unchanged).
+- The writer drops both fields; the contract drops both from `required` and keeps them as `deprecated` properties,
+  each described as never written now and read by nothing, so an older audit still validates. The roadmap already
+  holds the alias's end (triage `ar-20261203T013536Z-6c2a` question 4).
+- SPEC: §23.8 and §23.4 take the signed PROPOSED text; §19.12 (heading included), §18.4's backstop bullet and §29.4's
+  `.control-plane/` bullet are cut.
+- Each `§19.12` citation now cites `ADR-0034 D5` (the project contract's `ADR-0034 D5, SPEC §29.3`); the test
+  module's docstring already opened with `ADR-0034 D5`, so it only drops the SPEC citation. `board.md` and
+  `observability.md` cite `ADR-0034 D7` alone; `orientation.md`'s managed-copies section is one sentence.
+- Tests: `test_promptaudit` checks that an audit holds no property the contract marks deprecated (E9's writers emit
+  only the current value); `test_contract_writers` checks that an audit holding both old fields still validates.
+- Fix round 1 (review MINOR 1): `ccp/lib.py`'s module docstring cited the cut §23.4 sentence for the
+  snapshot's retirement; it now cites `ADR-0034 D7`, as `board.md` and `observability.md` do.
+
 ## Verification notes
+- 2026-12-03 — verifier, PR #451 head `c634a67` (squash `b6dea1c`): APPROVE. Passed: spec-01, doc-01, code-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0368-the-prompt-audit-drops-its-stripped-keys-and-wallet-and-the-spec-drops-its-four-retirement-notes.json.
+

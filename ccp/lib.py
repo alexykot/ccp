@@ -5,7 +5,7 @@ It validates and appends events, holds the work.json lock and the shared constan
 values only read, never written (`WAIT_READ_ONLY`, `LEGACY_EVENT_TYPES`, `LEGACY_ACTORS`: house rule E9; a test,
 `tests/test_event_registry.py`, holds the contracts' enums to the written values plus these), and folds a task's events
 into its timers. The board (`ccp board`, SPEC §28) is the status; the older snapshot and its scripts are retired
-(SPEC §23.4).
+(ADR-0034 D7).
 
 The timers (`wall_hours`, `wait_hours`, `work_hours`) are SPEC §23.3's.
 """
@@ -31,7 +31,7 @@ SEAT_IDS = (RUNNER, VERIFIER, LEAD)  # §18.3
 # contracts' actor enums to the written values plus this.
 LEGACY_ACTORS = ("delivery-watchdog",)
 ACTORS = SEAT_IDS + ("adapter", "operator", "system", "plane-session")  # plane-session: §31.5 triage
-# architecture_review and docs_audit: the retired review kinds' types (§19.12), still read so an older ledger folds; nothing writes them (E9)
+# architecture_review and docs_audit: the retired review kinds' types (ADR-0034 D5), still read so an older ledger folds; nothing writes them (E9)
 REVIEW_EVENT_TYPES = ("architecture_review", "docs_audit", "architect")
 TEAM_EVENT_TYPES = ("gate", "runner")
 TOOLKIT_EVENT_TYPES = ("run", "review", "verify", "allowance", "plane", "suite", "prefer", "hold", "sign_off",
@@ -195,7 +195,7 @@ REQUIRED_PAYLOAD = {
     ("pr", "merged"): ("pr", "head", "merge_commit"),
     ("prefer", "set"): ("by", "reason"),
     ("prefer", "clear"): ("was", "reason"),
-    # The retired architecture review and docs audit (§19.12): readers of old records only.
+    # The retired architecture review and docs audit (ADR-0034 D5): readers of old records only.
     # Review events are project-level: task_id is empty; they never touch task timers.
     ("architecture_review", "launch"): ("review_id", "phase", "prompt_ref"),
     ("architecture_review", "exit"): ("review_id", "phase", "exit_code"),

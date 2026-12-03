@@ -6,7 +6,7 @@ Runtime files only (QUEUE_ROOT, outside product git); the durable record is writ
 owner in the product repo (docs/delivery/reviews/<review_id>.md). No secrets.
 
 The kit serves the architect seat alone. The older architecture-review and docs-audit aliases are
-retired (§19.12); their queue records stay readable by the board and health.
+retired (ADR-0034 D5); their queue records stay readable by the board and health.
 """
 
 from __future__ import annotations

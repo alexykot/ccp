@@ -88,10 +88,8 @@ The board (§28) carries both the durable status (`durable_status`) and the runt
 
 `ccp board status` prints a terminal summary of the board and **exits non-zero** while any blocker
 is open: a task waiting, a gate or question open, a stale source while a runner runs (§28.3), or the
-allowance at its checkpoint. A cron wrapper can rely on that exit code. The board is the status: the
-older snapshot (`now.json`, `STATUS.md`) and the scripts that write or read it (`status.sh`,
-`rebuild-now.sh`) are retired; `emit-event.sh` and `set-waiting-on.sh` remain as
-single writers built on `ccp`'s own library (§10.6).
+allowance at its checkpoint. A cron wrapper can rely on that exit code. The board is the status;
+`emit-event.sh` and `set-waiting-on.sh` remain as single writers built on `ccp`'s own library (§10.6).
 
 ### 23.5 Durable reconciliation
 
@@ -139,8 +137,8 @@ removed; nothing writes or reads it.
 - Before every worker launch the plane owns, an audit of the prompt is written to
   `QUEUE_ROOT/prompts/<task_id>/<UTC-timestamp>_<phase>.json` (`contracts/prompt_audit.schema.json`,
   `scripts/observability/write-prompt-audit.sh`), and its path is the launch event's `prompt_ref`.
-- The file holds the argv, the stripped environment keys, the wallet, the git head, the worktree, the
-  task's path and spec refs, and the prompt's sha256 and length (`prompt_chars`). The full prompt text
+- The file holds the argv, the git head, the worktree, the task's path and spec refs, and the prompt's sha256
+  and length (`prompt_chars`). The full prompt text
   (`prompt_body`) is not kept, in line with records that carry ids and counts, not content.
 - No API key, token or `.env` content goes in it. It lives in the runtime queue only, never in a
   product's git or the plane's.

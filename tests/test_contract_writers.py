@@ -238,6 +238,8 @@ class QueueRecordContracts(ToolkitFixture, unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         audit = json.loads((self.q / body["prompt_ref"]).read_text())
         self.assertEqual(schema_errors(audit, contract("prompt_audit.schema.json")), [])
+        older = dict(audit, env_stripped=["ANTHROPIC_API_KEY"], wallet="prepaid_oauth")  # an audit written before 0368
+        self.assertEqual(schema_errors(older, contract("prompt_audit.schema.json")), [])
         schema_ = contract("observability_event.schema.json")
         events = (self.q / "observability" / "events.jsonl").read_text().splitlines()
         self.assertGreaterEqual(len(events), 2)

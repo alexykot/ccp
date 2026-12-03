@@ -294,11 +294,6 @@ names no module and is not judged.
 Every key above can be set per product, its default in the schema (§8.1). `shape` is started by the task-log owner, when
 `ccp tasks check` fails on an unshaped ADR; it never runs on its own when an ADR is accepted.
 
-### 19.12 Older commands
-
-`scripts/architecture-review.sh` and `ccp docs audit`, the thin aliases of the architect seat, are
-retired: every bound project has moved to the architect seat, and none holds a copy of the two older skills.
-
 ## 20. House rules, budgets and refactors
 
 ### 20.1 House rules (`rules_doc`)
