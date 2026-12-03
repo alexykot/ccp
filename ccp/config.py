@@ -421,8 +421,9 @@ KEY_OUTCOMES.update({f"{block}.{key}": Outcome(CONSTANT, value=copy.deepcopy(def
 # own value loads with no warning, and only a different value warns.
 KEY_OUTCOMES["worktrees.dir"] = replace(KEY_OUTCOMES["worktrees.dir"], quiet_equal=True)
 # SPEC §29.3: a constant no bound product sets is ended: a removed key whose `why` names the constant, ignored with
-# a warning, and `ccp upgrade status` asks the product to delete it. Each keeps its value in its block's dict, the
-# constant its readers go on reading from the loaded block (the loader drops the key's value, so the block holds it).
+# a warning, and `ccp upgrade status` asks the product to delete it. Each keeps its value in its block's dict and
+# its readers read it from there (`<BLOCK>_DEFAULTS[key]`); the loaded block holds it too, as the loader drops the
+# key's value.
 _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("task_log", TASK_LOG_DEFAULTS, ("dir", "sections", "kinds", "reviews_dir", "max_checks", "soft_words",
                                      "index")),

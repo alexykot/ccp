@@ -121,8 +121,8 @@ class TheConstants(unittest.TestCase):
 
 class EndedKeys(unittest.TestCase):
     """SPEC §29.3: a constant no bound product sets is ended as a removed key that names its constant; the block
-    holds the constant its readers go on reading. The ended keys are `config.ENDED`: every check here walks them
-    and reads each constant from its block's defaults dict."""
+    holds the constant; its readers read it from its block's defaults dict. The ended keys are `config.ENDED`:
+    every check here walks them and reads each constant from its block's defaults dict."""
 
     def test_every_ended_key_is_removed_naming_its_constant_with_the_schema_form(self):
         in_constants = {f"{block}.{key}" for block, _, keys in config._CONSTANT_KEYS for key in keys}

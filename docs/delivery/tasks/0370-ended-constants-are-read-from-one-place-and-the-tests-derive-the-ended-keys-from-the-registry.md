@@ -132,4 +132,6 @@ Tests: `ENDED`, `WAS` and the three per-task tuples are gone from `tests/test_pl
 
 Not moved (outside `paths`): `ccp/cli.py` (`usage` advice knobs, line 2014) and `ccp/quality.py` (the architect `settings` figures) still read an ended key from the loaded block.
 
+Fix round 1: the comment above `_ENDED_KEYS` in `ccp/config.py` and the `EndedKeys` docstring said the readers go on reading the constant from the loaded block, which this task makes false; both now say the readers read it from the block's defaults dict.
+
 ## Verification notes
