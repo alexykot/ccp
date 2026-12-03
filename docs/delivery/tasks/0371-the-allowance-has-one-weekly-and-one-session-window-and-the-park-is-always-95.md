@@ -174,5 +174,9 @@ Measured at `ed0bc7e0`:
   sample naming `week`; the shared-reader test no longer patches `usage.account`.
 - Left as is: §25.2's per-window bullet still says "the forecast joins only samples whose gating windows are the same"
   (outside the signed passages, the task's Out).
+- Fix round 1 (three NITs of the review, all taken): dropped the `mock` import left in `tests/test_allowance_windows.py`
+  and the `config` import left in `tests/test_forecast.py`; rewrapped the over-long line of `session_gate`'s docstring;
+  pinned that `project` names a window (`weekly_window`/`session_window`) only when it has a figure, with
+  `test_a_window_with_no_figure_is_not_named` and an assertion in `test_a_null_figure_keeps_its_reset`.
 
 ## Verification notes
