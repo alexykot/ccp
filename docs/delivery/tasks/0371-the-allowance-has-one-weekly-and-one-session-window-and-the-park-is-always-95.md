@@ -1,7 +1,7 @@
 ---
 task_id: 0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95
 title: The allowance judges one weekly window (seven_day) and one session window (five_hour), with no stable choice among several of a kind, and the session park is always 95%, with no null-park branch in the park, the wake or the forecast, as the operator signed for §25.2, §25.4 and §26.5
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S25", "S26", "S16"]
@@ -180,3 +180,5 @@ Measured at `ed0bc7e0`:
   `test_a_window_with_no_figure_is_not_named` and an assertion in `test_a_null_figure_keeps_its_reset`.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #454 head `046f1f0` (squash `b0294b2`): APPROVE. Passed: spec-01, code-01, test-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95.json.
+
