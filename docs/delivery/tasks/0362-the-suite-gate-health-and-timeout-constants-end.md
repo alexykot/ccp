@@ -1,7 +1,7 @@
 ---
 task_id: 0362-the-suite-gate-health-and-timeout-constants-end
 title: The suite, gate-time, health and command-timeout constants no bound product sets end as removed keys through 0361's mechanism, with their load checks, the branches only another value reached, their tests' knobs and their signed §12.1, §14.3 and §27.1 sentences; the language-pack doc stops listing for_tests' callers
-status: pending
+status: done
 kind: feature
 depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end"]
 spec_refs: ["S12", "S14", "S27", "S29"]
@@ -12,7 +12,7 @@ clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-remov
 sign_off: brief
 adopt: "none"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Task: 0362-the-suite-gate-health-and-timeout-constants-end
@@ -200,3 +200,5 @@ the moved and required keys, not on constants; recorded as a clash because both 
   ruling, recorded as a follow-up.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #444 head `b0a14b3` (squash `07106a4`): APPROVE. Passed: spec-01, code-01, code-02, doc-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0362-the-suite-gate-health-and-timeout-constants-end.json.
+
