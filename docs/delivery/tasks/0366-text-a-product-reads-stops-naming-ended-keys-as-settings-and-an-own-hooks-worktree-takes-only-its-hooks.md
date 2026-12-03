@@ -1,7 +1,7 @@
 ---
 task_id: 0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks
 title: Errors, docstrings, contract descriptions, design notes and skills stop naming ended keys as plane.json or binding settings and name the plane's constant instead, the runner hook stops naming a second rotation trigger, and §12.2 stops giving an own-hooks worktree its own hook timeout
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S12", "S29"]
@@ -139,3 +139,5 @@ as a clash, so they run one at a time, in either order.
 - §12.2 takes the PROPOSED text exactly; `verify spec-text 0366` finds it.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #449 head `4011e58` (squash `f46ded8`): APPROVE. Passed: spec-01, code-01, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0366-text-a-product-reads-stops-naming-ended-keys-as-settings-and-an-own-hooks-worktree-takes-only-its-hooks.json.
+
