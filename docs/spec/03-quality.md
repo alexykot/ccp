@@ -103,9 +103,11 @@ log. A pass is due when **any** of these holds (the cadence's task count is a se
    a pass comes after about as much wall time whatever the number of tasks in flight, or 14 days
    have passed with at least one merge. Each pass records the done set at its start;
    with no pass yet, every done task from the adoption point counts.
-2. **A review point closes.** Every task in the runner's scope is `done`. The scope's closing pass
-   is part of its review pack. `ccp architect due|run --scope` (default: the running runner's
-   `work.json` scope) carries the scope.
+2. **A review point closes.** Every task in the runner's scope is `done`, unless every one of them
+   cites an architect pass in `review_refs`: a scope of a pass's fixes calls no closing pass, and its
+   tasks count toward the cadence like any others. The scope's closing pass is part of its review
+   pack. `ccp architect due|run --scope` (default: the running runner's `work.json` scope) carries
+   the scope.
 3. **Friction notes.** Enough distinct tasks have a worker's friction note since the last pass's
    start: `architect.notes_due` (default 3) times the product's `parallel.max_in_flight` (1 when
    tasks run one at a time, §16.2), as for the cadence. A task counts once however many notes its

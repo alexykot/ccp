@@ -122,12 +122,14 @@ class Harness(unittest.TestCase):
         code, out, err = self.ccp(*args)
         return code, json.loads(out), err
 
-    def merge(self, n: int, kind: str | None = None):
-        """Mark task n done, as a reconcile after its merge would, and commit."""
+    def merge(self, n: int, kind: str | None = None, review_refs: list[str] | None = None):
+        """Mark task n done, as a reconcile after its merge would, and commit; `review_refs`, the findings it cites."""
         tid = f"{n:04d}-t{n}"
         f = self.p.task(tid, "done")
         if kind:
             f.write_text(f.read_text().replace("status: done", f"status: done\nkind: {kind}"))
+        if review_refs:
+            f.write_text(f.read_text().replace("status: done", f"status: done\nreview_refs: {json.dumps(review_refs)}"))
         self.p.index()
         git(self.p.root, "add", "-A")
         git(self.p.root, "commit", "-qm", f"Reconcile {tid}")
