@@ -16,7 +16,6 @@ SessionStart hook and skills replaced them.
 
 ## How the orientation was accepted
 
-A product held the orientation and the import, a fresh headless session asked "what is your delivery
-role and who do you take spec questions to?" answered consistently with it, and a one-line template
-edit made the drift check fail. With the plugin, the same question is answered from the SessionStart
-context.
+A product held the orientation and the import, and a fresh headless session asked "what is your
+delivery role and who do you take spec questions to?" answered consistently with it. With the plugin,
+the same question is answered from the SessionStart context.

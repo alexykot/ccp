@@ -108,6 +108,17 @@ class TextMutants(PlainFiles):
         self.assertIn("starts 2 times on line 1", self.refused(mutate.parse, self.root, "calc.py:1:a=>b", self.root))
         self.assertIn("<file>:<line>:<old>=><new>", self.refused(mutate.parse, self.root, "calc.py:1:=>b", self.root))
 
+    def test_a_line_of_more_than_nine_digits_is_refused_with_exit_2(self):
+        for digits in ("1" * 10, "9" * 5000):
+            with self.subTest(digits=len(digits)):
+                for count in (True, False):  # a --together part is parsed without the count
+                    with self.assertRaises(QueueError) as cm:
+                        mutate.parse(self.root, f"calc.py:{digits}:return=>yield", self.root, count)
+                    self.assertEqual(cm.exception.code, 2)
+                    self.assertIn(f"does not start on line {digits} of calc.py", str(cm.exception))
+        nine = "9" * 9  # nine digits is a line the file does not have, refused after the lookup as before
+        self.assertIn(f"line {nine}", self.refused(mutate.parse, self.root, f"calc.py:{nine}:return=>yield", self.root))
+
     def test_a_line_anchored_mutant_is_one_row_of_its_own_and_works_under_together(self):
         two = mutate.parse(self.root, "calc.py:2:return=>yield", self.root)
         six = mutate.parse(self.root, "calc.py:6:return=>yield", self.root)

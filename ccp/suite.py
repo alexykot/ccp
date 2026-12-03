@@ -133,7 +133,7 @@ def auto_wait(cfg: Config | None, q: Path, lane: str | None) -> tuple[int, str]:
         cold = _lane_seconds(q, lane, default)
     if cold is None:
         return 0, WAIT_AUTO_NO_RUN
-    limit = config.gate_limits(cfg)[0]
+    limit = config.gate_limits()[0]
     return (max(0, int(limit - cold - WAIT_AUTO_MARGIN_S)),
             f"limit {limit:g} s, the lane's usual cold run {cold:.0f} s, margin {WAIT_AUTO_MARGIN_S} s")
 

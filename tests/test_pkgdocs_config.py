@@ -137,7 +137,7 @@ class ConfigTest(unittest.TestCase):
     def test_defaults(self):
         p = Product()
         c = p.cfg
-        self.assertEqual(c.task_log["max_checks"], 6)
+        self.assertEqual(c.task_log["max_checks"], config.TASK_LOG_DEFAULTS["max_checks"])
         self.assertNotIn("statuses", c.task_log)  # a removed key (§29.3)
         self.assertIsNone(c.package_docs)
         p.cleanup()

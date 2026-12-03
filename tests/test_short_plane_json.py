@@ -224,6 +224,13 @@ class Constants(unittest.TestCase):
         self.assertIn("9", err)
         self.assertEqual(sum(CONSTANT_KEY in n for n in cfg.key_notes), 1)
 
+    def test_the_value_set_is_shown_as_json_beside_the_constant(self):
+        notes: list[str] = []
+        config.constant_override(CONSTANT_KEY, "nine", notes=notes, where="the binding")
+        self.assertEqual(len(notes), 1)
+        self.assertIn(f'{CONSTANT_KEY} is a constant in code (5); the value "nine" set here still applies', notes[0])
+        self.assertNotIn("'nine'", notes[0])
+
     def test_the_constants_own_value_warns_that_the_key_can_be_deleted(self):
         cfg, err = load({"board": {"refresh_minutes": 5}})
         self.assertEqual(cfg.board["refresh_minutes"], 5)

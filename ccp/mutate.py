@@ -35,6 +35,7 @@ RANGE_RE = re.compile(r"([1-9][0-9]*)(?:-([1-9][0-9]*))?")  # one range of `--re
 RANGES_RE = re.compile(rf"{RANGE_RE.pattern}(?:,{RANGE_RE.pattern})*")  # the comma-separated ranges, in any order
 MAX_FAILED = 20  # the failing test ids a mutation row keeps
 MAX_LINES = 10  # the lines a refusal of an old text found many times lists, then " and <k> more"
+MAX_LINE_DIGITS = 9  # a line number of more digits is refused as a line the file does not have, before `int()` reads it
 LINE_RE = re.compile(r"([0-9]+):(.*)", re.S)  # a line-anchored substitution's `<line>:<old>`, after the file's colon
 HUNK_RE = re.compile(rb"^@@ -([0-9]+)(?:,([0-9]+))? \+([0-9]+)(?:,([0-9]+))? @@", re.M)  # a `git diff` hunk header
 
@@ -55,6 +56,9 @@ def parse(root: Path, spec: str, cwd: Path, count: bool = True) -> dict[str, Any
         line = None
         anchored = LINE_RE.fullmatch(old)
         if anchored:
+            if len(anchored.group(1)) > MAX_LINE_DIGITS:  # no file has such a line, and int() refuses a long run of digits
+                raise QueueError(f"mutant {spec!r}: the old text does not start on line {anchored.group(1)} of "
+                                 f"{rel}; a mutant names one place", 2)
             line, old = int(anchored.group(1)), anchored.group(2)
             if not old:
                 raise QueueError(f"mutant {spec!r}: a substitution is <file>:<line>:<old>=><new>, with a file, the "
@@ -194,7 +198,8 @@ def together(parts: list[dict[str, Any]], texts: dict[str, bytes]) -> dict[str, 
     """`--together`: the parsed parts (at least two, in order) as one mutant. `texts` holds the unmutated
     bytes of every file a substitution names, keyed by `_key`. Files are told apart by `_key`, so two
     spellings of one file are one file. Substitutions on one file are checked in order, each old text
-    exactly once in what the earlier ones leave (a lone one: in the unmutated file); a file any other part
+    exactly once in what the earlier ones leave (a lone one: in the unmutated file; a part may name its line,
+    and then the old text must start exactly once on it); a file any other part
     shares with another refuses the call (exit 2). Nothing is written. The mutant's files are the union of its
     parts' files in order of first touch, and its digest is a digest of the parts' digests."""
     if len(parts) < 2:

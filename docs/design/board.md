@@ -123,9 +123,9 @@ Non-normative notes behind SPEC §10. The rules are in `docs/spec/04-observabili
     only. The cadence is `ccp architect due`'s own reasons, computed with `record=False`, which now
     also skips reaping a dead pass, so a board build never writes `architect.json`. It shows tasks,
     noted tasks and days since the last pass against the numbers the triggers use (`cadence_tasks`,
-    `notes_tasks`, `ccp architect due`'s own) and `max_days`, the
-    active-time drift against `drift_ratio`, reports awaiting triage, shapes due, and feature tasks
-    since the last refactor against `refactor_every`.
+    `notes_tasks`, `ccp architect due`'s own) and `settings.max_days`, the
+    active-time drift against `drift.drift_limit`, reports awaiting triage, shapes due, and feature tasks
+    since the last refactor against `settings.refactor_every`.
   - **House rules** (`null` without the block): the rules doc's lines against `rules_max_lines`,
     its rules by `check:` kind, and its shape errors (`rules.check_doc`). It names the
     `architect.checks` ids but shows no result, because the verifier's `ccp docs check` records

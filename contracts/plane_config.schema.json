@@ -1056,8 +1056,8 @@
               "deprecated": true,
               "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran, cached and cached_tests (SPEC §14.3)."
             },
-            "modules_ran_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is ran_re."},
-            "modules_cached_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. Its name is cached_re."},
+            "modules_ran_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran and cached (SPEC §14.3)."},
+            "modules_cached_re": {"type": ["string", "array"], "items": {"type": "string"}, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A result file gives ran and cached (SPEC §14.3)."},
             "section_re": {"type": ["string", "array"], "items": {"type": "string"}, "default": null, "description": "The line after a `====` rule that starts a failing test's section. Default: the language pack's (Python: `FAIL:`, `ERROR:`, `UNEXPECTED SUCCESS:`). A pattern may hold a group named `kind`: `ccp mutate` keeps its text beside each failing test's id (§20.6)."},
             "show_re": {"type": ["string", "array"], "items": {"type": "string"}, "description": "Lines shown whatever the result (at most 20). Default: none."},
             "tail_lines": {

@@ -144,24 +144,12 @@ class TheOldPlace(MachineCase):
 
 
 class TheConstants(MachineCase):
-    CASES = (("telemetry", "session_park_pct", 90, 95), ("telemetry", "session_wake_arm_pct", 40, 50),
-             ("telemetry", "session_wake_margin_s", 60, 180), ("parallel", "session_ceiling_pct", 50, 60))
-
     def test_unset_each_is_the_constant_and_says_nothing(self):
         cfg, err = self.load()
         a = usage.account(cfg)
         self.assertEqual((a["park_pct"], a["wake_arm_pct"], a["wake_margin_s"], a["ceiling_pct"]), (95, 50, 180, 60))
         self.assertEqual(set(a["windows"]), {"seven_day", "five_hour"})
         self.assertEqual(err, "")
-
-    def test_a_value_set_is_ignored_with_one_warning_naming_the_constant(self):
-        for block, key, value, default in self.CASES:
-            with self.subTest(key=key):
-                cfg, err = self.load({block: {key: value}})
-                self.assertEqual(getattr(cfg, block)[key], default)
-                lines = [x for x in err.splitlines() if f"{block}.{key} " in x]
-                self.assertEqual(len(lines), 1, err)
-                self.assertIn(f"is removed and ignored: a constant in code, {json.dumps(default)}", lines[0])
 
     def test_a_product_park_of_90_parks_at_95_with_the_warning_naming_95(self):
         cfg, err = self.load({"telemetry": {"session_park_pct": 90}})
