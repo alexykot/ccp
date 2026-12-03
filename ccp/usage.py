@@ -12,7 +12,7 @@ The fold reads `board/usage-requests.jsonl` and `board/usage-spans.jsonl` (writt
 `ccp otel serve`) and the run records. It writes nothing but returns per-run, per-seat and
 coverage figures, and flags a run whose observed model or effort differs from what its
 definition pins (an alias pin, §2.4, matches any full id of its family: `models.matches`; so does the
-window join). With plane.json `usage.advice` it also advises on cost (§24.6): short-lived cache writes,
+window join). It also advises on cost (§24.6): short-lived cache writes,
 an oversized context, a high coordination share (`cost_advice`), from the requests since the advice's
 start (`--since`, else every request), each line naming it.
 
@@ -342,7 +342,7 @@ def main_model_contexts(calls: list[tuple[str, Any, int, int]]) -> list[int]:
 
 def cost_advice(seats: dict[str, dict[str, Any]], contexts: dict[str, list[int]], knobs: dict[str, Any],
                 worker_runs: int = 0) -> list[str]:
-    """§24.6: one advice line per measure past its plane.json `usage.advice` threshold, naming the seat, the
+    """§24.6: one advice line per measure past its threshold (`config.USAGE_DEFAULTS["advice"]`), naming the seat, the
     measure and the setting that fixes it. `seats` are the fold's per-seat figures, `contexts` each seat's
     request contexts (input, cache read and cache written), `worker_runs` the runs with requests: the
     coordination share is advised only once a worker has run, since before that it is the whole cost.
@@ -1081,7 +1081,7 @@ def _num_or_none(v: Any) -> float | None:
 
 # §25.4 the session park (operator, 2026-10-23). The 5-hour window is the account's: when it runs out the
 # runner's turn fails, and so does the lead's, which then cannot schedule its own resume. So claim and
-# prompt park the task at `session_park_pct`, and the lead keeps a one-shot wake armed (Claude Code's
+# prompt park the task at the session park %, and the lead keeps a one-shot wake armed (Claude Code's
 # CronCreate, session-only) at the window's actual reset plus a margin, armed while it can still act.
 PARK_EXIT = 6
 SAME_SESSION_S = 600  # two readings of five_hour.resets_at within 10 minutes name the same window (ms jitter)
@@ -1323,7 +1323,7 @@ def session_wake(cfg: Config, q: Path, sample: bool = False, rearm: bool = False
     if not account(cfg)["allowance_cmd"]:  # §25.1: nothing to sample, with --sample or without
         why = "no allowance_cmd in the machine file: no allowance sample can be taken (SPEC §25.1)"
     elif park is None:
-        why = "telemetry.session_park_pct is null: the session park and wake are off"
+        why = "the session park % is null: the session park and wake are off"
     elif not last.get("at"):
         why = "no allowance sample yet (run with --sample)"
     elif wt is None and five is None:
@@ -1363,7 +1363,7 @@ def session_armed(cfg: Config, q: Path) -> dict[str, Any]:
     from ccp.queue import actor  # noqa: PLC0415
     park, _arm, _margin = session_settings(cfg, latest_good(q))
     if park is None:
-        raise QueueError("telemetry.session_park_pct is null: the session park and wake are off", 2)
+        raise QueueError("the session park % is null: the session park and wake are off", 2)
     w = session_wake(cfg, q)
     if not w.get("wake_at"):
         raise QueueError("no 5-hour reset ahead in the latest sample: run `ccp allowance session-wake --sample` "

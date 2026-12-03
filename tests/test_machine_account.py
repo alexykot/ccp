@@ -1,6 +1,7 @@
 """SPEC §8.3, §25: the account is the machine's. The allowance command and the weekly stop live in the machine
 file beside the bindings, one for every product on the machine; the weekly stop is 90% unless set; the session
-park, wake and ceiling numbers and the usage windows are constants; and with no allowance command the plane says
+park, wake and ceiling numbers are constants and the usage windows are the two built-in ones (removed keys,
+§29.3); and with no allowance command the plane says
 that no usage is read and nothing bounds spend."""
 from __future__ import annotations
 
@@ -144,15 +145,15 @@ class TheOldPlace(MachineCase):
 
 class TheConstants(MachineCase):
     CASES = (("telemetry", "session_park_pct", 90, 95), ("telemetry", "session_wake_arm_pct", 40, 50),
-             ("telemetry", "session_wake_margin_s", 60, 180), ("parallel", "session_ceiling_pct", 50, 60),
-             ("telemetry", "windows", {"hour": {"kind": "session", "park_pct": 80}}, None))
+             ("telemetry", "session_wake_margin_s", 60, 180), ("parallel", "session_ceiling_pct", 50, 60))
 
-    def test_each_is_a_constant_in_the_registry_at_todays_value(self):
+    def test_each_is_an_ended_key_in_the_registry_at_todays_value(self):
         for block, key, _, default in self.CASES:
             with self.subTest(key=key):
                 o = config.KEY_OUTCOMES[f"{block}.{key}"]
-                self.assertEqual((o.kind, o.value), (config.CONSTANT, default))
-                self.assertEqual(config.constant_override(f"{block}.{key}"), default)
+                self.assertEqual((o.kind, o.why), (config.REMOVED, f"a constant in code, {default!r}"))
+                self.assertEqual(config.BLOCK_DEFAULTS[block][key], default)
+                self.assertIn(f"{block}.{key}", config.ENDED)
 
     def test_unset_each_is_the_constant_and_says_nothing(self):
         cfg, err = self.load()
@@ -161,31 +162,32 @@ class TheConstants(MachineCase):
         self.assertEqual(set(a["windows"]), {"seven_day", "five_hour"})
         self.assertEqual(err, "")
 
-    def test_a_value_other_than_the_constant_applies_with_one_warning_naming_the_constant(self):
+    def test_a_value_set_is_ignored_with_one_warning_naming_the_constant(self):
         for block, key, value, default in self.CASES:
             with self.subTest(key=key):
                 cfg, err = self.load({block: {key: value}})
-                self.assertEqual(getattr(cfg, block)[key], value)
+                self.assertEqual(getattr(cfg, block)[key], default)
                 lines = [x for x in err.splitlines() if f"{block}.{key} " in x]
                 self.assertEqual(len(lines), 1, err)
-                self.assertIn(f"a constant in code ({default!r})", lines[0])
+                self.assertIn(f"is removed and ignored: a constant in code, {default!r}", lines[0])
 
-    def test_a_product_park_of_90_parks_at_90_with_the_warning_naming_95(self):
+    def test_a_product_park_of_90_parks_at_95_with_the_warning_naming_95(self):
         cfg, err = self.load({"telemetry": {"session_park_pct": 90}})
-        self.assertEqual(usage.account(cfg)["park_pct"], 90.0)
-        self.assertEqual(usage.window_rules(cfg)["five_hour"]["park_pct"], 90.0)
-        self.assertIn("a constant in code (95)", err)
+        self.assertEqual(usage.account(cfg)["park_pct"], 95.0)
+        self.assertEqual(usage.window_rules(cfg)["five_hour"]["park_pct"], 95.0)
+        self.assertIn("a constant in code, 95", err)
 
-    def test_the_constants_own_value_says_the_key_can_be_deleted(self):
-        cfg, err = self.load({"telemetry": {"session_park_pct": 95}, "parallel": {"session_ceiling_pct": 60}})
-        self.assertEqual((usage.account(cfg)["park_pct"], usage.account(cfg)["ceiling_pct"]), (95, 60))
-        self.assertEqual(err.count("delete it"), 2, err)
+    def test_a_product_ceiling_of_50_leaves_the_ceiling_at_60(self):
+        cfg, _ = self.load({"parallel": {"session_ceiling_pct": 50}})
+        self.assertEqual(usage.account(cfg)["ceiling_pct"], 60)
 
-    def test_the_upgrade_listing_names_each_constant_set_to_another_value(self):
+    def test_the_upgrade_listing_names_each_one_a_product_sets(self):
         found = config.key_outcomes_set({"telemetry": {"session_park_pct": 90, "session_wake_arm_pct": 50},
                                          "parallel": {"session_ceiling_pct": 70}})
-        self.assertEqual({f["key"]: (f["constant"], f["set"]) for f in found},
-                         {"telemetry.session_park_pct": (95, 90), "parallel.session_ceiling_pct": (60, 70)})
+        self.assertEqual({f["key"]: (f["outcome"], f["set"]) for f in found},
+                         {"telemetry.session_park_pct": (config.REMOVED, 90),
+                          "telemetry.session_wake_arm_pct": (config.REMOVED, 50),
+                          "parallel.session_ceiling_pct": (config.REMOVED, 70)})
 
 
 class UnreadUsage(MachineCase):
@@ -318,17 +320,17 @@ class UpgradeStatus(UpgradeFixture, unittest.TestCase):
         self.assertEqual(code, 0, err)
         return body
 
-    def test_the_old_keys_are_listed_as_moving_to_the_machine_file_and_the_constants_as_deletable(self):
+    def test_the_old_keys_are_listed_as_moving_to_the_machine_file_and_the_ended_constants_as_removed(self):
         self.product_json(language="none", telemetry={"allowance_cmd": "x", "allowance_stop_weekly": 80,
                                                        "session_park_pct": 90, "session_wake_arm_pct": 50})
         step = next(s for s in self.status()["steps"] if s["task"] == "plane.json keys")
         listed = {k["key"]: k for k in step["keys"]}
         self.assertEqual(set(listed), {"telemetry.allowance_cmd", "telemetry.allowance_stop_weekly",
-                                       "telemetry.session_park_pct"})
+                                       "telemetry.session_park_pct", "telemetry.session_wake_arm_pct"})
         self.assertEqual(listed["telemetry.allowance_cmd"]["replacement"], "machine.json allowance_cmd")
         self.assertEqual(listed["telemetry.allowance_stop_weekly"]["outcome"], "merged")
-        self.assertEqual((listed["telemetry.session_park_pct"]["constant"], listed["telemetry.session_park_pct"]["set"]),
-                         (95, 90))
+        for key, value in (("telemetry.session_park_pct", 90), ("telemetry.session_wake_arm_pct", 50)):
+            self.assertEqual((listed[key]["outcome"], listed[key]["set"]), ("removed", value))
         self.assertIn("move `telemetry.allowance_cmd` to `machine.json allowance_cmd`", step["change"])
 
     def test_the_step_is_taken_once_the_machine_file_holds_the_command(self):

@@ -1119,7 +1119,7 @@ def collect(cfg: Config, q: Path | None, since: str | None = None, files: bool =
 
 
 def usage_advice(cfg: Config, q: Path, since: float | None = None) -> tuple[list[str], str | None]:
-    """§24.6: `ccp usage`'s cost advice for the queue's usage, at plane.json `usage.advice`'s thresholds, and its
+    """§24.6: `ccp usage`'s cost advice for the queue's usage, at the plane's thresholds, and its
     start (UTC, None for every request): `since` (epoch seconds) when given."""
     from ccp import usage  # noqa: PLC0415
     knobs = (getattr(cfg, "usage", None) or USAGE_DEFAULTS)["advice"]

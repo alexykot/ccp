@@ -342,8 +342,7 @@ class Claims(ParallelFixture, unittest.TestCase):
 
     def test_config_is_checked(self):
         for bad, msg in (({"max_in_flight": 5}, "1 to 4"), ({"exclusive": "db"}, "list of paths"),
-                         ({"shared": ["docs/a.md", " "]}, "parallel.shared must be a list"),
-                         ({"session_ceiling_pct": 0}, "above 0")):
+                         ({"shared": ["docs/a.md", " "]}, "parallel.shared must be a list")):
             self.plane(**bad)
             with self.assertRaises(config.ConfigError) as cm:
                 config.load(self.main)

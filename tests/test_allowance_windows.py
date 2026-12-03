@@ -4,8 +4,11 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
+import io
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
+from unittest import mock
 
 from ccp import config, estimate, estimator, forecast, usage
 from ccp.queue import QueueError
@@ -42,6 +45,19 @@ class Windows(unittest.TestCase):
         self.addCleanup(p.cleanup)
         return p
 
+    def rules(self, **extra: dict) -> None:
+        """Rules beyond the two built-in windows, for the generic choice of the gating window (`usage.project`):
+        `usage.account` builds only the two, so a test of that choice adds the others to what it returns."""
+        real = usage.account
+
+        def account(cfg):
+            got = real(cfg)
+            got["windows"] = {**got["windows"], **extra}
+            return got
+        patch = mock.patch.object(usage, "account", account)
+        patch.start()
+        self.addCleanup(patch.stop)
+
     def sample(self, p: Product, data: dict, gate: bool = True) -> dict:
         f = p.root / "allow.json"
         f.write_text(json.dumps(data))
@@ -59,7 +75,8 @@ class Windows(unittest.TestCase):
         self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 80.0)
 
     def test_a_named_weekly_window_stops_at_its_own_checkpoint(self):
-        p = self.product({"windows": {"week": {"kind": "weekly", "stop_pct": 60}}})
+        p = self.product({})
+        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None})
         with self.assertRaises(QueueError) as e:  # a weekly reset still ahead (§25.1)
             self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2099-11-09T08:00:00Z"}]})
         self.assertEqual(e.exception.code, 5)
@@ -68,23 +85,49 @@ class Windows(unittest.TestCase):
         self.assertEqual(rec["weekly_window"], "week")
 
     def test_the_session_window_past_its_park_gates_and_brings_its_own_park(self):
-        p = self.product({"session_park_pct": None, "windows": {
-            "hour": {"kind": "session", "park_pct": 90}, "day": {"kind": "session", "park_pct": 70}}})
+        p = self.product({})
+        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
+                   day={"kind": "session", "stop_pct": None, "park_pct": 70})
         rec = self.sample(p, {"windows": [{"name": "hour", "pct": 50, "resets_at": "2026-11-05T20:00:00Z"},
                                           {"name": "day", "pct": 75, "resets_at": "2026-11-06T08:00:00Z"}]})
         self.assertEqual((rec["session_window"], rec["five_hour"]), ("day", 75.0))
         self.assertEqual(usage.session_settings(p.cfg, rec)[0], 70.0)
 
     def test_nearest_its_threshold_when_none_is_past(self):
-        p = self.product({"windows": {"hour": {"kind": "session", "park_pct": 90},
-                                      "day": {"kind": "session", "park_pct": 50}}})
+        p = self.product({})
+        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
+                   day={"kind": "session", "stop_pct": None, "park_pct": 50})
         rec = self.sample(p, {"windows": [{"name": "hour", "pct": 80}, {"name": "day", "pct": 30}]})
         self.assertEqual(rec["session_window"], "hour")   # 80/90 is nearer than 30/50
 
     def test_a_session_window_without_a_park_gates_nothing(self):
-        p = self.product({"session_park_pct": None, "windows": {"hour": {"kind": "session"}}})
-        rec = self.sample(p, {"windows": [{"name": "hour", "pct": 99}]})
-        self.assertIsNone(usage.session_settings(p.cfg, rec)[0])
+        p = self.product({})
+        with mock.patch.dict(config.TELEMETRY_DEFAULTS, session_park_pct=None):
+            rec = self.sample(p, {"windows": [{"name": "five_hour", "pct": 99}]})
+            self.assertIsNone(usage.session_settings(p.cfg, rec)[0])
+
+    def test_a_window_that_is_not_built_in_is_recorded_and_gates_nothing(self):
+        p = self.product({})
+        rec = self.sample(p, {"windows": [{"name": "week", "pct": 99, "resets_at": "2099-11-09T08:00:00Z"},
+                                          {"name": "day", "pct": 99}, {"name": "seven_day", "pct": 10},
+                                          {"name": "five_hour", "pct": 20}]})
+        self.assertEqual((rec["weekly_window"], rec["session_window"], rec["seven_day"], rec["five_hour"]),
+                         ("seven_day", "five_hour", 10.0, 20.0))
+        self.assertEqual([w["name"] for w in rec["windows"]], ["week", "day", "seven_day", "five_hour"])
+
+    def test_the_windows_a_plane_json_names_are_ignored(self):
+        err = io.StringIO()
+        with redirect_stderr(err):
+            p = self.product({"windows": {"week": {"kind": "weekly", "stop_pct": 60},
+                                          "five_hour": {"park_pct": 50}, "seven_day": {"stop_pct": 40}}})
+            rec = self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2099-11-09T08:00:00Z"},
+                                              {"name": "seven_day", "pct": 45, "resets_at": "2099-11-09T08:00:00Z"},
+                                              {"name": "five_hour", "pct": 70}]})
+        self.assertIn("telemetry.windows is removed and ignored", err.getvalue())
+        self.assertEqual(sorted(usage.window_rules(p.cfg)), ["five_hour", "seven_day"])
+        self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
+        self.assertEqual(usage.session_settings(p.cfg, rec)[0], 95.0)
+        self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 90.0)
 
     def test_a_weekly_only_reading_reads_as_no_session_window(self):
         p = self.product({})
@@ -93,15 +136,17 @@ class Windows(unittest.TestCase):
         self.assertNotIn("session_window", rec)
 
     def test_the_forecast_models_the_gating_window_park(self):
-        p = self.product({"session_park_pct": None, "windows": {"hour": {"kind": "session", "park_pct": 88}}})
+        p = self.product({})
+        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 88})
         last = {"session_window": "hour", "five_hour": 10.0, "seven_day": 5.0}
         _s, info = forecast._session(p.cfg, None, None, last, 0.0)
         self.assertEqual((info["window"], info["park_pct"]), ("hour", 88.0))
 
 
     def test_any_weekly_window_past_its_own_checkpoint_refuses(self):
-        p = self.product({"windows": {"week": {"kind": "weekly", "stop_pct": 60},
-                                      "month": {"kind": "weekly", "stop_pct": 90}}})
+        p = self.product({})
+        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None},
+                   month={"kind": "weekly", "stop_pct": 90, "park_pct": None})
         data = {"windows": [{"name": "week", "pct": 10, "resets_at": "2099-11-30T08:00:00Z"},
                             {"name": "month", "pct": 95, "resets_at": "2099-11-09T08:00:00Z"}]}
         with self.assertRaises(QueueError) as e:
@@ -110,8 +155,9 @@ class Windows(unittest.TestCase):
         self.assertEqual(self.sample(p, data, gate=False)["weekly_window"], "month")
 
     def test_the_gating_window_holds_on_a_tie_and_ties_go_by_name(self):
-        p = self.product({"session_park_pct": None, "windows": {"hour": {"kind": "session", "park_pct": 90},
-                                                                "day": {"kind": "session", "park_pct": 50}}})
+        p = self.product({})
+        self.rules(hour={"kind": "session", "stop_pct": None, "park_pct": 90},
+                   day={"kind": "session", "stop_pct": None, "park_pct": 50})
         tie = {"windows": [{"name": "hour", "pct": 45}, {"name": "day", "pct": 25}]}
         self.assertEqual(self.sample(p, tie)["session_window"], "day")     # first by name
         rules = usage.window_rules(p.cfg)
@@ -121,7 +167,8 @@ class Windows(unittest.TestCase):
         self.assertTrue(rules)
 
     def test_a_decision_applies_to_its_own_window(self):
-        p = self.product({"windows": {"week": {"kind": "weekly", "stop_pct": 60}}, "allowance_stop_weekly": 80})
+        p = self.product({"allowance_stop_weekly": 80})
+        self.rules(week={"kind": "weekly", "stop_pct": 60, "park_pct": None})
         self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2026-11-09T08:00:00Z"}]}, gate=False)
         rec = usage.continue_(p.cfg, self.q, 75, "operator: carry on")
         self.assertEqual(rec["window"], "week")
@@ -143,20 +190,6 @@ class Windows(unittest.TestCase):
 
 
 class ConfigChecks(unittest.TestCase):
-    def test_bad_windows_are_refused(self):
-        for tel in ({"windows": {"w": {"kind": "monthly"}}}, {"windows": {"w": {"stop_pct": 150}}},
-                    {"windows": ["x"]},
-                    {"windows": {"h": {"kind": "session", "stop_pct": 50}}},
-                    {"windows": {"w": {"kind": "weekly", "park_pct": 50}}},
-                    {"session_park_pct": 90, "windows": {"five_hour": {"park_pct": 80}}},
-                    {"allowance_stop_weekly": 80, "windows": {"seven_day": {"stop_pct": 70}}}):
-            p = Product({"telemetry": tel})
-            try:
-                with self.assertRaises(config.ConfigError):
-                    _ = p.cfg
-            finally:
-                p.cleanup()
-
     def test_bad_estimate_inputs_are_refused(self):
         for bad in ({"spec_paths": "SPEC.md"},):
             p = Product(bad)

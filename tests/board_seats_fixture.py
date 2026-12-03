@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
+from ccp import config
 from tests.toolkit_fixture import ToolkitFixture
 
 
@@ -15,7 +17,11 @@ def at(minutes_ago: float) -> str:
 
 class SeatsBase(ToolkitFixture):
     def design_seat(self, model="claude-opus-5-5", effort="xhigh"):
-        self.edit_plane(lambda cfg: cfg.update(telemetry={"design_seat": {"model": model, "effort": effort}}))
+        """The lead's expected model and effort, as `config.design_seat` gives them from now on in this test (the
+        plane derives them from `models.lead`, which names no effort)."""
+        patch = mock.patch.object(config, "design_seat", return_value={"model": model, "effort": effort})
+        patch.start()
+        self.addCleanup(patch.stop)
 
     def requests(self, *rows, spans=()):
         b = self.q / "board"

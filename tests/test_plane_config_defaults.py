@@ -36,7 +36,7 @@ class PlaneConfigDefaults(unittest.TestCase):
             elif every_default and not nested:
                 self.fail(f"{where}.{key}: the schema states no default (the code's is {value!r})")
             if nested:
-                self.compare(f"{where}.{key}", prop["properties"], value)
+                self.compare(f"{where}.{key}", prop["properties"], value, extra=tuple(config.old_keys(f"{where}.{key}")))
 
     def test_the_schema_lists_the_registry_blocks_and_nothing_else(self):
         self.assertEqual(set(SCHEMA["properties"]) - {"$schema", "_note", *config.REQUIRED_KEYS,
