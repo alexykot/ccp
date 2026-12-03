@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from ccp import prompt, runs, seats
+from ccp import architecture_review as ar, prompt, runs, seats
 from tests.architect_fixture import FINDING, Harness
 from tests.git_helpers import git
 from tests.helpers import binding, PLANE_ROOT, Product
@@ -76,6 +76,21 @@ class ArchitectAndTriage(Harness):
         message = res["actions"][0]["message"]
         self.assertIn(str(PLUGIN / "skills/review-triage/SKILL.md"), message)
         self.assertNotIn("REVIEW-TRIAGE.md", message)
+
+
+    def test_a_missing_plugin_skill_is_refused_whatever_the_product_holds(self):
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(ar, "PLUGIN_DIR", Path(empty)):
+            code, _, err = self.ccp("architect", "run", "--force")
+            self.assertNotEqual(code, 0)
+            self.assertIn("no architect skill: the plugin's is missing", err)
+            self.assertNotIn(".claude/skills", err)
+        self.stub_report([FINDING])
+        code, res, _ = self.dpj("architect", "run", "--force")
+        with tempfile.TemporaryDirectory() as empty, mock.patch.object(ar, "PLUGIN_DIR", Path(empty)):
+            code, _, err = self.ccp("architect", "triage", res["review_id"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("the review-triage protocol (the plugin's skill)", err)
+        self.assertNotIn("REVIEW-TRIAGE.md", err)
 
 
 class SpecMaintainerAndRunner(unittest.TestCase):
