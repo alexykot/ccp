@@ -35,6 +35,7 @@ RANGE_RE = re.compile(r"([1-9][0-9]*)(?:-([1-9][0-9]*))?")  # one range of `--re
 RANGES_RE = re.compile(rf"{RANGE_RE.pattern}(?:,{RANGE_RE.pattern})*")  # the comma-separated ranges, in any order
 MAX_FAILED = 20  # the failing test ids a mutation row keeps
 MAX_LINES = 10  # the lines a refusal of an old text found many times lists, then " and <k> more"
+LINE_RE = re.compile(r"([0-9]+):(.*)", re.S)  # a line-anchored substitution's `<line>:<old>`, after the file's colon
 HUNK_RE = re.compile(rb"^@@ -([0-9]+)(?:,([0-9]+))? \+([0-9]+)(?:,([0-9]+))? @@", re.M)  # a `git diff` hunk header
 
 
@@ -51,7 +52,14 @@ def parse(root: Path, spec: str, cwd: Path, count: bool = True) -> dict[str, Any
         rel, colon, old = target.partition(":")
         if not colon or not rel or not old:
             raise QueueError(f"mutant {spec!r}: a substitution is <file>:<old>=><new>, with a file and the old text", 2)
-        return _substitution(root, f"mutant {spec!r}", rel, old.encode(), new.encode(), count)
+        line = None
+        anchored = LINE_RE.fullmatch(old)
+        if anchored:
+            line, old = int(anchored.group(1)), anchored.group(2)
+            if not old:
+                raise QueueError(f"mutant {spec!r}: a substitution is <file>:<line>:<old>=><new>, with a file, the "
+                                 "line and the old text", 2)
+        return _substitution(root, f"mutant {spec!r}", rel, old.encode(), new.encode(), count, line)
     patch = Path(spec) if Path(spec).is_absolute() else cwd / spec
     if not patch.is_file():
         raise QueueError(f"mutant {spec!r} is neither <file>:<old>=><new> nor a patch file", 2)
@@ -70,9 +78,11 @@ def parse(root: Path, spec: str, cwd: Path, count: bool = True) -> dict[str, Any
             "digest": hashlib.sha256(patch.read_bytes()).hexdigest()[:12]}
 
 
-def _substitution(root: Path, label: str, rel: str, old: bytes, new: bytes, count: bool = True) -> dict[str, Any]:
+def _substitution(root: Path, label: str, rel: str, old: bytes, new: bytes, count: bool = True,
+                  line: int | None = None) -> dict[str, Any]:
     """A text mutant: `old`, found exactly once in the worktree file `rel`, becomes `new`; one whose `new` is
-    `old`, byte for byte, changes nothing and is refused (exit 2). Checked against the unmutated tree (the
+    `old`, byte for byte, changes nothing and is refused (exit 2). With a `line`, `old` is the one occurrence
+    that starts on that 1-based line, wherever else it occurs. Checked against the unmutated tree (the
     count only with `count`); nothing is written."""
     if old == new:
         raise QueueError(f"{label}: the new text is the old text, so the mutant changes nothing", 2)
@@ -82,32 +92,58 @@ def _substitution(root: Path, label: str, rel: str, old: bytes, new: bytes, coun
     if not path.is_file() or not _inside(root, path.resolve()):
         raise QueueError(f"{label}: {rel} is not a file in the worktree", 2)
     if count:
-        _once(label, rel, path.read_bytes(), old, False)
-    digest = hashlib.sha256(b"\0".join((rel.encode(), old, new))).hexdigest()[:12]
-    return {"kind": "text", "files": [rel], "old": old, "new": new, "digest": digest, "label": label}
+        _once(label, rel, path.read_bytes(), old, False, line)
+    key = (rel.encode(), old, new) if line is None else (rel.encode(), b"line %d" % line, old, new)
+    digest = hashlib.sha256(b"\0".join(key)).hexdigest()[:12]
+    return {"kind": "text", "files": [rel], "old": old, "new": new, "line": line, "digest": digest, "label": label}
 
 
-def _once(label: str, rel: str, text: bytes, old: bytes, after: bool) -> None:
-    """Refuse (exit 2) unless `old` is in `text` exactly once; `after`: `text` is what earlier parts left."""
+def _once(label: str, rel: str, text: bytes, old: bytes, after: bool, line: int | None = None) -> None:
+    """Refuse (exit 2) unless `old` is in `text` exactly once, or, with a `line`, starts exactly once on that
+    line; `after`: `text` is what earlier parts left."""
+    where = f"{rel} as the earlier parts on it leave it" if after else rel
+    if line is not None:
+        n = len(_on_line(text, old, line))
+        if n != 1:
+            got = "does not start on" if n == 0 else f"starts {n} times on"
+            raise QueueError(f"{label}: the old text {got} line {line} of {where}; a mutant names one place", 2)
+        return
     n = text.count(old)
     if n != 1:
-        where = f"{rel} as the earlier parts on it leave it" if after else rel
         lines = [str(x) for x in _lines_of(text, old)]
         if len(lines) > MAX_LINES:
             lines[MAX_LINES - 1:] = [f"{lines[MAX_LINES - 1]} and {len(lines) - MAX_LINES} more"]
             at = f", at lines {', '.join(lines)}"
         else:
             at = f", at lines {', '.join(lines[:-1])} and {lines[-1]}" if len(lines) > 1 else ""
-        raise QueueError(f"{label}: the old text is in {where} {n} times{at}; a mutant names one place", 2)
+        hint = ", or name its line, `<file>:<line>:<old>=><new>`" if n > 1 else ""
+        raise QueueError(f"{label}: the old text is in {where} {n} times{at}; a mutant names one place{hint}", 2)
+
+
+def _starts(text: bytes, old: bytes) -> list[int]:
+    """The offset of each occurrence of `old` in `text`, the occurrences `bytes.count` counts."""
+    found, i = [], text.find(old)
+    while old and i >= 0:
+        found.append(i)
+        i = text.find(old, i + len(old))
+    return found
 
 
 def _lines_of(text: bytes, old: bytes) -> list[int]:
     """The 1-based line each occurrence of `old` in `text` starts on, the occurrences `bytes.count` counts."""
-    found, i = [], text.find(old)
-    while old and i >= 0:
-        found.append(text.count(b"\n", 0, i) + 1)
-        i = text.find(old, i + len(old))
-    return found
+    return [text.count(b"\n", 0, i) + 1 for i in _starts(text, old)]
+
+
+def _on_line(text: bytes, old: bytes, line: int) -> list[int]:
+    """The offsets of the occurrences of `old` in `text` that start on the 1-based `line`."""
+    return [i for i in _starts(text, old) if text.count(b"\n", 0, i) + 1 == line]
+
+
+def _replaced(text: bytes, m: dict[str, Any]) -> bytes:
+    """`text` with the text mutant `m` applied: its first occurrence of `old`, or, with a line, the one that
+    starts on it."""
+    at = text.find(m["old"]) if m.get("line") is None else (_on_line(text, m["old"], m["line"]) or [-1])[0]
+    return text if at < 0 else text[:at] + m["new"] + text[at + len(m["old"]):]
 
 
 def _without_line_break(text: bytes) -> bytes:
@@ -177,8 +213,8 @@ def together(parts: list[dict[str, Any]], texts: dict[str, bytes]) -> dict[str, 
             continue
         text = texts[rel]
         for k, i in enumerate(idx):
-            _once(parts[i]["label"], rel, text, parts[i]["old"], k > 0)
-            text = text.replace(parts[i]["old"], parts[i]["new"], 1)
+            _once(parts[i]["label"], rel, text, parts[i]["old"], k > 0, parts[i].get("line"))
+            text = _replaced(text, parts[i])
     digest = hashlib.sha256("\0".join(p["digest"] for p in parts).encode()).hexdigest()[:12]
     return {"kind": "together", "parts": [p["kind"] for p in parts], "files": list(on), "digest": digest,
             "members": parts}
@@ -404,7 +440,7 @@ def _apply(root: Path, m: dict[str, Any]) -> None:
         return
     if m["kind"] == "text":
         p = root / m["files"][0]
-        p.write_bytes(p.read_bytes().replace(m["old"], m["new"], 1))
+        p.write_bytes(_replaced(p.read_bytes(), m))
         return
     r = git(root, "apply", str(m["patch"]))
     if r.returncode != 0:

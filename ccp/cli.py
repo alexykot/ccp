@@ -1516,8 +1516,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "language pack's test command; it may name a single method; repeat for more: they run in "
                         "the order given until one fails, and that run decides the mutant (killed, or unbuilt)")
     p.add_argument("--mutant", action="append",
-                   help="<file>:<old>=><new> (the old text once in the file, relative to the worktree), or a patch "
-                        "file; repeat for more")
+                   help="<file>:<old>=><new> (the old text once in the file, relative to the worktree), or "
+                        "<file>:<line>:<old>=><new> (the old text starting on that 1-based line, for one found more "
+                        "than once), or a patch file; repeat for more")
     p.add_argument("--mutant-file", action="append", metavar="PATH",
                    help="a mutant in a file: the target file's path on the first line, then a line `=== old`, the "
                         "old text, a line `=== new` and the new text, so a multi-line mutant needs no shell quoting; "

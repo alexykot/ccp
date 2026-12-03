@@ -445,7 +445,11 @@ nothing else.
   script as `--test`.
 - **A mutant** is `<file>:<old>=><new>`, the text `old` found exactly once in `file` (a path relative
   to the worktree's root, inside it) replaced by `new`, or the path of a patch `git apply` takes. A
-  value with no `=>` is a patch. `--mutant-file <path>` is the same substitution without shell
+  value with no `=>` is a patch. `<file>:<line>:<old>=><new>`, with `<line>` a 1-based line number,
+  anchors the substitution: `old` is the one occurrence that starts on that line of `file` (under
+  `--together`, of the file as the earlier parts leave it), wherever else it occurs; none, or more
+  than one, refuses the call (exit 2). So an old text that starts with digits and a colon is given
+  with its line. `--mutant-file <path>` is the same substitution without shell
   quoting, for a mutant that spans lines: the file holds `file` on its first line, then the old text
   and the new text, separated by lines `=== old` and `=== new`, each text what lies between its
   marker line and the next (or the file's end), less the one line break that ends it, so a text ends

@@ -102,4 +102,15 @@ on the grace of moved keys, not on `ccp mutate`; no clash.
 
 ## Implementation notes
 
+- `mutate.parse` reads `<digits>:` at the start of the text after the file's colon as the line (`LINE_RE`); a text with
+  the line and nothing after it is refused (exit 2). A `0` or a line past the file's end is a line no occurrence starts
+  on, refused naming the line. The refusal reads "does not start on line N" or "starts K times on line N".
+- The row's text mutant carries `line` (None for a plain one). A line-anchored digest adds `line N` between the path
+  and the old text; a plain mutant's digest is unchanged. `_replaced` places the one occurrence on the line for
+  `_apply` and for `--together`'s running text, so a line is a line of the file as the earlier parts leave it.
+- Occurrences are those `bytes.count` counts (non-overlapping), the same as the lines `_once` lists.
+- `_once`'s "more than once" refusal appends ", or name its line, `<file>:<line>:<old>=><new>`"; the absent (0 times)
+  refusal is unchanged.
+- `docs/cli/03-quality.md`'s row now lists the plain, the line-anchored and the patch forms of `--mutant`.
+
 ## Verification notes
