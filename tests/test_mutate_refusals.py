@@ -120,6 +120,12 @@ class TextMutants(PlainFiles):
         self.assertIn(f"line {nine}", self.refused(mutate.parse, self.root, f"calc.py:{nine}:return=>yield", self.root))
         # leading zeros are not digits of the line: line 2 written with ten of them still names line 2
         self.assertEqual(mutate.parse(self.root, "calc.py:0000000002:return=>yield", self.root)["line"], 2)
+        # a run of zeros longer than int() reads is no line digits either: parsed as line 2, or refused with exit 2
+        self.assertEqual(mutate.parse(self.root, f"calc.py:{'0' * 5001}2:return=>yield", self.root)["line"], 2)
+        for count in (True, False):
+            with self.assertRaises(QueueError) as cm:
+                mutate.parse(self.root, f"calc.py:{'0' * 5000}12345678901:return=>yield", self.root, count)
+            self.assertEqual(cm.exception.code, 2)
 
     def test_a_line_anchored_mutant_is_one_row_of_its_own_and_works_under_together(self):
         two = mutate.parse(self.root, "calc.py:2:return=>yield", self.root)

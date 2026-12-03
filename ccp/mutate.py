@@ -56,10 +56,11 @@ def parse(root: Path, spec: str, cwd: Path, count: bool = True) -> dict[str, Any
         line = None
         anchored = LINE_RE.fullmatch(old)
         if anchored:
-            if len(anchored.group(1).lstrip("0")) > MAX_LINE_DIGITS:  # no file has such a line, and int() refuses a long run of digits
+            digits = anchored.group(1).lstrip("0")  # leading zeros are not digits of the line, and int() refuses a long run of them too
+            if len(digits) > MAX_LINE_DIGITS:  # no file has such a line, and int() refuses a long run of digits
                 raise QueueError(f"mutant {spec!r}: the old text does not start on line {anchored.group(1)} of "
                                  f"{rel}; a mutant names one place", 2)
-            line, old = int(anchored.group(1)), anchored.group(2)
+            line, old = int(digits or "0"), anchored.group(2)
             if not old:
                 raise QueueError(f"mutant {spec!r}: a substitution is <file>:<line>:<old>=><new>, with a file, the "
                                  "line and the old text", 2)

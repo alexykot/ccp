@@ -163,5 +163,9 @@ line, this task the architect card); recorded as a clash.
   digits of a line after `lstrip("0")`, so `calc.py:0000000002:...` names line 2 as it did before the PR, and a run of zeros
   with no digit after it is line 0 for `int()`; the refusal still comes before `int()`. The two follow-ups
   (`calibrate.model`'s unread `cfg`, `_ranges`' unbounded `int()`) are left alone as the runner asked.
+- Fix round 2: the verifier's MAJOR is fixed. Round 1 counted the digits after `lstrip("0")` but `int()` still got the raw
+  digits, so a run of more than 4300 zeros before a short line was a traceback. `parse` now keeps the stripped digits and reads
+  `int(digits or "0")`, the refusal still before `int()`. `test_a_line_of_more_than_nine_digits_is_refused_with_exit_2` also
+  parses 5001 zeros then `2` as line 2 and refuses 5000 zeros then `12345678901` with exit 2, with and without the count.
 
 ## Verification notes
