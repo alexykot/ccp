@@ -20,7 +20,7 @@ from tests.git_helpers import git
 from tests.architect_fixture import FINDING, Harness
 
 
-PASS, SHAPE = (f"{prefix}-20261203T000000Z-0001" for prefix in ar.PREFIXES)  # a pass's review id, a shape's
+PASS_ID, SHAPE_ID = (f"{prefix}-20261203T000000Z-0001" for prefix in ar.PREFIXES)  # a pass's review id, a shape's
 RULE_COST = {**FINDING, "id": "F02", "title": "Legacy ids kept alive", "category": "rule-cost",
              "fix": "decide", "needs_decision": True, "proposal": "Ask whether old rows may be rewritten."}
 
@@ -184,22 +184,22 @@ class PassIsEnforced(Harness):
 
     def test_a_scope_of_architect_pass_fixes_calls_no_closing_pass(self):
         """§19.6 trigger 2: a review point whose tasks all cite an architect pass calls no closing pass."""
-        self.merge(1, review_refs=[f"{PASS}#F01"])
-        self.merge(2, review_refs=[f"{PASS}#F02", f"{SHAPE}#F01"])
+        self.merge(1, review_refs=[f"{PASS_ID}#F01"])
+        self.merge(2, review_refs=[f"{PASS_ID}#F02", f"{SHAPE_ID}#F01"])
         code, out, err = self.ccp("tasks", "next", "--scope", "0001,0002")
         self.assertEqual(code, 3, out + err)  # closed: nothing ready, no pass due
         self.assertNotIn("review point closes", out + err)
 
     def test_a_scope_with_a_task_citing_no_pass_still_calls_its_closing_pass(self):
-        self.merge(1, review_refs=[f"{PASS}#F01"])
-        self.merge(2, review_refs=[f"{SHAPE}#F01"])
+        self.merge(1, review_refs=[f"{PASS_ID}#F01"])
+        self.merge(2, review_refs=[f"{SHAPE_ID}#F01"])
         code, out, _ = self.ccp("tasks", "next", "--scope", "0001,0002")
         self.assertEqual(code, 4)
         self.assertIn("review point closes", out)
 
     def test_architect_pass_fixes_still_count_toward_the_cadence(self):
         for n in range(1, 9):
-            self.merge(n, review_refs=[PASS])
+            self.merge(n, review_refs=[PASS_ID])
         self.assertEqual(self.ccp("tasks", "next")[0], 4)
 
     def test_a_missing_plugin_skill_refuses_the_pass_and_the_triage(self):

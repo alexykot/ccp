@@ -161,10 +161,9 @@ def _covered(st: dict[str, Any], ids: set[str]) -> bool:
 
 
 def _cites_a_pass(task: dict[str, Any]) -> bool:
-    """The task cites an architect pass in `review_refs` (§19.6 trigger 2): a ref's review id, the part before
-    `#`, carries a pass's prefix, not a shape's."""
-    return any(str(ref).split("#", 1)[0].split("-", 1)[0] == ar.PREFIXES[0]
-               for ref in tasklog._as_list(task.get("review_refs")))
+    """The task cites an architect pass in `review_refs` (§19.6 trigger 2): a ref's review id, which begins it,
+    carries a pass's prefix, not a shape's."""
+    return any(str(ref).startswith(f"{ar.PREFIXES[0]}-") for ref in tasklog._as_list(task.get("review_refs")))
 
 
 def shape_due(cfg: Config, tasks: list[dict[str, Any]]) -> list[str]:
