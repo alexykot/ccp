@@ -400,18 +400,6 @@ class Toolkit(ToolkitFixture, unittest.TestCase):
         self.assertIsNone(json.loads((self.q / "tasks/0002-second.json").read_text())["waiting_on"])
         self.assertEqual([op for t, op in self.ops() if t == "waiting_on"], ["set", "clear"])
 
-    def test_next_says_why_it_returns_a_refactor_outside_the_scope(self):
-        self.edit_plane(lambda cfg: cfg.update(architect={"shape_from_task": "0001", "refactor_in_scope": True}))
-        self.write("docs/delivery/tasks/0003-tidy.md", TASK.format(tid="0003-tidy", title="Tidy", status="pending", deps="",
-                                                                   ver="*Append-only.*").replace('spec_refs: ["S1"]', 'spec_refs: []\nkind: refactor\nrule_refs: ["E1"]'))
-        self.write("docs/delivery/tasks/0002-second.md", TASK.format(tid="0002-second", title="Second", status="done", deps='"0001-first"',
-                                                                     ver="- 2026-09-30 — `cmd-01` pass — ran it"))
-        with mock.patch.dict(os.environ, {"QUEUE_ROOT": str(self.q)}):
-            (self.q / "architect.json").write_text(json.dumps({"reviews": {}, "last": {"done_count": 99, "at": "2099-01-01T00:00:00Z"}}))
-            code, _, out, err = self.ccp("tasks", "next", "--scope", "0002", root=self.main)
-        self.assertIn("why:", out + err)
-        self.assertIn("refactor_in_scope", out + err)
-
     def test_next_under_deps_says_which_scope_task_needs_the_refactor(self):
         self.edit_plane(lambda cfg: cfg.update(architect={"shape_from_task": "0001"}))  # §20: "deps" is the default
         refactor = lambda tid: TASK.format(tid=tid, title="Tidy", status="pending", deps="", ver="*Append-only.*").replace(  # noqa: E731
@@ -428,7 +416,7 @@ class Toolkit(ToolkitFixture, unittest.TestCase):
             self.assertEqual(code, 0, out + err)
             self.assertTrue(out.startswith("0003-tidy"), out)
             self.assertIn('why:       outside the given scope: a refactor that in-scope task 0005-uses depends on', out)
-            self.assertIn('refactor_in_scope: "deps"', out)
+            self.assertIn("depends on (SPEC §20.4)", out)
             self.write("docs/delivery/tasks/0003-tidy.md", refactor("0003-tidy").replace("status: pending", "status: done"))
             code, _, out, err = self.ccp("tasks", "next", "--scope", "0005", root=self.main)
         self.assertTrue(out.startswith("0005-uses"), out + err)  # 0004-unrelated waits for the next review point

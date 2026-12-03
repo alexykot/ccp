@@ -28,8 +28,7 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         return json.loads(f.read_text()).get("lease_holder") if f.is_file() else None
 
     def test_a_rotated_slot_takes_no_task_until_its_fresh_runner_is_bound(self):
-        self.binding(rotate_after_tasks=2)
-        self.two_slots(tasks_done=2)
+        self.two_slots(tasks_done=4)
         code, out, err = self.team("runner", "rotate", "--slot", "runner-1")
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.claim()  # the outgoing runner
@@ -56,10 +55,9 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         self.assertEqual((code, body["resumed"]), (0, True), out + err)
 
     def test_one_runner_is_held_from_the_rotation_to_the_bind(self):
-        self.binding(rotate_after_tasks=2)
         (self.q / "work.json").write_text(json.dumps({"status": "running", "scope": ["0002-second"], "runner": "runner",
                                                       "runner_spawned_at": iso(time.time() - 3600),
-                                                      "runner_tasks_done": 2}))
+                                                      "runner_tasks_done": 4}))
         code, out, err = self.team("runner", "rotate")
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.ccp("tasks", "claim", "0002", root=self.main)

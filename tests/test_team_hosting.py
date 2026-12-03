@@ -118,11 +118,6 @@ class TestRunner(TeamCase):
         self.assertEqual(json.loads((self.q / "work.json").read_text())["review_point_refactors"], ["0006-blocked"])
         code, res, _ = self.team("runner", "spawn", "--scope", "0001-a", "--review-point", "R8")
         self.assertEqual((res["refactors_added"], res["scope"]), ([], ["0001-a"]))
-        # true and false add nothing: true already reaches every refactor, false never does
-        for mode in (True, False):
-            self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001", "refactor_in_scope": mode}}))
-            code, res, _ = self.team("runner", "spawn", "--scope", "0001-a", "--review-point", f"R9{mode}")
-            self.assertEqual((code, res["refactors_added"]), (0, []))
 
     def test_spawn_refuses_an_unreadable_task_log_and_writes_nothing(self):
         self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001"}}))
@@ -249,12 +244,6 @@ class TestGates(TeamCase):
         g = json.loads((self.q / "escalations" / "0001-a" / "1.json").read_text())
         self.assertEqual((g["decision"], g["decided_by"]), ("refused", "operator_via_design_seat"))
         self.assertEqual(self.team("gate", "status", eid)[0], 4)
-
-    def test_the_pre_rename_ask_verb_is_gone(self):
-        """Only `gate ask-operator` asks the operator; the verb's pre-rename name is refused."""
-        eid = self.team("gate", "open", "--task-id", "0001-a", "--class", "spend", "--brief", "a paid cycle")[1]["escalation_id"]
-        self.assertNotEqual(self.team("gate", "ask-" + "a" + "lex", eid)[0], 0)
-        self.assertEqual(self.task_wait("0001-a"), "design_seat")  # still waiting on the gate, not the operator
 
     def test_standing_approval_closes_at_once(self):
         code, res, _ = self.team("gate", "open", "--task-id", "0002-b", "--class", "operator", "--brief", "db init",
@@ -420,11 +409,13 @@ class TestIdleHook(TeamCase):
         self.assertIn("hook_event_name", log[0]["keys"])
 
     def test_architect_triage_block_waits_on_the_lead(self):
-        self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001", "triage_grace_tasks": 1}}))
+        self.prod.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001"}}))
+        self.prod.task("0003-c", status="done")
+        self.prod.index()
         st = {"schema_version": 1, "seen": {}, "reviews": {"ar-20261014T000000Z-abcd": {
             "status": "reported", "mode": "pass", "done": [], "done_at_report": [], "started_at": "2026-10-14T00:00:00Z"}}}
         (self.q / "architect.json").write_text(json.dumps(st))
-        self.assertEqual(self.hook(), 0)  # 0001-a merged since the report: next exits 4, triage waits on the lead
+        self.assertEqual(self.hook(), 0)  # 0001-a and 0003-c merged since the report: next exits 4, triage waits on the lead
         st["reviews"]["ar-20261014T000000Z-abcd"]["status"] = "triaged"
         (self.q / "architect.json").write_text(json.dumps(st))
         self.assertEqual(self.hook(), 2)

@@ -109,11 +109,11 @@ class FeatureCitesAdrRefs(unittest.TestCase):
 
 
 class RefactorCapacity(unittest.TestCase):
-    """`next` and the refactor lane under `refactor_in_scope: true`: in every scope, and ahead of
-    features once refactor_every merged."""
+    """`next` and the refactor lane: a refactor a scope task depends on, ahead of features once refactor_every
+    merged."""
 
     def setUp(self):
-        self.p = Product({"architect": {"shape_from_task": "0001", "refactor_every": 4, "refactor_in_scope": True}})
+        self.p = Product({"architect": {"shape_from_task": "0001", "refactor_every": 4}})
         git(self.p.root, "init", "-q")
 
     def tearDown(self):
@@ -139,12 +139,13 @@ class RefactorCapacity(unittest.TestCase):
         for i in range(1, 9):
             self.p.task(f"{i:04d}-f{i}")
         self.refactor("0009-r")
+        front(self.p, "0006-f6", "depends_on: []", 'depends_on: ["0009-r"]')  # a scope task depends on the refactor
         self.commit("tasks")
         for i in range(1, 4):
             self.done(f"{i:04d}-f{i}")
-        self.assertEqual(tasklog.next_task(self.p.cfg, ["0004", "0005"])["task_id"], "0004-f4")  # 3 since none
+        self.assertEqual(tasklog.next_task(self.p.cfg, ["0004", "0005", "0006"])["task_id"], "0004-f4")  # 3 since none
         self.done("0004-f4")
-        self.assertEqual(tasklog.next_task(self.p.cfg, ["0005", "0006"])["task_id"], "0009-r")  # features-only scope
+        self.assertEqual(tasklog.next_task(self.p.cfg, ["0005", "0006"])["task_id"], "0009-r")  # ahead of 0005
         self.done("0009-r", "refactor")
         self.assertEqual(tasklog.next_task(self.p.cfg, ["0005", "0006"])["task_id"], "0005-f5")
 
@@ -153,6 +154,7 @@ class RefactorCapacity(unittest.TestCase):
             self.p.task(f"{i:04d}-f{i}")
         self.refactor("0006-r")
         self.refactor("0007-r2")
+        self.p.task("0008-f8", deps=["0007-r2"])  # a scope task depends on the second refactor
         self.commit("tasks")
         self.done("0006-r", "refactor")      # the refactor merged first ...
         for i in range(1, 5):
@@ -160,7 +162,7 @@ class RefactorCapacity(unittest.TestCase):
         self.assertEqual(tasklog.done_order(self.p.cfg),
                          ["0006-r", "0001-f1", "0002-f2", "0003-f3", "0004-f4"])
         self.assertEqual(tasklog.features_since_refactor(self.p.cfg, tasklog.load(self.p.cfg)), 4)
-        self.assertEqual(tasklog.next_task(self.p.cfg, ["0005"])["task_id"], "0007-r2")
+        self.assertEqual(tasklog.next_task(self.p.cfg, ["0005", "0008"])["task_id"], "0007-r2")
 
     def test_reopened_task_leaves_the_order(self):
         self.p.task("0001-a")
@@ -183,8 +185,8 @@ class RefactorCapacity(unittest.TestCase):
 
 
 class RefactorDeps(unittest.TestCase):
-    """`refactor_in_scope: "deps"` (the default, operator 2026-10-21): a refactor joins a scope only when a
-    scope task depends on it; the rest wait for the next review point."""
+    """A refactor joins a scope only when a scope task depends on it (SPEC §20.4); the rest wait for the next
+    review point."""
 
     def setUp(self):
         self.p = Product({"architect": {"shape_from_task": "0001", "refactor_every": 0}})
@@ -249,16 +251,13 @@ class RefactorDeps(unittest.TestCase):
         self.assertEqual(tasklog.next_task(self.p.cfg, scope, first)["task_id"], "0005-r")
         self.assertEqual(tasklog.next_task(self.p.cfg, scope)["task_id"], "0001-f")  # no list: task order
 
-    def test_true_and_false_keep_their_meaning(self):
+    def test_a_refactor_in_scope_a_product_sets_is_ignored(self):
         self.refactor("0001-r")
         self.p.task("0002-f")
-        for mode, want in ((True, "0001-r"), (False, "0002-f")):
+        for mode in (True, False, "all"):
             self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001", "refactor_in_scope": mode}}))
-            self.assertEqual(tasklog.next_task(self.p.cfg, ["0002"])["task_id"], want)
-        self.assertEqual(tasklog.waiting_refactors(self.p.cfg, ["0002"])[0]["task_id"], "0001-r")  # false: it waits
-        self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001", "refactor_in_scope": "all"}}))
-        with self.assertRaisesRegex(Exception, 'refactor_in_scope must be "deps", true or false'):
-            self.p.cfg
+            self.assertEqual(tasklog.next_task(self.p.cfg, ["0002"])["task_id"], "0002-f")  # no scope task depends on it
+            self.assertEqual(tasklog.waiting_refactors(self.p.cfg, ["0002"])[0]["task_id"], "0001-r")
 
 
 class Shaping(unittest.TestCase):

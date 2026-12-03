@@ -86,12 +86,12 @@ class Adopt(unittest.TestCase):
         self.assertIn("verify.accept_cache", lines[0])
 
     def test_a_none_value_naming_a_binding_or_settings_key_warns_on_a_done_task_too(self):
-        self.task("0001-a", "done", extra='adopt: "none: binding runner.rotate_at_context_tokens turns it on"')
+        self.task("0001-a", "done", extra='adopt: "none: binding runner.name turns it on"')
         self.task("0002-b", extra='adopt: "none; set subagentPromptCacheTtl by hand"')
         self.task("0003-c", extra='adopt: "none: binding lead.auto_compact_window"')
         warned = self.warns()
         self.assertEqual(len(warned), 3, warned)
-        self.assertIn("runner.rotate_at_context_tokens", warned[0])
+        self.assertIn("runner.name", warned[0])
         self.assertIn("subagentPromptCacheTtl", warned[1])
         self.assertIn("lead.auto_compact_window", warned[2])
 

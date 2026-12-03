@@ -177,8 +177,8 @@ def binding_shape_warnings(binding: Path, text: str) -> list[str]:
     fix = f"edit {binding}, or run `ccp init --force` to rewrite it (its other edits are lost)"
     out = [f"the kept binding {binding} lacks `{k}`: {fix}" for k in schema.get("required", []) if k not in data]
     for f in lib.binding_findings(data):
-        what = {"removed": "which the plane no longer reads", "moved": f"which moved to {f.get('replacement')}",
-                "constant": f"which is a constant in code, {f.get('constant')!r}"}[f["outcome"]]
+        what = {"removed": "which the plane no longer reads" + (f" ({f['why']})" if f.get("why") else ""),
+                "moved": f"which moved to {f.get('replacement')}"}[f["outcome"]]
         out.append(f"the kept binding {binding} carries `{f['key']}`, {what} (SPEC §8.3, §29.3): {fix}")
     return out
 

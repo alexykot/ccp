@@ -342,11 +342,9 @@
           "description": "A pass is due once this many tasks are done since the last pass (operator, 2026-10-14)"
         },
         "max_days": {
-          "type": "integer",
-          "minimum": 1,
           "default": 14,
           "deprecated": true,
-          "description": "Constant, 14 (SPEC §29.3): Or this many days since the last pass, with at least one task done. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `14`."
         },
         "notes_due": {
           "type": "integer",
@@ -355,25 +353,19 @@
           "description": "Setting, default 3 (SPEC §19.6): or friction notes from this many tasks, times parallel.max_in_flight, since the last pass"
         },
         "drift_ratio": {
-          "type": "number",
-          "exclusiveMinimum": 0,
           "default": 1.5,
           "deprecated": true,
-          "description": "Constant, 1.5 (SPEC §29.3): Or the median wall time of the last 5 tasks is above this times the 10 before. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `1.5`."
         },
         "grace_tasks": {
-          "type": "integer",
-          "minimum": 0,
           "default": 1,
           "deprecated": true,
-          "description": "Constant, 1 (SPEC §29.3): ccp tasks next exits 4 once a due pass is unstarted this many merges later. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `1`."
         },
         "triage_grace_tasks": {
-          "type": "integer",
-          "minimum": 0,
           "default": 2,
           "deprecated": true,
-          "description": "Constant, 2 (SPEC §29.3): ccp tasks next exits 4 once a report has waited this many merges for triage. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `2`."
         },
         "shape_adrs": {
           "type": "boolean",
@@ -395,21 +387,14 @@
           "description": "After this many features merge since the last refactor, next returns a ready refactor first (0: off)"
         },
         "refactor_in_scope": {
-          "enum": [
-            "deps",
-            true,
-            false
-          ],
           "default": "deps",
           "deprecated": true,
-          "description": "Constant, `deps` (SPEC §29.3): deps: a refactor joins a scope only when a scope task depends on it, and the rest go to the top of the next review point's scope; true: every runner's scope; false: only a scope that names it (SPEC §20.4). A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `deps`."
         },
         "call_timeout_minutes": {
-          "type": "integer",
-          "minimum": 1,
           "default": 45,
           "deprecated": true,
-          "description": "Constant, 45 (SPEC §29.3): Wall-clock limit on the architect call. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `45`."
         },
         "max_new_tasks": {
           "type": "integer",
@@ -866,11 +851,9 @@
       "description": "SPEC §28.3.",
       "properties": {
         "refresh_minutes": {
-          "type": "integer",
-          "minimum": 1,
           "default": 5,
           "deprecated": true,
-          "description": "Constant, 5 (SPEC §29.3). A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `5`."
         }
       }
     },

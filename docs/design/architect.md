@@ -109,8 +109,8 @@ its first `next`. Switch on in this order:
    record fails `ccp tasks check`. It passes once a record names that ADR, or once the task carries
    `shaping: waived — …`.
 4. **Refactor capacity.** With 4 feature tasks merged since the last refactor and one ready
-   refactor, `ccp tasks next --scope <features only>` returns the refactor when the scope reaches it
-   (under `refactor_in_scope: true`, or under `"deps"` when a scope task depends on it).
+   refactor, `ccp tasks next --scope <features only>` returns the refactor when a scope
+   task depends on it.
 5. **Rules are bounded.** A `rules_doc` over `rules_max_lines`, or a rule with no `check:`, fails
    `ccp docs check`.
 6. **`rule-cost` reaches the operator.** A stub report with a `rule-cost` finding that has

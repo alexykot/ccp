@@ -1,6 +1,6 @@
-"""SPEC §18.2, §10.2 step 4: the `TeammateIdle` hook lets a runner idle when its rotation is due under
-either trigger, the task limit or the context limit (a constant, or the value a binding still sets), by the rule
-`ccp tasks claim` enforces (asked of `ccp tasks rotation-due`), and keeps driving it below both."""
+"""SPEC §18.2, §10.2 step 4: the `TeammateIdle` hook lets a runner idle when its rotation is due, at 4
+tasks done, by the rule `ccp tasks claim` enforces (asked of `ccp tasks rotation-due`), and keeps driving it below
+that, whatever its request context."""
 from __future__ import annotations
 
 import json
@@ -20,8 +20,6 @@ class IdleHookRotation(TeamCase):
         self.prod.task("0001-a", status="done")
         self.prod.task("0002-b", deps=["0001-a"])
         self.prod.index()
-        yaml = (self.q / "project.yaml").read_text()
-        (self.q / "project.yaml").write_text(yaml + "runner:\n  rotate_at_context_tokens: 100000\n")
 
     def hook(self, name):
         r = self.run_cmd("bash", HOOK, "--queue-root", self.q, "--ccp", PLANE_ROOT / "bin" / "ccp",
@@ -48,44 +46,28 @@ class IdleHookRotation(TeamCase):
                                                       "runner": "runner", "runner_spawned_at": iso(time.time() - 3600),
                                                       "runner_tasks_done": tasks_done}))
 
-    def test_a_slot_below_both_triggers_is_driven(self):
+    def test_a_slot_below_its_task_count_is_driven_whatever_its_context(self):
         self.slot()
-        self.span("runner-1", 90000, time.time() - 60)
+        self.span("runner-1", 900000, time.time() - 60)
         code, err = self.hook("runner-1")
         self.assertEqual(code, 2, err)
         self.assertIn("ccp tasks claim 0002-b --holder runner-1", err)
-
-    def test_a_slot_past_its_context_trigger_is_let_idle(self):
-        self.slot()
-        self.span("runner-1", 120000, time.time() - 60)
-        code, err = self.hook("runner-1")
-        self.assertEqual(code, 0, err)
-        self.assertNotIn("ccp tasks claim", err)
-        self.assertFalse((self.q / "observability" / "runner-idle-runner-1.json").exists())  # no block counted
 
     def test_a_slot_at_its_task_count_is_let_idle(self):
         self.slot(tasks_done=4)
         code, err = self.hook("runner-1")
         self.assertEqual(code, 0, err)
+        self.assertNotIn("ccp tasks claim", err)
+        self.assertFalse((self.q / "observability" / "runner-idle-runner-1.json").exists())  # no block counted
 
-    def test_one_runner_past_its_context_trigger_is_let_idle(self):
+    def test_one_runner_is_let_idle_at_its_task_count(self):
         self.one_runner()
-        self.span("runner", 90000, time.time() - 60)
         self.assertEqual(self.hook("runner")[0], 2)
-        self.span("runner", 120000, time.time() - 30)
+        self.one_runner(tasks_done=4)
         self.assertEqual(self.hook("runner")[0], 0)
 
-    def test_a_rotated_slot_respawned_and_bound_is_driven_again(self):
-        self.slot()
-        self.span("runner-1", 120000, time.time() - 600)
-        w = json.loads((self.q / "work.json").read_text())
-        w["runners"]["runner-1"]["spawned_at"] = iso(time.time() - 60)  # the old incarnation's request predates it
-        (self.q / "work.json").write_text(json.dumps(w))
-        self.assertEqual(self.hook("runner-1")[0], 2)
-
     def test_an_unreadable_answer_reads_as_not_due(self):
-        self.one_runner()
-        self.span("runner", 120000, time.time() - 60)
+        self.one_runner(tasks_done=4)
         stub = self.prod.root / "ccp-stub.sh"  # a ccp that knows no rotation-due: the hook drives as before
         stub.write_text(f"#!/usr/bin/env bash\nif [ \"$3 $4\" = \"tasks rotation-due\" ]; then exit 2; fi\n"
                         f"exec \"{PLANE_ROOT / 'bin' / 'ccp'}\" \"$@\"\n")

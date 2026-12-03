@@ -836,33 +836,27 @@ def binding_data(root: Path) -> dict[str, Any]:
 BINDING_KEPT = ("project_id", "integration_branch", "product_root", "queue_root", "ci", "notes")
 RUNNER_AGENT = "ccp:delivery-runner"
 RUNNER_NAME = "runner"
-# The constants' short names, as callers read them, and the binding key each was set under.
-RUNNER_LIMITS = {"after_tasks": "runner.rotate_after_tasks", "at_context_tokens": "runner.rotate_at_context_tokens",
-                 "idle_limit": "runner.idle_block_limit"}
+# The runner's two limits, constants in code (§10.2, §18.2): the tasks a runner completes before its rotation is
+# due, and the blocked idle attempts before the idle hook lets it idle.
+RUNNER_LIMITS = {"after_tasks": 4, "idle_limit": 3}
 WINDOW_KEY = "lead.auto_compact_window"
 DERIVED_KEYS = {
     "runner.agent_type": f"the runner's agent is {RUNNER_AGENT}",
     "runner.name": f"the runner's name is {RUNNER_NAME}",
     "runner.worktree": "the runner's worktree is <product_root>/<worktrees.dir>/runner",
     "durable_docs_path": "the task log is plane.json task_log.dir, its default unless it sets one",
+    "runner.rotate_after_tasks": f"a constant in code, {RUNNER_LIMITS['after_tasks']}",
+    "runner.rotate_at_context_tokens": "a runner's rotation is due by its task count alone (§10.2)",
+    "runner.idle_block_limit": f"a constant in code, {RUNNER_LIMITS['idle_limit']}",
 }
 MOVED_KEYS = {WINDOW_KEY: "the product's .claude/settings.json autoCompactWindow, which `ccp init` writes when it is absent"}
 
 
 def _config() -> Any:
-    """`ccp.config`, for the constant mechanism (`constant_override`); imported when used, so this module still
-    runs as a file (`lib.py binding`) with the standard library alone."""
+    """`ccp.config`, for its warning-once store; imported when used, so this module still runs as a file
+    (`lib.py binding`) with the standard library alone."""
     from ccp import config  # noqa: PLC0415
     return config
-
-
-def binding_constants() -> dict[str, Any]:
-    """The runner's constants (§29.3) as `config.constant_override`'s registry: each `RUNNER_LIMITS` key with
-    its value (`rotate_at_context_tokens` is None, shown as off)."""
-    c = _config()
-    return {"runner.rotate_after_tasks": c.Outcome(c.CONSTANT, value=4),
-            "runner.rotate_at_context_tokens": c.Outcome(c.CONSTANT, value=None, shown="off"),
-            "runner.idle_block_limit": c.Outcome(c.CONSTANT, value=3)}
 
 
 def _leaves(data: dict[str, Any], prefix: str = "") -> list[tuple[str, Any]]:
@@ -873,33 +867,16 @@ def _leaves(data: dict[str, Any], prefix: str = "") -> list[tuple[str, Any]]:
     return out
 
 
-def _limit_value(raw: str, constant: Any) -> tuple[bool, Any]:
-    """A limit as the binding wrote it: (True, the whole number), (True, None) for `null` where the constant is
-    off (None), else (False, None): not a value the limit takes."""
-    if raw.strip().lower() in ("null", "~") and constant is None:
-        return True, None
-    if re.fullmatch(r"[0-9]+", raw.strip()) and int(raw) >= 1:
-        return True, int(raw)
-    return False, None
-
-
 def binding_findings(data: dict[str, Any]) -> list[dict[str, Any]]:
     """§8.3, §29.3: each key a `read_binding` dict sets that the plane no longer reads, as `{key, outcome, set}`:
-    `removed` (ignored: any key `BINDING_KEPT` does not hold, `why` for a derived one), `constant` (a runner
-    limit: `constant`, `differs`, and `use`, the value that applies: the binding's when it is a valid other
-    value) or `moved` (`replacement`: the lead's compaction window)."""
-    consts = binding_constants()
+    `removed` (ignored: any key `BINDING_KEPT` does not hold, `why` for a derived key or a runner limit) or
+    `moved` (`replacement`: the lead's compaction window)."""
     out: list[dict[str, Any]] = []
     for key, given in _leaves(data):
         if key.split(".")[0] in BINDING_KEPT:
             continue
         f: dict[str, Any] = {"key": key, "set": given}
-        if key in consts:
-            const = consts[key].value
-            ok, value = _limit_value(given, const) if isinstance(given, str) else (False, None)
-            f.update(outcome="constant", constant=const, valid=ok, use=value if ok else const,
-                     differs=not (ok and value == const))
-        elif key in MOVED_KEYS:
+        if key in MOVED_KEYS:
             f.update(outcome="moved", replacement=MOVED_KEYS[key])
         else:
             f.update(outcome="removed", why=DERIVED_KEYS.get(key, ""))
@@ -909,9 +886,8 @@ def binding_findings(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 def warn_binding(data: dict[str, Any], where: str) -> None:
     """One warning on stderr for each key `binding_findings` lists (once per `where` and process): a removed key
-    is ignored, a limit set to another value still applies, the lead's window is used by `ccp init`."""
+    is ignored, the lead's window is used by `ccp init`."""
     c = _config()
-    consts = binding_constants()
     for f in binding_findings(data):
         key = f["key"]
         if f["outcome"] == "removed":
@@ -920,21 +896,6 @@ def warn_binding(data: dict[str, Any], where: str) -> None:
         elif f["outcome"] == "moved":
             c._warn_once(where, f"{where}: {key} moved to {f['replacement']}; `ccp init` writes the binding's value "
                          "there while it is set: set it there and delete the key (SPEC §29.3)")
-        elif f["valid"]:
-            c.constant_override(key, f["use"], where=where, registry=consts)
-        else:
-            c._warn_once(where, f"{where}: {key} is {f['set']!r}, which is no value it takes; the constant "
-                         f"{f['constant']!r} applies: delete the key (SPEC §29.3)")
-
-
-def runner_limits(root: Path) -> dict[str, int | None]:
-    """§8.3, §29.3: the runner's limits for the queue `root`, by `RUNNER_LIMITS`' short names: the constants
-    (rotation after 4 tasks, no rotation by context, 3 idle blocks), or the value the binding still sets
-    (warned, `warn_binding`)."""
-    findings = {f["key"]: f for f in binding_findings(binding_data(root))}
-    consts = binding_constants()
-    return {short: findings[key]["use"] if key in findings else consts[key].value
-            for short, key in RUNNER_LIMITS.items()}
 
 
 def _product_config(product_root: Path, *, strict: bool = False) -> Any:

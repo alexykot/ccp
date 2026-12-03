@@ -1,6 +1,6 @@
 """SPEC §8.3, §29.3: a binding holds where the product and its queue are, its integration branch, and its CI and
-notes. The runner's agent, name and worktree are derived, its limits are constants (a value a binding still
-sets applies, with a warning), the lead's compaction window is the product's own setting. A binding that still
+notes. The runner's agent, name and worktree are derived, its limits are constants in code (a value a binding
+still sets is a removed key, ignored with a warning), the lead's compaction window is the product's own setting. A binding that still
 holds a removed key loads with one warning for each, and `ccp upgrade status` lists them."""
 from __future__ import annotations
 
@@ -176,40 +176,44 @@ class OldBinding(BindingDir):
 
 
 class Limits(BindingDir):
-    """The runner's limits are constants; a value a binding still sets applies, with a warning (§29.3)."""
+    """The runner's limits are constants in code; a value a binding still sets is a removed key (§29.3)."""
 
-    def limits(self, runner: str = "") -> tuple[dict, str]:
+    def binding_with(self, runner: str = "") -> tuple[list[dict], str]:
         self.binding.write_text(f"project_id: demo\nproduct_root: {self.product}\nqueue_root: {self.queue}\n" + runner)
-        return warnings_of(lib.runner_limits, self.queue)
+        data, err = warnings_of(lib.binding_data, self.queue)
+        return lib.binding_findings(data), err
 
     def test_unset_they_are_the_constants_and_say_nothing(self):
-        limits, err = self.limits()
-        self.assertEqual((limits, err), ({"after_tasks": 4, "at_context_tokens": None, "idle_limit": 3}, ""))
-        self.assertEqual(lifecycle.rotation_knobs(self.queue), (4, None))
+        findings, err = self.binding_with()
+        self.assertEqual((findings, err), ([], ""))
+        self.assertEqual(lib.RUNNER_LIMITS, {"after_tasks": 4, "idle_limit": 3})
+        self.assertEqual(lifecycle.rotation_knobs(), 4)
 
-    def test_a_value_other_than_the_constant_applies_with_a_warning_naming_both(self):
-        limits, err = self.limits("runner:\n  rotate_after_tasks: 2\n  rotate_at_context_tokens: 100000\n"
-                                  "  idle_block_limit: 5\n")
-        self.assertEqual(limits, {"after_tasks": 2, "at_context_tokens": 100000, "idle_limit": 5})
+    def test_a_runner_limit_a_binding_sets_is_removed_naming_the_constant(self):
+        findings, err = self.binding_with("runner:\n  rotate_after_tasks: 2\n  rotate_at_context_tokens: 100000\n"
+                                          "  idle_block_limit: 5\n")
+        self.assertEqual([(f["key"], f["outcome"], f["set"]) for f in findings],
+                         [("runner.rotate_after_tasks", "removed", "2"),
+                          ("runner.rotate_at_context_tokens", "removed", "100000"),
+                          ("runner.idle_block_limit", "removed", "5")])
         self.assertEqual(len(err.splitlines()), 3, err)
-        self.assertIn("runner.rotate_after_tasks is a constant in code (4); the value 2 set here still applies", err)
-        self.assertIn("runner.rotate_at_context_tokens is a constant in code (off); the value 100000", err)
-        self.assertIn("runner.idle_block_limit is a constant in code (3); the value 5", err)
-        self.assertEqual(lifecycle.rotation_knobs(self.queue), (2, 100000))
+        self.assertIn("runner.rotate_after_tasks is removed and ignored: a constant in code, 4; delete it "
+                      "(SPEC §29.3)", err)
+        self.assertIn("runner.rotate_at_context_tokens is removed and ignored: a runner's rotation is due by its "
+                      "task count alone (§10.2)", err)
+        self.assertIn("runner.idle_block_limit is removed and ignored: a constant in code, 3; delete it", err)
+        self.assertEqual(lifecycle.rotation_knobs(), 4)  # the value set is not read
 
-    def test_the_constants_own_value_warns_that_the_key_can_be_deleted(self):
-        limits, err = self.limits("runner:\n  rotate_after_tasks: 4\n  rotate_at_context_tokens: null\n")
-        self.assertEqual(limits, {"after_tasks": 4, "at_context_tokens": None, "idle_limit": 3})
-        self.assertEqual(err.count("set to that value: delete it"), 2, err)
-
-    def test_a_value_that_is_no_limit_is_named_and_the_constant_applies(self):
-        limits, err = self.limits("runner:\n  rotate_after_tasks: 0\n  idle_block_limit: null\n  rotate_at_context_tokens: big\n")
-        self.assertEqual(limits, {"after_tasks": 4, "at_context_tokens": None, "idle_limit": 3})
-        self.assertEqual(err.count("which is no value it takes"), 3, err)
-        self.assertEqual(lifecycle.rotation_knobs(self.queue), (4, None))
+    def test_a_limit_set_to_the_constants_own_value_or_to_no_value_is_removed_too(self):
+        for runner in ("runner:\n  rotate_after_tasks: 4\n  rotate_at_context_tokens: null\n",
+                       "runner:\n  rotate_after_tasks: 0\n  idle_block_limit: null\n  rotate_at_context_tokens: big\n"):
+            with self.subTest(runner=runner):
+                findings, err = self.binding_with(runner)
+                self.assertEqual({f["outcome"] for f in findings}, {"removed"})
+                self.assertEqual(err.count("is removed and ignored"), len(findings), err)
 
     def test_a_slot_at_the_task_constant_is_due_with_no_binding_key_for_it(self):
-        self.limits()
+        self.binding_with()
         work = {"status": "running", "runner_tasks_done": 4, "runner_spawned_at": "2026-01-01T00:00:00Z"}
         (self.queue / "work.json").write_text(json.dumps(work))
         due = lifecycle.rotation_due(self.queue, "runner")
@@ -217,7 +221,7 @@ class Limits(BindingDir):
         (self.queue / "work.json").write_text(json.dumps({**work, "runner_tasks_done": 3}))
         self.assertIsNone(lifecycle.rotation_due(self.queue, "runner"))
 
-    def test_the_idle_hooks_limit_is_what_ccp_where_reports(self):
+    def test_the_idle_hooks_limit_is_what_ccp_where_reports_whatever_the_binding_sets(self):
         self.binding.write_text(f"project_id: demo\nproduct_root: {self.product}\nqueue_root: {self.queue}\n"
                                 "runner:\n  idle_block_limit: 2\n")
         (self.product / "docs/delivery").mkdir(parents=True)
@@ -226,11 +230,11 @@ class Limits(BindingDir):
         with mock.patch.dict(os.environ, {"QUEUE_ROOT": str(self.queue)}), redirect_stdout(out), \
                 redirect_stderr(io.StringIO()), mock.patch("ccp.prompt.main_checkout", return_value=self.product):
             self.assertEqual(cli.main(["--root", str(self.product), "where"]), 0)
-        self.assertEqual(json.loads(out.getvalue())["idle_limit"], 2)
+        self.assertEqual(json.loads(out.getvalue())["idle_limit"], 3)
 
 
 class IdleHook(TeamCase):
-    """The plugin's hook takes its limit from `ccp where`: 3, or the value a binding still sets."""
+    """The plugin's hook takes its limit from `ccp where`: 3, the constant."""
 
     def hook(self, idle_limit) -> int:
         fake = self.prod.root / "fake-bin"
@@ -269,7 +273,7 @@ class Upgrade(UpgradeFixture, unittest.TestCase):
         self.assertEqual(code, 0, err)
         return next((s for s in body["steps"] if s["task"] == upgrade.BINDING_STEP), None)
 
-    def test_it_lists_each_removed_key_each_runner_limit_and_the_lead_window(self):
+    def test_it_lists_each_removed_key_each_runner_limit_among_them_and_the_lead_window(self):
         step = self.binding_step("production_branch: main\nseats:\n  runner: x\nrunner:\n  name: runner\n"
                                  "  rotate_after_tasks: 2\n  rotate_at_context_tokens: null\nlead:\n  auto_compact_window: 1\n")
         self.assertFalse(step["required"])
@@ -277,19 +281,19 @@ class Upgrade(UpgradeFixture, unittest.TestCase):
         self.assertEqual(set(listed), {"production_branch", "seats.runner", "runner.name", "runner.rotate_after_tasks",
                                        "runner.rotate_at_context_tokens", "lead.auto_compact_window"})
         self.assertEqual(listed["runner.name"]["outcome"], "removed")
-        self.assertEqual((listed["runner.rotate_after_tasks"]["outcome"], listed["runner.rotate_after_tasks"]["constant"],
-                          listed["runner.rotate_after_tasks"]["set"]), ("constant", 4, "2"))
+        self.assertEqual((listed["runner.rotate_after_tasks"]["outcome"], listed["runner.rotate_after_tasks"]["why"],
+                          listed["runner.rotate_after_tasks"]["set"]), ("removed", "a constant in code, 4", "2"))
         self.assertIn("delete `production_branch`: it is removed", step["change"])
-        self.assertIn("delete `runner.rotate_after_tasks`: it is a constant, 4, and yours is 2;", step["change"])
-        self.assertIn("delete `runner.rotate_at_context_tokens`: it is a constant, off, which is what yours already is",
-                      step["change"])
+        self.assertIn("delete `runner.rotate_after_tasks`: it is removed (a constant in code, 4)", step["change"])
+        self.assertIn("delete `runner.rotate_at_context_tokens`: it is removed (a runner's rotation is due by its "
+                      "task count alone (§10.2))", step["change"])
         self.assertIn("move `lead.auto_compact_window` to the product's .claude/settings.json", step["change"])
 
-    def test_a_constant_in_words_is_named_in_words(self):
+    def test_a_limit_is_asked_deleted_as_removed_whatever_it_is_set_to(self):
         step = self.binding_step("runner:\n  rotate_at_context_tokens: 100000\n  idle_block_limit: lots\n")
-        self.assertIn("delete `runner.rotate_at_context_tokens`: it is a constant, off, and yours is 100000;",
-                      step["change"])
-        self.assertIn("delete `runner.idle_block_limit`: it is a constant, 3, and yours is 'lots';", step["change"])
+        self.assertIn("delete `runner.rotate_at_context_tokens`: it is removed", step["change"])
+        self.assertIn("delete `runner.idle_block_limit`: it is removed (a constant in code, 3)", step["change"])
+        self.assertNotIn("proposal", step["change"])
         self.assertNotIn("None", step["change"])
 
     def test_a_short_binding_or_none_has_no_such_step(self):

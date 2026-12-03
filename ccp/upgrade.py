@@ -34,9 +34,9 @@ The proposals a task answers are those the plane session closed as built by it (
 made a constant (`config.KEY_OUTCOMES`, §29.3): it lists each such key with its outcome (a removed key to
 delete, a merged key and the key it moves to, a constant set to a value other than the constant). It is no
 task's step, so it is never declined or taken: the product deletes or moves the keys.
-It ends with one more, `binding keys`, when the product's binding sets a key the plane removed, or a runner
-limit (`lib.binding_findings`, §8.3): a removed key to delete, a limit set (a constant), the lead's
-compaction window (it moves to the product's own settings).
+It ends with one more, `binding keys`, when the product's binding sets a key the plane removed, a runner limit
+among them (`lib.binding_findings`, §8.3): a removed key to delete, the lead's compaction window (it moves to
+the product's own settings).
 """
 from __future__ import annotations
 
@@ -222,15 +222,9 @@ def key_change(found: dict[str, Any]) -> str:
         return f"delete `{key}`: it is removed" + (f" ({why})" if why else "")
     if found["outcome"] == config.MERGED:
         return f"move `{key}` to `{found['replacement']}`" + (f" ({why})" if why else "")
-    const = shown_constant(config.KEY_OUTCOMES[key])
+    const = repr(config.KEY_OUTCOMES[key].value)
     return (f"delete `{key}`: it is a constant, {const}, and yours is {found['set']!r}; or file a plane proposal "
             "to keep the key")
-
-
-def shown_constant(outcome: config.Outcome) -> str:
-    """§29.3: a constant as its load warning names it (`config.constant_override`): in words when its outcome
-    has them, else its value."""
-    return outcome.shown or repr(outcome.value)
 
 
 def keys_step(plane: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -247,24 +241,17 @@ def keys_step(plane: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def binding_change(found: dict[str, Any]) -> str:
-    """§8.3: the change one key of the `binding keys` step asks: delete a removed key, or a runner limit (a
-    constant now: or file a plane proposal to keep it), and move the lead's window to the product's settings."""
+    """§8.3: the change one key of the `binding keys` step asks: delete a removed key (a runner limit among
+    them), and move the lead's window to the product's settings."""
     key = found["key"]
     if found["outcome"] == "removed":
         return f"delete `{key}`: it is removed" + (f" ({found['why']})" if found["why"] else "")
-    if found["outcome"] == "moved":
-        return f"move `{key}` to {found['replacement']}, then delete it"
-    const = shown_constant(lib.binding_constants()[key])
-    if not found["differs"]:
-        return f"delete `{key}`: it is a constant, {const}, which is what yours already is"
-    yours = found["use"] if found["valid"] else found["set"]  # a limit it takes as the number, as the warning has it
-    return (f"delete `{key}`: it is a constant, {const}, and yours is {yours!r}; or file a plane proposal "
-            "to keep the key")
+    return f"move `{key}` to {found['replacement']}, then delete it"
 
 
 def binding_step(binding: dict[str, Any] | None) -> dict[str, Any] | None:
     """§8.3: the `binding keys` step for a product whose binding is `binding` (`lib.read_binding`), or None when
-    it sets no key the plane removed, no runner limit and no lead window."""
+    it sets no key the plane removed (a runner limit among them) and no lead window."""
     found = lib.binding_findings(binding or {})
     if not found:
         return None

@@ -139,28 +139,31 @@ class NoAdoptionPoint(Seat):
         self.assertEqual(selection.inputs(cfg, self.q)["first"], [])
 
     def test_a_refactor_outside_the_scope_is_not_pulled_in_unadopted(self):
-        p = self.make({"refactor_in_scope": True})
+        p = self.make({})
         f = p.task("0016-t16", "pending")
         f.write_text(f.read_text().replace("status: pending", "status: pending\n" + REFACTOR.strip()))
+        p.task("0011-t11", "pending", deps=["0016-t16"])  # a scope task depends on the refactor
         self.assertEqual(tasklog.refactor_reach(p.cfg, tasklog.load(p.cfg), ["0011"]), {})
-        adopted = self.make({"refactor_in_scope": True, "shape_from_task": "0001"})
+        adopted = self.make({"shape_from_task": "0001"})
         g = adopted.task("0016-t16", "pending")
         g.write_text(g.read_text().replace("status: pending", "status: pending\n" + REFACTOR.strip()))
+        adopted.task("0011-t11", "pending", deps=["0016-t16"])
         self.assertEqual(list(tasklog.refactor_reach(adopted.cfg, tasklog.load(adopted.cfg), ["0011"])), ["0016-t16"])
 
     def test_a_refactor_numbered_before_the_adoption_point_is_no_refactor_for_the_lane(self):
         from ccp import board, forecast
-        p = self.make({"shape_from_task": "0015", "refactor_in_scope": True}, done=10, pending=6)
+        p = self.make({"shape_from_task": "0015"}, done=10, pending=6)
         for n in (13, 16):  # 0013 is before the point, 0016 from it
             f = p.task(f"{n:04d}-t{n}", "pending")
             f.write_text(f.read_text().replace("status: pending", "status: pending\n" + REFACTOR.strip()))
+        p.task("0012-t12", "pending", deps=["0016-t16"])  # a scope task depends on the refactor
         cfg = p.cfg
         tasks = tasklog.load(cfg)
         ids = lambda rows: [t["task_id"] for t, _ in rows]  # noqa: E731
         self.assertEqual(ids(tasklog.ranked(cfg, None, since=9))[0], "0016-t16")  # a refactor is due: the one from the point
-        self.assertEqual(ids(tasklog.ranked(cfg, ["0011"], since=9))[:2], ["0016-t16", "0011-t11"])
-        self.assertEqual(list(tasklog.refactor_reach(cfg, tasks, ["0011"])), ["0016-t16"])
-        self.assertEqual([t["task_id"] for t in tasklog.waiting_refactors(cfg, ["0011"])], [])
+        self.assertEqual(ids(tasklog.ranked(cfg, ["0011", "0012"], since=9))[:2], ["0016-t16", "0011-t11"])
+        self.assertEqual(list(tasklog.refactor_reach(cfg, tasks, ["0011", "0012"])), ["0016-t16"])
+        self.assertEqual([t["task_id"] for t in tasklog.waiting_refactors(cfg, ["0011", "0012"])], [])
         self.assertEqual(board._refactors_waiting(cfg, [])["ids"], ["0016-t16"])
         merged = [f"{i:04d}-t{i}" for i in range(1, 11)]
         order = forecast.sequence(cfg, self.q, tasks, merged)["order"]
@@ -509,7 +512,7 @@ class AdoptionStep(UpgradeFixture, unittest.TestCase):
         self.assertEqual(self.steps(architect=False), [])
 
     def test_a_block_without_the_point_has_not_taken_it(self):
-        self.assertEqual(len(self.steps(architect={"grace_tasks": 2})), 1)
+        self.assertEqual(len(self.steps(architect={"every_n_tasks": 2})), 1)
 
 
 class Plane(unittest.TestCase):

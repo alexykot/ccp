@@ -56,11 +56,9 @@ STOPPED = ("draining", "stopped", "stopping")
 EXIT_AUTH = 8  # §30: an auth probe failed, so `ccp tasks claim` took no task (7 is §16.3's "carry on")
 
 
-def rotation_knobs(q: Path) -> tuple[int, int | None]:
-    """§10.2, §29.3: the tasks a runner completes before its rotation (4) and the request context at which it
-    is due (None: off): constants (`lib.runner_limits`), or the value a binding still sets, with a warning."""
-    limits = lib.runner_limits(q)
-    return int(limits["after_tasks"] or 0), limits["at_context_tokens"]
+def rotation_knobs() -> int:
+    """§10.2: the tasks a runner completes before its rotation, a constant (`lib.RUNNER_LIMITS`)."""
+    return lib.RUNNER_LIMITS["after_tasks"]
 
 
 def _tasks_done(v: Any, field: str) -> int:
@@ -78,41 +76,14 @@ def _tasks_done(v: Any, field: str) -> int:
     return 0
 
 
-def _last_spawn(q: Path, slot: str | None) -> str | None:
-    """The `at` of the latest `runner`/`spawn` event in the ledger for `slot` (None: the single runner's,
-    the events with no `slot`), or None when there is none."""
-    import json  # noqa: PLC0415
-    from ccp.queue import events_path  # noqa: PLC0415
-    p, last = events_path(q), None
-    if not p.is_file():
-        return None
-    with p.open() as fh:
-        for line in fh:
-            if '"spawn"' not in line:
-                continue
-            try:
-                ev = json.loads(line)
-            except ValueError:
-                continue
-            if not isinstance(ev, dict) or (ev.get("type"), ev.get("op")) != ("runner", "spawn") or not ev.get("at"):
-                continue
-            pl = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
-            if (str(pl["slot"]) if pl.get("slot") else None) == slot:
-                last = str(ev["at"])
-    return last
-
-
 def rotation_due(q: Path, slot: str, w: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """§10.2 step 4: whether runner `slot` is due for rotation and not rotated since its spawn. Due when
-    its `tasks_done` reaches the task limit, or when its teammate's latest request since the
-    spawn sent the context limit's tokens or more (§24, `rotation_knobs`). With several runners the slot's record
+    its `tasks_done` reaches the task limit (`rotation_knobs`). With several runners the slot's record
     in work.json `runners`; with one, the single-runner fields (`runner_tasks_done`, `runner_rotated_at`
     against `runner_spawned_at`), whatever `slot` says. `team.sh runner rotate` records the rotation.
     None when not due, or when `slot` is no recorded runner slot.
 
-    A `tasks_done` that is not a whole number reads as 0, with a warning on stderr. A record with no spawn
-    time counts the requests since the slot's latest `runner`/`spawn` event in the ledger (one runner: the
-    latest with no `slot`), and none when the ledger has none, so its context trigger cannot fire."""
+    A `tasks_done` that is not a whole number reads as 0, with a warning on stderr."""
     from ccp.queue import runner_teammate  # noqa: PLC0415
     w = load_work(q) if w is None else w
     slots = runner_slots(w)
@@ -120,31 +91,21 @@ def rotation_due(q: Path, slot: str, w: dict[str, Any] | None = None) -> dict[st
         if slot not in slots:
             return None
         rec = slots[slot]
-        done, spawned = _tasks_done(rec.get("tasks_done"), f"runners.{slot}.tasks_done"), rec.get("spawned_at")
+        done = _tasks_done(rec.get("tasks_done"), f"runners.{slot}.tasks_done")
         rotated = bool(rec.get("rotated_at"))
-        names = {str(rec.get("bound_name") or slot)}
         cmd = f"team.sh runner rotate --slot {slot}"
     else:
         slot = str(w.get("runner") or "") or runner_teammate(q)
-        done, spawned = _tasks_done(w.get("runner_tasks_done"), "runner_tasks_done"), w.get("runner_spawned_at")
-        rotated = bool(w.get("runner_rotated_at")) and str(w.get("runner_rotated_at")) >= str(spawned or "")
-        names = {runner_teammate(q)}
+        done = _tasks_done(w.get("runner_tasks_done"), "runner_tasks_done")
+        rotated = (bool(w.get("runner_rotated_at"))
+                   and str(w.get("runner_rotated_at")) >= str(w.get("runner_spawned_at") or ""))
         cmd = "team.sh runner rotate"
     if rotated:
         return None
-    after, at_context = rotation_knobs(q)
+    after = rotation_knobs()
     base = {"slot": slot, "tasks_done": done, "after_tasks": after, "rotate": cmd}
     if done >= after:
         return {**base, "trigger": "tasks", "why": f"its tasks_done {done} reached the task limit, {after}"}
-    if at_context is not None:
-        from ccp import usage  # noqa: PLC0415
-        if not spawned:
-            spawned = _last_spawn(q, slot if slots else None)
-        ctx = usage.runner_context(q, names, since=spawned) if spawned else None
-        if ctx and ctx["tokens"] >= at_context:
-            return {**base, "trigger": "context", "context_tokens": ctx["tokens"], "at_context_tokens": at_context,
-                    "why": f"its latest request's context, {ctx['tokens']} tokens, reached "
-                           f"the context limit, {at_context}"}
     return None
 
 

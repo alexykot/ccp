@@ -237,7 +237,7 @@ The plane's kind table says, per kind, which refs it cites. By default a **refac
 cites `rule_refs` or `review_refs`, never `spec_refs` or `adr_refs`. Its standing DoD: behaviour is
 unchanged, the suite passes, no test expectation changes except where the task names it, the SPEC
 does not change. A change to behaviour or stored data is a feature. A refactor joins a runner's
-scope when a task in the scope depends on it (`refactor_in_scope: "deps"`), so a task that needs one
+scope when a task in the scope depends on it (§20.4), so a task that needs one
 says so in `depends_on`. A refactor brief does not re-list the gate as a check: its checks prove
 the change by its own commands, since the verifier runs the gate anyway. `ccp tasks check` refuses a
 refactor not yet done whose check step runs the gate or full lane (the lanes named `gate` and `full`, as

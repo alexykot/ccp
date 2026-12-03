@@ -62,7 +62,7 @@ if not root.is_dir() or not (root / "work.json").is_file():
     sys.exit(0)   # no queue, or no runner has ever run here: nothing to keep working, nothing to log
 
 # SPEC §8.3: the runner's name and agent are derived, not the binding's. The idle limit is a constant (3, §18.2)
-# that `ccp where` reports, with the value a binding still sets (§29.3); a product on managed copies has no `where`.
+# that `ccp where` reports; a product on managed copies has no `where`.
 RUNNER_NAME, RUNNER_AGENT, IDLE_LIMIT = "runner", "delivery-runner", 3
 if isinstance(where.get("idle_limit"), int) and where["idle_limit"] >= 1:
     IDLE_LIMIT = where["idle_limit"]
