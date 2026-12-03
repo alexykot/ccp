@@ -290,15 +290,11 @@ exits 0 and at least one window has a figure.
 Each window has a rule: `{kind: weekly|session, stop_pct, park_pct}`. There are two: `seven_day` (weekly, `stop_pct` = the machine's `allowance_stop_weekly`) and `five_hour` (session, `park_pct` 95). So a
 reading with a `five_hour` figure parks claims and prompts at 95% of it. A window that is not built in is recorded and otherwise ignored.
 
-- A **weekly** window has a stop (§25.3). **Every** weekly window is held to its own checkpoint: a
-  claim is refused when any of them is at or past it. A **session** window has a park (§25.4).
-- One window of each kind gates, chosen stably: among the windows at or past their threshold, the
-  previous sample's while it still is, else the first by name; with none past, the one nearest its
-  threshold, the previous sample's while it is as near, ties by name. Its figure and reset are
-  recorded in the sample's `seven_day`/`resets_at` (weekly) and `five_hour`/`five_hour_resets_at`
-  (session), with its name (`weekly_window`, `session_window`); every reading in this part reads
-  those fields, and the sample keeps the full `windows` list. A window with no figure keeps its
-  reset.
+- The **weekly** window has a stop (§25.3) and the **session** window a park (§25.4).
+- `seven_day` gates as the weekly window and `five_hour` as the session window. Their figures and
+  resets are recorded in the sample's `seven_day`/`resets_at` and `five_hour`/`five_hour_resets_at`,
+  with their names (`weekly_window`, `session_window`); every reading in this part reads those
+  fields, and the sample keeps the full `windows` list. A window with no figure keeps its reset.
 - Everything is per window: a decision records the window it was taken for (`window`; one recorded
   without a name is `seven_day`'s) and raises only that window's checkpoint; a counter reset compares
   samples of the same window; the forecast joins only samples whose gating windows are the same.
@@ -308,7 +304,7 @@ reading with a `five_hour` figure parks claims and prompts at 95% of it. A windo
 
 ### 25.3 The checkpoint
 
-- The project's checkpoint (the gating weekly window's `stop_pct`, the machine's `allowance_stop_weekly`) is drawn on the board. It is a point where the work stops and
+- The project's checkpoint (the weekly window's `stop_pct`, the machine's `allowance_stop_weekly`) is drawn on the board. It is a point where the work stops and
   the operator decides, not a hard limit.
 - When the latest good sample reaches it, while its window's reset is still ahead (§25.1),
   `ccp tasks claim` refuses a **new** claim (exit 5, "allowance checkpoint"). A resumed claim of a
@@ -343,11 +339,10 @@ At a session window's limit every session's turn fails, the lead's included, so 
 team can schedule the resume once it is hit. The park stops before it, and the wake resumes after
 the window's reset; the weekly checkpoint still stops for the operator.
 
-- **The sample.** `allowance.jsonl` rows record `five_hour_resets_at` (the gating session window's
-  reset, e.g. `five_hour.resets_at`; unknown is null, never zero). A row without it is read as
+- **The sample.** `allowance.jsonl` rows record `five_hour_resets_at` (the session window's
+  reset, `five_hour.resets_at`; unknown is null, never zero). A row without it is read as
   unknown.
-- **The park.** The gating session window's `park_pct` as configured at the time of the decision
-  (null turns the park, the wake and the forecast's pauses off for that window). `ccp tasks claim`
+- **The park.** 95% of the session window. `ccp tasks claim`
   (new or resumed) and `ccp prompt` (once its other refusal gates pass, before it opens a run) take
   a reading (§25.1); when the latest good sample shows the window at or above the park and its reset
   is still ahead, they refuse with **exit 6** ("session park"), naming the percentage, the reset in
@@ -364,11 +359,11 @@ the window's reset; the weekly checkpoint still stops for the operator.
   - A park whose `planned_resume_at` has passed has expired and holds nothing back. A later claim or
     prompt of the task that does not park lifts any park it had (`waiting_on/clear`, reason
     `session_reset`) when the window is free: the reading in force (§25.1) shows it known and under
-    the park, the latest good sample's reset has passed, or the park is off.
+    the park, or the latest good sample's reset has passed.
   - No good sample whose window is still open, or no `allowance_cmd`, gates nothing; with no
-    reading in force, a park lifts only when the latest good sample's reset has passed or the park
-    is off. Only the park itself refuses; a failed sample, wait write or wake record is a `warning:`
-    (a park whose wait cannot be written still refuses, and says so).
+    reading in force, a park lifts only when the latest good sample's reset has passed. Only the park
+    itself refuses; a failed sample, wait write or wake record is a `warning:` (a park whose wait cannot
+    be written still refuses, and says so).
   - **With several runners the park parks every task in flight**, whoever holds it, and the lead's
     wake resumes every runner (§16).
 - **The warning.** From 50% of the session window, while no wake is recorded for
@@ -492,7 +487,7 @@ review point and for the whole backlog. It is advisory.
 
 ### 26.5 The allowance fit and projection
 
-- **The fit.** From `board/allowance.jsonl`, consecutive samples of one gating weekly window whose
+- **The fit.** From `board/allowance.jsonl`, consecutive samples of one weekly window whose
   percentage did not fall are joined into intervals of 30 minutes to 12 hours. Each interval's usage is
   summed from the telemetry (every bound project's usage file and the system sink, one row per request
   id). Weekly percentage per token and per dollar, overall and by model family, are fitted through the
@@ -505,7 +500,7 @@ review point and for the whole backlog. It is advisory.
   by that burn and by each task's tokens or cost. It reports the percentage at completion, when the
   project's checkpoint and the checkpoint in force are crossed, when 100% is reached before the work
   ends, and the share of trials that fit before the reset.
-- **Session pauses.** For a gating session window with a park: its percentage per weekly percentage
+- **Session pauses.** For the session window: its percentage per weekly percentage
   (`r5`) is fitted from samples within one session window; with fewer than 3 intervals nothing is
   modelled. In each trial, when a window would reach its park before its end, work pauses until its end
   plus the wake margin. Each target reports its pauses and paused hours.

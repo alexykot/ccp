@@ -403,11 +403,10 @@ CONTEXT_TOKENS = ("input_tokens", "cache_read_tokens", "cache_creation_tokens") 
 
 # ------------------------------------------------------------------------------------- allowance
 
-# §25.2 the usage windows. The allowance command reports any number of named windows; the built-in two have
-# a rule (seven_day: weekly, a stop checkpoint; five_hour: a session window, a park). The most constrained
-# window of each kind gates, and is written into the sample's legacy fields (`seven_day`/`resets_at` and
-# `five_hour`/`five_hour_resets_at`), which every reader, the forecast and the board keep using.
-BUILTIN_WINDOWS = {"seven_day": "weekly", "five_hour": "session"}
+# §25.2 the usage windows. The allowance command may report any number of named windows, and all are recorded;
+# the built-in two have a rule (seven_day: the weekly window, a stop checkpoint; five_hour: the session window,
+# a park). They are written into the sample's fields (`seven_day`/`resets_at` and `five_hour`/
+# `five_hour_resets_at`), which every reader, the forecast and the board keep using.
 
 
 def wname(rec: dict[str, Any] | None, kind: str) -> str:
@@ -424,8 +423,8 @@ def account(cfg: Config) -> dict[str, Any]:
     allowance command (`allowance_cmd`, or None) and the weekly stop (`stop_weekly`, default 90), each the
     machine file's (§8.3) when it sets it, else plane.json's old `telemetry` key; the usage
     windows (`windows`: each name's rule {kind, stop_pct, park_pct}: the built-in seven_day, weekly, stopping
-    at `stop_weekly`, and five_hour, session, parking at `park_pct`), the session park % (`park_pct`, or None
-    when the park is off), the wake-arm % and the wake margin in seconds (`wake_arm_pct`, `wake_margin_s`), and
+    at `stop_weekly`, and five_hour, session, parking at `park_pct`), the session park % (`park_pct`, 95), the
+    wake-arm % and the wake margin in seconds (`wake_arm_pct`, `wake_margin_s`), and
     the parallel session ceiling (`ceiling_pct`, §16.3 rule 5): the plane's constants (`TELEMETRY_DEFAULTS`,
     `PARALLEL_DEFAULTS`)."""
     D = TELEMETRY_DEFAULTS
@@ -437,7 +436,7 @@ def account(cfg: Config) -> dict[str, Any]:
         stop = tel.get("allowance_stop_weekly")
     if stop is None:
         stop = config.ALLOWANCE_STOP_WEEKLY_DEFAULT
-    park = _num_or_none(D["session_park_pct"])
+    park = float(D["session_park_pct"])
     windows: dict[str, dict[str, Any]] = {
         "seven_day": {"kind": "weekly", "stop_pct": stop, "park_pct": None},
         "five_hour": {"kind": "session", "stop_pct": None, "park_pct": park}}
@@ -467,11 +466,6 @@ def window_rules(cfg: Config) -> dict[str, dict[str, Any]]:
     return account(cfg)["windows"]
 
 
-def window_kind(rules: dict[str, dict[str, Any]], name: str) -> str | None:
-    """A window's kind; a window that is not built in has none (recorded only)."""
-    return (rules.get(name) or {}).get("kind")
-
-
 def parse_windows(data: Any) -> list[dict[str, Any]]:
     """The windows an allowance reading names: the generic `{windows: [{name, pct, resets_at}]}`, or the
     legacy shape (`{<name>: {utilization, resets_at}}`, e.g. five_hour and seven_day). A window whose
@@ -489,46 +483,18 @@ def parse_windows(data: Any) -> list[dict[str, Any]]:
     return out
 
 
-def _binding(wins: list[dict[str, Any]], rules: dict[str, dict[str, Any]], kind: str,
-             lim: Any, prev: str | None) -> dict[str, Any] | None:
-    """The window of `kind` that gates, stably (§25.2): among the windows at or past their threshold
-    (`lim(window)`), the previous sample's window while it is one of them, else the first by name; with
-    none past, the one nearest its threshold, the previous one while it is as near, ties by name;
-    without thresholds, the highest figure. None when no window of the kind has a figure."""
-    cands = sorted((w for w in wins if w.get("pct") is not None and window_kind(rules, w["name"]) == kind),
-                   key=lambda w: w["name"])
-    if not cands:
-        return None
-    past = [w for w in cands if lim(w) is not None and w["pct"] >= lim(w)]
-    if past:
-        return next((w for w in past if w["name"] == prev), past[0])
-    with_lim = [w for w in cands if lim(w)]
-    pool, score = (with_lim, lambda w: w["pct"] / float(lim(w))) if with_lim else (cands, lambda w: w["pct"])
-    best = max(score(w) for w in pool)
-    near = [w for w in pool if score(w) >= best - 1e-9]
-    return next((w for w in near if w["name"] == prev), near[0])
-
-
-def project(cfg: Config, wins: list[dict[str, Any]], q: Path | None = None,
-            prev: dict[str, Any] | None = None) -> dict[str, Any]:
-    """The sample's fields from its windows: the gating weekly window into seven_day/resets_at (with its
-    name), the gating session window into five_hour/five_hour_resets_at (with its name). A weekly window's
-    threshold is its checkpoint in force (decisions for that window included, when `q` is given)."""
-    rules = window_rules(cfg)
-    def stop(w: dict[str, Any]) -> float | None:
-        return checkpoint(cfg, q, w.get("resets_at"), w["name"]) if q is not None else rules[w["name"]].get("stop_pct")
-    wk = _binding(wins, rules, "weekly", stop, (prev or {}).get("weekly_window"))
-    ss = _binding(wins, rules, "session", lambda w: rules[w["name"]].get("park_pct"), (prev or {}).get("session_window"))
-    def reset_of(kind: str) -> Any:  # a weekly or session reading with no figure still keeps its reset (legacy)
-        return next((w.get("resets_at") for w in sorted(wins, key=lambda w: w["name"])
-                     if window_kind(rules, w["name"]) == kind and w.get("resets_at")), None)
+def project(wins: list[dict[str, Any]]) -> dict[str, Any]:
+    """The sample's fields from its windows: `seven_day` (the weekly window) into seven_day/resets_at, `five_hour`
+    (the session window) into five_hour/five_hour_resets_at, each with its name when it has a figure; a window
+    with no figure keeps its reset. A window that is not built in is recorded in `windows` and otherwise ignored."""
+    wk = next((w for w in wins if w["name"] == "seven_day"), None)
+    ss = next((w for w in wins if w["name"] == "five_hour"), None)
     rec: dict[str, Any] = {"five_hour": ss and ss["pct"], "seven_day": wk and wk["pct"],
-                           "resets_at": wk.get("resets_at") if wk else reset_of("weekly"),
-                           "five_hour_resets_at": ss.get("resets_at") if ss else reset_of("session"),
-                           "windows": wins}
-    if wk:
+                           "resets_at": wk and wk.get("resets_at"),
+                           "five_hour_resets_at": ss and ss.get("resets_at"), "windows": wins}
+    if wk and wk["pct"] is not None:
         rec["weekly_window"] = wk["name"]
-    if ss:
+    if ss and ss["pct"] is not None:
         rec["session_window"] = ss["name"]
     return rec
 
@@ -695,7 +661,7 @@ def _record(cfg: Config, q: Path, t: float, wins: list[dict[str, Any]], ok: bool
     """Append the product's sample of a run of the command, and emit `allowance/sample`. A failed run
     is the unknown sample, never zero (a window with no figure keeps its reset), with `failed`, its exit
     and any `retry_after_s`."""
-    row: dict[str, Any] = {"at": _utc(t), **project(cfg, wins, q, latest_good(q))}
+    row: dict[str, Any] = {"at": _utc(t), **project(wins)}
     if not ok:
         row.update({"failed": True, "exit": code, **({"retry_after_s": retry} if retry is not None else {})})
     row.update(extra or {})
@@ -713,7 +679,7 @@ def _reuse(cfg: Config, q: Path, kept: Any) -> dict[str, Any] | None:
     mine = latest_good(q)
     if at is None or not good(wins) or (mine is not None and (_when(mine.get("at")) or 0) >= at):
         return None
-    return _append(q, {"at": _utc(at), **project(cfg, wins, q, mine), "reused": True})
+    return _append(q, {"at": _utc(at), **project(wins), "reused": True})
 
 
 def _load_cache(path: Path) -> dict[str, Any]:
@@ -832,22 +798,20 @@ class CheckpointStop(QueueError):
 
 
 def weekly_over(cfg: Config, q: Path, row: dict[str, Any] | None, t: float) -> tuple[dict[str, Any], float] | None:
-    """§25.3 on the latest good sample: the first weekly window, by name, at or past its own checkpoint
-    while its reset is still ahead (one with no reset time only while the sample is in force); None when none."""
+    """§25.3 on the latest good sample: the `seven_day` window, when at or past its checkpoint while its reset is
+    still ahead (one with no reset time only while the sample is in force); None when not."""
     if row is None:
         return None
-    rules, live = window_rules(cfg), fresh(row, t)
-    for w in sorted(_row_windows(row), key=lambda w: w["name"]):
-        pct = _num_or_none(w.get("pct"))
-        if pct is None or window_kind(rules, w["name"]) != "weekly":
-            continue
-        rt = _ts(w.get("resets_at"))
-        if (rt is None and not live) or (rt is not None and rt <= t):
-            continue
-        cp = checkpoint(cfg, q, w.get("resets_at"), w["name"])
-        if cp is not None and pct >= cp:
-            return w, cp
-    return None
+    live = fresh(row, t)
+    w = next((w for w in _row_windows(row) if w["name"] == "seven_day"), None)
+    pct = _num_or_none((w or {}).get("pct"))
+    if w is None or pct is None:
+        return None
+    rt = _ts(w.get("resets_at"))
+    if (rt is None and not live) or (rt is not None and rt <= t):
+        return None
+    cp = checkpoint(cfg, q, w.get("resets_at"), w["name"])
+    return (w, cp) if cp is not None and pct >= cp else None
 
 
 def checkpoint_stop(cfg: Config, q: Path, read: dict[str, Any]) -> CheckpointStop | None:
@@ -923,7 +887,7 @@ RESET_DROP_PP = 20.0
 def counter_resets(q: Path, resets_at: Any, window: str | None = None) -> list[str]:
     """The times of the samples, in the weekly window `window` (default seven_day) ending `resets_at`, at
     which the counter reset early: its % fell by RESET_DROP_PP or more since the previous known sample of
-    the same window. Samples whose gating weekly window is another one are not compared."""
+    the same window. Samples whose weekly window is another one are not compared."""
     out: list[str] = []
     prev: dict[str, Any] | None = None
     for r in _jsonl(q / "board" / "allowance.jsonl"):
@@ -1060,14 +1024,11 @@ FIRE_SLACK_S = 120  # `--fire` un-parks a task whose planned resume is this clos
 WAKES = "session-wakes.jsonl"
 
 
-def session_settings(cfg: Config, rec: dict[str, Any] | None = None) -> tuple[float | None, float, int]:
-    """(park %, or None when the park is off; wake-arm %; wake margin in seconds), defaults filled in.
-    With a sample, the park % is its gating session window's (`park_pct`, §25.4 the usage windows)."""
+def session_settings(cfg: Config) -> tuple[float, float, int]:
+    """(park %; wake-arm %; wake margin in seconds), defaults filled in: the park is 95% of the session window
+    (§25.4)."""
     acct = account(cfg)
-    # the park % is the window's rule now (§25.4), not one stored in the sample
-    park = acct["windows"].get(wname(rec, "session"), {}).get("park_pct") if rec and rec.get("session_window") \
-        else acct["park_pct"]
-    return (park, acct["wake_arm_pct"], acct["wake_margin_s"])
+    return (acct["park_pct"], acct["wake_arm_pct"], acct["wake_margin_s"])
 
 
 def _ts(v: Any) -> float | None:
@@ -1192,17 +1153,17 @@ def session_gate(cfg: Config, q: Path, tid: str, step: str) -> list[str]:
     """§25.4: when the latest good sample (§25.1) shows the session window at or past the park % and its
     reset still ahead (with no reset time, only while that sample is in force), park `tid` and refuse
     (exit 6); otherwise lift any park the task had once the window is free (the reading in force shows it
-    known and under the park, or no 5-hour limit; the latest good sample's reset has passed; or the park is
-    off), and warn from the arm % while no wake is armed for this window. With no good sample whose window
-    is still open nothing parks. Best effort: any failure but the park itself is a warning (`session_step`)."""
+    known and under the park, or no 5-hour limit; or the latest good sample's reset has passed), and warn
+    from the arm % while no wake is armed for this window. With no good sample whose window is still open
+    nothing parks. Best effort: any failure but the park itself is a warning (`session_step`)."""
     rec = latest_good(q)
     t = now()  # the one clock (§25.1)
     live = rec if fresh(rec, t) else None
-    park, arm, margin = session_settings(cfg, rec)
+    park, arm, margin = session_settings(cfg)
     five = _num_or_none((rec or {}).get("five_hour"))
     reset = (rec or {}).get("five_hour_resets_at")
     rt = _ts(reset)
-    if park is not None and five is not None and five >= park and (rt is not None and rt > t or rt is None and live):
+    if five is not None and five >= park and (rt is not None and rt > t or rt is None and live):
         if rt is not None:
             planned = _utc(wake_time(rt, margin))
         else:  # a retry: a live retry park keeps its time, so a refusal never pushes it out again
@@ -1232,15 +1193,15 @@ def session_gate(cfg: Config, q: Path, tid: str, step: str) -> list[str]:
             "Lead: `ccp allowance session-wake --sample`, and arm the wake it prints", PARK_EXIT)
     out = []
     # lifted only when the window is free: the reading in force shows it known and under the park %, the
-    # latest good sample's reset has passed, or the park is off. With none in force a live park is kept
+    # latest good sample's reset has passed. With none in force a live park is kept
     from ccp.parallel import no_five_hour_limit  # noqa: PLC0415
     # §25.2: a weekly-only reading means no 5-hour limit (since 2026-10-31): the window is free
-    free = park is None or (live is not None and five is not None and five < park) or (rt is not None and rt <= t) \
+    free = (live is not None and five is not None and five < park) or (rt is not None and rt <= t) \
         or no_five_hour_limit(live)
     for x in [tid, *(_held_others(cfg, q, tid, parked_too=True) if free else [])]:  # §16.5 rule 6: all held lift too
         if free and clear_park(cfg, q, x):
             out.append(f"{x}: the 5-hour park is lifted" + (f" (the window is at {five:g}%)" if five is not None else ""))
-    if park is not None and five is not None and five >= arm and rt is not None and rt > t \
+    if five is not None and five >= arm and rt is not None and rt > t \
             and armed_wake(q, reset, t) is None:
         out.append(f"5-hour window at {five:g}%: no session wake armed; tell the lead to arm one "
                    "(`ccp allowance session-wake`)")
@@ -1273,7 +1234,7 @@ def session_wake(cfg: Config, q: Path, sample: bool = False, rearm: bool = False
     if sample:
         reading(cfg, q)
     last = latest_good(q) or {}  # §25.1: the window, reset and park of the latest good sample
-    park, arm_pct, margin = session_settings(cfg, last or None)
+    park, arm_pct, margin = session_settings(cfg)
     t = now()
     five, reset = _num_or_none(last.get("five_hour")), last.get("five_hour_resets_at")
     rt = _ts(reset)
@@ -1290,8 +1251,6 @@ def session_wake(cfg: Config, q: Path, sample: bool = False, rearm: bool = False
     arm = False
     if not account(cfg)["allowance_cmd"]:  # §25.1: nothing to sample, with --sample or without
         why = "no allowance_cmd in the machine file: no allowance sample can be taken (SPEC §25.1)"
-    elif park is None:
-        why = "the session park % is null: the session park and wake are off"
     elif not last.get("at"):
         why = "no allowance sample yet (run with --sample)"
     elif wt is None and five is None:
@@ -1329,9 +1288,6 @@ def session_armed(cfg: Config, q: Path) -> dict[str, Any]:
     """`ccp allowance session-wake --armed`: the lead records the wake it armed, the one `session-wake`
     prints now. A second record for the same window (or retry time) is not written."""
     from ccp.queue import actor  # noqa: PLC0415
-    park, _arm, _margin = session_settings(cfg, latest_good(q))
-    if park is None:
-        raise QueueError("the session park % is null: the session park and wake are off", 2)
     w = session_wake(cfg, q)
     if not w.get("wake_at"):
         raise QueueError("no 5-hour reset ahead in the latest sample: run `ccp allowance session-wake --sample` "
@@ -1357,7 +1313,7 @@ def session_fire(cfg: Config, q: Path) -> dict[str, Any]:
     reading(cfg, q)
     t = now()
     rec = in_force(q, t)
-    park, _arm, _margin = session_settings(cfg, rec or latest_good(q))  # the reading's window
+    park, _arm, _margin = session_settings(cfg)
     five = (rec or {}).get("five_hour")
     rt = _ts((rec or {}).get("five_hour_resets_at"))
     waiting = parked(q)
@@ -1365,12 +1321,11 @@ def session_fire(cfg: Config, q: Path) -> dict[str, Any]:
                            "park_pct": park, "unparked": [], "still_parked": []}
     from ccp.parallel import no_five_hour_limit  # noqa: PLC0415
     # §25.4: a weekly-only reading means no 5-hour limit (since 2026-10-31): every park lifts
-    reset = park is not None and (five is not None and five < park or rt is not None and rt <= t
-                                  or no_five_hour_limit(rec))
+    reset = five is not None and five < park or rt is not None and rt <= t or no_five_hour_limit(rec)
     if not reset:
         out["reset"] = False
-        out["instruction"] = ("the 5-hour window has not reset yet" if five is not None and park is not None else
-                              "the 5-hour reading is unknown" if park is not None else "the session park is off") \
+        out["instruction"] = ("the 5-hour window has not reset yet" if five is not None else
+                              "the 5-hour reading is unknown") \
             + ": nothing was un-parked. Arm the next wake as `wake` says"
         out["wake"] = session_wake(cfg, q, rearm=True)
         return out

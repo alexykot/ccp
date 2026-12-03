@@ -188,9 +188,8 @@ AUTH_CHECK_DEFAULTS: dict[str, Any] = {"probes": [], "timeout_seconds": 60}
 # parking at `session_park_pct`) and the lead's expected model and effort are `models.lead`'s (§24.5): neither
 # has a key, and a plane.json that sets `windows` or `design_seat` is told it is removed (`KEY_OUTCOMES`).
 TELEMETRY_DEFAULTS: dict[str, Any] = {"allowance_cmd": None, "allowance_stop_weekly": None,
-                                      # §25.4 the session park: claim and prompt park the task at this 5-hour %
-                                      # (null: no park, no wake, no 5-hour modelling in the forecast); the
-                                      # lead arms a wake from `arm_pct`, at the window's reset plus `margin_s`
+                                      # §25.4 the session park: claim and prompt park the task at this 5-hour %;
+                                      # the lead arms a wake from `arm_pct`, at the window's reset plus `margin_s`
                                       "session_park_pct": 95, "session_wake_arm_pct": 50, "session_wake_margin_s": 180}
 # §25.3, §8.3: the weekly stop the machine file's `allowance_stop_weekly` defaults to, in percent.
 ALLOWANCE_STOP_WEEKLY_DEFAULT = 90

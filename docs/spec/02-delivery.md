@@ -1294,7 +1294,7 @@ allowed only when all hold; otherwise it refuses with exit 7, naming the rule an
    (a task that says `parallel: true` meets none). A task meeting an exclusive entry runs beside
    tasks that do not.
 5. The account's session-window usage, in the reading in force (the latest good reading no older
-   than 15 minutes, §25.1), is below the session ceiling (the gating session window, §25). A
+   than 15 minutes, §25.1), is below the session ceiling (the session window, §25). A
    reading whose weekly figure is known but has no session figure means the account has no
    session limit: the rule passes. With no reading in force, a second claim refuses; a failed read
    is never judged. `ccp tasks next` judges this rule on the reading in force and, with none,
