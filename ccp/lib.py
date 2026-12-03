@@ -5,7 +5,7 @@ It validates and appends events, holds the work.json lock and the shared constan
 values only read, never written (`WAIT_READ_ONLY`, `LEGACY_EVENT_TYPES`, `LEGACY_ACTORS`: house rule E9; a test,
 `tests/test_event_registry.py`, holds the contracts' enums to the written values plus these), and folds a task's events
 into its timers. The board (`ccp board`, SPEC §28) is the status; the older snapshot and its scripts are retired
-(SPEC §23.4).
+(ADR-0034 D7).
 
 The timers (`wall_hours`, `wait_hours`, `work_hours`) are SPEC §23.3's.
 """

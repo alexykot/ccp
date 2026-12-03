@@ -147,5 +147,7 @@ citations; no clash.
   `observability.md` cite `ADR-0034 D7` alone; `orientation.md`'s managed-copies section is one sentence.
 - Tests: `test_promptaudit` checks that an audit holds no property the contract marks deprecated (E9's writers emit
   only the current value); `test_contract_writers` checks that an audit holding both old fields still validates.
+- Fix round 1 (review MINOR 1): `ccp/lib.py`'s module docstring cited the cut §23.4 sentence for the
+  snapshot's retirement; it now cites `ADR-0034 D7`, as `board.md` and `observability.md` do.
 
 ## Verification notes
