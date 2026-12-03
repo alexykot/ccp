@@ -118,10 +118,8 @@ ARCHITECT_DEFAULTS: dict[str, Any] = {
     # and a product turns the check off by setting it to False.
     "shape_adrs": False,
     "shape_from_task": None,
-    # Refactor lane (§20). "deps": a refactor joins a scope only when a scope task depends on it;
-    # true: every scope; false: only a scope that names it.
+    # Refactor lane (§20): a refactor joins a scope only when a scope task depends on it.
     "refactor_every": 4,
-    "refactor_in_scope": "deps",
     # The run (§19.7) and its triage (§19.8).
     "call_timeout_minutes": 45,
     "max_new_tasks": 5,
@@ -433,9 +431,9 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("telemetry", TELEMETRY_DEFAULTS, ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s")),
     ("parallel", PARALLEL_DEFAULTS, ("session_ceiling_pct",)),
     ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share")),
-    # the architect seat's tuning figures and refactor mode, and the board's refresh interval
+    # the architect seat's tuning figures, and the board's refresh interval
     ("architect", ARCHITECT_DEFAULTS, ("max_days", "drift_ratio", "grace_tasks", "triage_grace_tasks",
-                                       "refactor_in_scope", "call_timeout_minutes")),
+                                       "call_timeout_minutes")),
     ("board", BOARD_DEFAULTS, ("refresh_minutes",)),
 )
 KEY_OUTCOMES.update({f"{block}.{key}": Outcome(REMOVED, why=f"a constant in code, {_as_json(defaults[key])}")
@@ -448,6 +446,8 @@ ENDED = frozenset(f"{block}.{key}" for block, _, keys in _ENDED_KEYS for key in 
 _TALLY_WHY = "a result file gives ran, cached and cached_tests (§14.3)"
 KEY_OUTCOMES.update({f"suite.summary.{k}": Outcome(REMOVED, why=_TALLY_WHY)
                      for k in ("ran_re", "cached_re", "cached_tests_re")})
+KEY_OUTCOMES["architect.refactor_in_scope"] = Outcome(REMOVED, why="a refactor joins the scope a task depending on it "
+                                                                   "starts (§20.4)")
 KEY_OUTCOMES["task_log.index"] = Outcome(REMOVED, why="every product keeps the generated index (§5.7)")
 KEY_OUTCOMES["package_docs.no_delivery_ids"] = Outcome(REMOVED, why="a package doc never names a delivery id (§21.3)")
 KEY_OUTCOMES["estimate.path_suffixes"] = Outcome(REMOVED, why="the estimator's own suffix list")

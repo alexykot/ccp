@@ -105,7 +105,7 @@ def rotation_due(q: Path, slot: str, w: dict[str, Any] | None = None) -> dict[st
     after = rotation_knobs()
     base = {"slot": slot, "tasks_done": done, "after_tasks": after, "rotate": cmd}
     if done >= after:
-        return {**base, "trigger": "tasks", "why": f"its tasks_done {done} reached the task limit, {after}"}
+        return {**base, "why": f"its tasks_done {done} reached the task limit, {after}"}
     return None
 
 
@@ -138,7 +138,7 @@ def rotation_step_left(w: dict[str, Any], slot: str) -> dict[str, Any] | None:
 def rotation_check(holder: str = "runner") -> dict[str, Any]:
     """§10.2 step 4, §18.2 `ccp tasks rotation-due`: whether `holder`'s rotation is due, by the rule claim
     enforces (`rotation_due`), so the idle hook lets a due runner idle rather than restating the rule.
-    `{"due": false, "slot": ...}`, or `{"due": true, ...}` with the trigger and the rotation to run. With
+    `{"due": false, "slot": ...}`, or `{"due": true, ...}` with the rotation to run. With
     several runners, a holder that is no runner slot refuses (exit 2), as claim does."""
     q = root()
     w = load_work(q)

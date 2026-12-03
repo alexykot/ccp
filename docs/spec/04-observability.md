@@ -129,9 +129,6 @@ its task file is resolved, never a blocker; the board lists it as queue-against-
 | `auth/status.json` | `ccp tasks claim` and `ccp auth check`, running `auth_check.probes` |
 | `observability/runner-idle.json`, `observability/runner-idle-inputs.jsonl` | the `TeammateIdle` hook (its block counter; whitelisted input fields) |
 
-The queue may still hold a `spec-maintainer.lock` written before the `claude-session` maintainer was
-removed; nothing writes or reads it.
-
 ### 23.8 The prompt audit
 
 - Before every worker launch the plane owns, an audit of the prompt is written to
@@ -551,8 +548,8 @@ gates nothing.
 - **From workers:** `ccp report` records the report's `Suite:` line and friction lines from the report
   itself; `ccp health record` and `note` stay for other numbers the product names in
   `architect.metrics`. Every append to `metrics.jsonl` holds `metrics.jsonl.lock`.
-- **Runner rotation** (§10.2 step 4): the runner slots whose rotation is due and not recorded, each
-  with its trigger and the rotate command, and the ledger's rotations (`runner`/`rotate` events)
+- **Runner rotation** (§10.2 step 4): the runner slots whose rotation is due and not recorded, each with the
+  rotate command, and the ledger's rotations (`runner`/`rotate` events)
   against the tasks done (distinct tasks moved to `done`); `rotation` in `--json`.
 - **Small tasks:** the share of the tasks merged in the window whose diff (lines added plus deleted,
   summed over all of a task's merges in the window) is strictly fewer than the plane's small-task line count,

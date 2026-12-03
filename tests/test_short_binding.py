@@ -218,7 +218,7 @@ class Limits(BindingDir):
         work = {"status": "running", "runner_tasks_done": 4, "runner_spawned_at": "2026-01-01T00:00:00Z"}
         (self.queue / "work.json").write_text(json.dumps(work))
         due = lifecycle.rotation_due(self.queue, "runner")
-        self.assertEqual((due["trigger"], due["after_tasks"], due["tasks_done"]), ("tasks", 4, 4))
+        self.assertEqual((due["after_tasks"], due["tasks_done"]), (4, 4))
         (self.queue / "work.json").write_text(json.dumps({**work, "runner_tasks_done": 3}))
         self.assertIsNone(lifecycle.rotation_due(self.queue, "runner"))
 

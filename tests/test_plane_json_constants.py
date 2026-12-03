@@ -29,7 +29,8 @@ CONSTANTS = {
 }
 # The ended keys whose constant went once nothing read it: plain removed keys saying what applies.
 UNREAD = ("suite.summary.ran_re", "suite.summary.cached_re", "suite.summary.cached_tests_re", "task_log.index",
-          "package_docs.no_delivery_ids", "estimate.path_suffixes", "gate.cut_line_seconds")
+          "package_docs.no_delivery_ids", "estimate.path_suffixes", "gate.cut_line_seconds",
+          "architect.refactor_in_scope")
 # Removed keys with no constant left in a dict: nothing reads them.
 PLAIN_REMOVED = ("prompts.keep_body", "prompts.audit_keep_days", "telemetry.windows", "telemetry.design_seat",
                  "usage.advice.window_hours", *UNREAD)
@@ -213,12 +214,11 @@ class EndedKeys(unittest.TestCase):
         self.assertNotIn("unknown key", err)
 
     def test_a_value_the_checks_once_refused_is_ignored_with_the_same_warning(self):
-        cfg, err = load({"architect": {"max_days": 0, "drift_ratio": -1, "refactor_in_scope": "never",
-                                       "call_timeout_minutes": "x"}, "board": {"refresh_minutes": 0}})
-        self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"],
-                          cfg.architect["refactor_in_scope"], cfg.board["refresh_minutes"]),
+        cfg, err = load({"architect": {"max_days": 0, "drift_ratio": -1, "call_timeout_minutes": "x"},
+                          "board": {"refresh_minutes": 0}})
+        self.assertEqual((cfg.architect["max_days"], cfg.architect["drift_ratio"], cfg.board["refresh_minutes"]),
                          (config.ARCHITECT_DEFAULTS["max_days"], config.ARCHITECT_DEFAULTS["drift_ratio"],
-                          config.ARCHITECT_DEFAULTS["refactor_in_scope"], config.BOARD_DEFAULTS["refresh_minutes"]))
+                          config.BOARD_DEFAULTS["refresh_minutes"]))
         self.assertIn("architect.max_days is removed and ignored", err)
 
     def test_a_summary_that_is_not_an_object_names_only_the_keys_a_product_may_set(self):

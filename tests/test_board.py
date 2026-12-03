@@ -104,7 +104,7 @@ class Board(ToolkitFixture, unittest.TestCase):
         code, body, out, err = self.ccp("board", "build", root=self.main)
         self.assertEqual(code, 0, out + err)
         rw = json.loads(Path(body["board"]).read_text())["now"]["refactors_waiting"]
-        self.assertEqual((rw["count"], rw["ids"], rw["oldest_task_id"], rw["mode"]), (2, ["0003-old", "0004-new"], "0003-old", "deps"))
+        self.assertEqual((rw["count"], rw["ids"], rw["oldest_task_id"]), (2, ["0003-old", "0004-new"], "0003-old"))
         self.assertGreater(rw["oldest_age_days"], 40)
         self.assertIn("refactors waiting 2 outside the scope, oldest 0003-old", self.ccp("board", "status", root=self.main)[2])
         self.assertIn("Refactors waiting", Path(body["page"]).read_text())

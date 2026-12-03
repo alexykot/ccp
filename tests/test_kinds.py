@@ -198,9 +198,6 @@ class RefactorDeps(unittest.TestCase):
         self.p.task(tid, status)
         front(self.p, tid, 'spec_refs: ["S1"]', 'kind: refactor\nrule_refs: ["E1"]')
 
-    def test_deps_is_the_default(self):
-        self.assertEqual(self.p.cfg.architect["refactor_in_scope"], "deps")
-
     def test_only_a_refactor_a_scope_task_depends_on_joins_the_scope(self):
         self.refactor("0001-r-unrelated")
         self.refactor("0002-r-needed")
