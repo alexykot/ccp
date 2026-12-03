@@ -13,7 +13,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
-from ccp import cli, tasklog, verify
+from ccp import cli, tasklog
 from tests.helpers import GIT_ENV, Product, as_lead
 from tests.git_helpers import git
 from tests.toolkit_fixture import ToolkitFixture
@@ -73,6 +73,11 @@ Something true for the user.
 
 
 CONTRACT = '{\n  "description": "An older description.",\n  "type": "object"\n}\n'
+
+
+def passages_of(text: str) -> list[tuple[int, str]]:
+    """`tasklog.signed_blocks` without the file each block names: (line number in the file, passage)."""
+    return [(n, passage) for n, passage, _ in tasklog.signed_blocks(text)]
 
 
 def contract_scope(above: str, current: str = "CURRENT:\n> An older description.\n") -> str:
@@ -263,7 +268,7 @@ class SpecText(unittest.TestCase):
 
     def test_the_passages_are_read_from_the_scope_only(self):
         text = (self.p.root / "docs/delivery/tasks/0001-signed.md").read_text()
-        self.assertEqual([p for _, p in verify.signed_passages(text)], [PASSAGE])
+        self.assertEqual([p for _, p in passages_of(text)], [PASSAGE])
 
     def rule_changes(self, scope: str, section: str) -> None:
         """The task carries `scope` as its Scope and `section` after it, committed on the branch."""
@@ -301,13 +306,13 @@ class SpecText(unittest.TestCase):
         text = (self.p.root / "docs/delivery/tasks/0001-signed.md").read_text()
         text = text.replace("## Scope\n", f"## Rule changes, signed\n\nPROPOSED:\n> {PASSAGE}\n\n## Scope\n", 1)
         at = text.splitlines().index("## Rule changes, signed") + 3
-        self.assertEqual(verify.signed_passages(text), [(at, PASSAGE)])
+        self.assertEqual(passages_of(text), [(at, PASSAGE)])
 
     def test_only_a_heading_that_begins_rule_changes_is_read_besides_the_scope(self):
         text = (self.p.root / "docs/delivery/tasks/0001-signed.md").read_text()
         text = text.replace("## dod_checks\n", "## Proposed rule changes\n\nPROPOSED:\n> Not signed here.\n\n"
                                                "## Rule changesets\n\nPROPOSED:\n> Nor here.\n\n## dod_checks\n", 1)
-        self.assertEqual([p for _, p in verify.signed_passages(text)], [PASSAGE])
+        self.assertEqual([p for _, p in passages_of(text)], [PASSAGE])
 
     def test_a_task_with_a_rule_changes_section_and_no_block_names_both_places(self):
         self.rule_changes("## Scope\n\n- **In:** the code.\n", "## Rule changes\n\n- none.\n")

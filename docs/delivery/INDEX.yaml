@@ -1848,7 +1848,7 @@ tasks:
     depends_on: []
     path: tasks/0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields.md
   - id: 0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections
-    status: pending
+    status: done
     title: Module-level names nothing reads go (nine with no reference, six only tests read, the tests pointed at what the code calls), the task-kind check drops the branches only a patched constant reached with that patched test, and dod/standing.yaml cites the sections it means and drops its retired parameters
     depends_on: []
     path: tasks/0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections.md

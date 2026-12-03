@@ -96,9 +96,9 @@ class Defaults(unittest.TestCase):
 
     def test_defaults_match_what_the_modules_always_used(self):
         self.assertEqual(tasklog.NAME_RE.pattern, r"^(\d{4})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$")
-        self.assertEqual(adr.FILE_RE.match("0001-x.md").group(1), "0001")
-        self.assertEqual(reviewpoints.ID_RE.pattern, r"^(?:R[1-9][0-9]*)$")
-        self.assertEqual(config.RULE_ID_RE.pattern, r"^(?:E[0-9]+)$")
+        self.assertEqual(refs.DEFAULT.adr_file_re.match("0001-x.md").group(1), "0001")
+        self.assertEqual(refs.DEFAULT.review_point_re.pattern, r"^(?:R[1-9][0-9]*)$")
+        self.assertEqual(refs.DEFAULT.rule_id_re.pattern, r"^(?:E[0-9]+)$")
 
 
 class Validate(unittest.TestCase):

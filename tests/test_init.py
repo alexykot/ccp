@@ -762,12 +762,13 @@ class OriginHost(InitCase):
     def host(self, url):
         self.git("remote", "add", "origin", url)
         try:
-            return ccp_init.origin_host(self.repo)
+            url = ccp_init.origin_url(self.repo)
+            return ccp_init.url_host(url) if url else None
         finally:
             self.git("remote", "remove", "origin")
 
     def test_the_host_of_each_url_form(self):
-        self.assertIsNone(ccp_init.origin_host(self.repo))
+        self.assertIsNone(ccp_init.origin_url(self.repo))
         for url, host in (("https://GitHub.com/o/r", "github.com"), ("git@github.com:o/r.git", "github.com"),
                           ("github.com:o/r", "github.com"), ("ssh://git@gitlab.example:2222/o/r", "gitlab.example"),
                           ("/srv/git/r.git", ""), ("../r.git", ""), ("file:///srv/git/r.git", ""),

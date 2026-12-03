@@ -53,7 +53,6 @@ from typing import Any
 from ccp import refs
 from ccp.config import REVIEW_POINTS_DEFAULTS, Config
 
-ID_RE = refs.DEFAULT.review_point_re  # the default; a product may set ids.review_point (refs.py)
 TOKEN_RE = re.compile(r"^[A-Za-z0-9._-]{1,32}$")  # a legacy value `migrate --from` accepts
 STATUSES = ("planned", "current", "closed")
 KEYS = ("id", "name", "goal", "status", "opened", "closed")

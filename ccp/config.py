@@ -169,7 +169,6 @@ WT_FIELDS = ("task_id", "nnnn", "kind", "seat", "tag", "worktree", "main_checkou
 # §10.5: the merge `ccp tasks close` runs (null = the PR host's merge, pinned to the head: ccp/prhost.py).
 # `behind_tip_ignore` (§16.5 rule 4): paths whose commits on the tip do not make a head behind it.
 MERGE_DEFAULTS: dict[str, Any] = {"command": None, "behind_tip_ignore": []}
-MERGE_FIELDS = ("pr", "head_sha", "task_id")
 # §4.5, §15.5, ADR-0040 D5: the PR host's adapter (ccp/prhost.py); `merge.command` overrides its merge under either.
 PR_HOST_ADAPTERS = ("github", "local")
 PR_HOST_DEFAULTS: dict[str, Any] = {"adapter": "github"}
@@ -310,7 +309,6 @@ PROVER_KEYS = {"name", "command", "skips"}
 PROVER_REVIEW = "review"  # the step a prover's `skips` names for the review of a fix round (§15.2)
 ACCEPT_CACHE_DEFAULTS: dict[str, Any] = {"max_age_days": None, "cold_tasks": [], "review": False}
 SKIP_REVIEW_KEYS = {"paths", "proof"}
-SKIP_REVIEW_FIELDS = ("task_id", "reviewed", "head", "from")
 # §20.6 `ccp mutate`: `command` runs one named test (a shell template naming `{test}`, filled in
 # shell-quoted; null, the default, means unset: `ccp mutate` runs the language pack's test command followed
 # by the test id, and refuses where the pack has none); `timeout_seconds` bounds one run of it (a mutant
@@ -678,7 +676,6 @@ SUITE_STAGE_KEYS = {"name", "cmd"}
 PLANE_DOCS_STAGE = "plane-docs"
 _INTS = {"rules_max_lines": 1, "every_n_tasks": 1, "notes_due": 1, "refactor_every": 0, "max_new_tasks": 0}
 _STR_LISTS = ("probes", "metrics", "shape_only_dirs", "private_dirs")
-RULE_ID_RE = refs.DEFAULT.rule_id_re  # the default house-rule id; a product may set ids.rule (refs.py)
 PROJECT_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # §4.5: the `autoCompactWindow` `ccp init` writes into a product's `.claude/settings.json` when it has none. A
 # binding that still sets `lead.auto_compact_window` has that value written instead, with a warning (§29.3).

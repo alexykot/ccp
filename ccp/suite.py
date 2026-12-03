@@ -397,13 +397,6 @@ def _pump(src: Any, fd: int, counter: _Counter, tee: _Tee | None = None) -> None
         pass
 
 
-def resolve_argv(cfg: Config | None, lane: str | None, command: list[str] | None) -> list[str]:
-    """The argv to run, for a single-command run. A command after `--` runs whatever else is wrong, but on
-    a lane plane.json gives stages, which takes none (§14.2)."""
-    stages = resolve_stages(cfg, lane, command)
-    return stages[0]["argv"]
-
-
 def self_argv() -> list[str]:
     """This `ccp` itself, as a command: its `bin/ccp` under this interpreter, else `python -m ccp`."""
     exe = Path(__file__).resolve().parent.parent / "bin" / "ccp"
