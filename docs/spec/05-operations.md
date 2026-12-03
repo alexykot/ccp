@@ -68,8 +68,6 @@ A release can land while a task is in flight, so:
 
 - Templates, briefs, prompts and product docs say `ccp`, never a path to the plane. `ccp prompt` and
   the agent definitions do not print the plane's path.
-- `.control-plane/` and the old `vendor` command are retired: no product carries a vendored copy of
-  the plane.
 
 ### 29.5 Knobs
 

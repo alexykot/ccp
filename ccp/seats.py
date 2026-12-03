@@ -319,7 +319,7 @@ def _headless(cfg: Config, q: Path, team: str, recent: dict[str, Any], now: floa
     rows, claimed = [], set()
     exp = None
     for state, lock_name, label, tag in (("architect.json", "architect.lock", "architect", "architect-{mode}"),
-                                         # A reader of old records: the retired docs-audit seat's state (§19.12).
+                                         # A reader of old records: the retired docs-audit seat's state (ADR-0034 D5).
                                          ("docs-audit.json", "docs-audit.lock", "docs audit", "docs-audit")):
         st = read_json(q / state, {}) or {}
         reviews = st.get("reviews") if isinstance(st, dict) else None

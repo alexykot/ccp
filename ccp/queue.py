@@ -480,8 +480,8 @@ QUEUE_OWNED = frozenset({
     "architect.lock",           # §11.2, §19.3: the architect-run lock
     "auth",                     # §30.1: auth/status.json
     "board",                    # §28: the board, its history and the usage and allowance series (§24, §25)
-    "docs-audit.json",          # §19.12: the retired docs-audit seat's state, still read as an old record
-    "docs-audit.lock",          # §19.12: its lock, read beside it
+    "docs-audit.json",          # ADR-0034 D5: the retired docs-audit seat's state, still read as an old record
+    "docs-audit.lock",          # ADR-0034 D5: its lock, read beside it
     "durable",                  # §5.7: an older layout's INDEX.yaml copy, still read as a fallback
     "escalations",              # §17.9: gates
     "estimates",                # §26.2: estimate records

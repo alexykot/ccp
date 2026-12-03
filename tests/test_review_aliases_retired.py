@@ -1,4 +1,4 @@
-"""ADR-0034 D5: the older architecture-review and docs-audit aliases are retired (SPEC §19.12).
+"""ADR-0034 D5: the older architecture-review and docs-audit aliases are retired.
 A queue that still holds the aliases' state files, reports and events builds its board and its health
 as before."""
 from __future__ import annotations

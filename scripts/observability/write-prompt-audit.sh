@@ -181,8 +181,6 @@ obj = {
     "session_id": os.environ.get("SESSION_ID") or None,
     "resume": os.environ.get("RESUME") == "true",
     "argv": argv,
-    "env_stripped": ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
-    "wallet": "prepaid_oauth",
     "git_head": os.environ.get("GIT_HEAD") or None,
     "worktree": os.environ.get("WORKTREE") or None,
     "durable_task_path": os.environ.get("DURABLE") or None,

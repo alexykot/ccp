@@ -204,7 +204,7 @@
       "deprecated": true
     },
     "architecture_review": {
-      "description": "Removed and ignored (SPEC §19.12, §29.3): read by nothing. Delete it.",
+      "description": "Removed and ignored (ADR-0034 D5, SPEC §29.3): read by nothing. Delete it.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
