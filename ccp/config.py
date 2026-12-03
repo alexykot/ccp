@@ -38,7 +38,7 @@ TASK_LOG_DEFAULTS: dict[str, Any] = {
     # At least one of these must be non-empty: a task that cites nothing is not traceable. An accepted ADR decision
     # is as traceable as a SPEC section, so neither list is required on its own (§5.4).
     "refs_any": ["spec_refs", "adr_refs"],
-    # SPEC §5: the canonical sections, required by default; a product may require more.
+    # SPEC §5: the canonical sections, each required.
     "sections": ["Intent", "Context (not checked)", "Scope", "dod_checks",
                  "Implementation notes", "Verification notes"],
     # SPEC §5.5, §20.4: per kind, the ref lists it cites one of (`refs_any`, default the task log's)
@@ -1657,8 +1657,8 @@ def _known(keys: Any, *, old: str = "", **nested: Any) -> dict[str, Any]:
 # shape. A key outside it is unknown: `load` ignores it with a warning and `ccp docs check` refuses it.
 _BLOCK_KEYS: dict[str, Any] = {
     "task_log": _known(TASK_LOG_DEFAULTS, old="task_log"),
-    "package_docs": _known(PACKAGE_DOCS_DEFAULTS, old="package_docs", rules={n: None if k is None else _known(sorted(k))
-                                                         for n, k in DOC_RULES.items()}),
+    "package_docs": _known(PACKAGE_DOCS_DEFAULTS, old="package_docs",
+                           rules={n: None if k is None else _known(sorted(k)) for n, k in DOC_RULES.items()}),
     "architect": _known(ARCHITECT_DEFAULTS, checks=_Each(_known(CHECK_KEYS)), budgets=_Each(_known(BUDGET_KEYS))),
     "prompts": _known(PROMPTS_DEFAULTS, old="prompts"),
     "reconcile": _known(RECONCILE_DEFAULTS, log=_known(sorted(RECONCILE_LOG_KEYS))),

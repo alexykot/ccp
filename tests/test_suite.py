@@ -1080,14 +1080,14 @@ class Digest(unittest.TestCase):
                "modules_cached_re": r"^\S+: \d+ modules? ran, (\d+) cached"}
         tests, fields = counts_of(b"Ran 1 test in 0.1s\ng: 2 modules ran, 5 cached\n", old)
         self.assertEqual((fields["ran"], fields["cached"]), (None, None))
+        tests, fields = counts_of(b"Ran 2 tests in 0.1s\nran 5\ncached 7\n",
+                                  {"ran_re": r"^ran (\d+)", "cached_re": r"^cached (\d+)"})
+        self.assertEqual((tests, fields["ran"], fields["cached"]), (2, None, None))
 
     def test_the_ended_summary_keys_a_config_holds_are_read_as_their_constants(self):
-        held = {"ran_re": r"^ran (\d+)", "cached_re": r"^cached (\d+)", "tail_lines": 3, "max_chars": 1000}
-        scfg = suite._summary_cfg(product(held))
+        scfg = suite._summary_cfg(product({"tail_lines": 3, "max_chars": 1000}))
         self.assertEqual((scfg["tail_lines"], scfg["max_chars"]),
                          (config.SUITE_SUMMARY_DEFAULTS["tail_lines"], config.SUITE_SUMMARY_DEFAULTS["max_chars"]))
-        tests, fields = counts_of(b"Ran 2 tests in 0.1s\nran 5\ncached 7\n", held)
-        self.assertEqual((tests, fields["ran"], fields["cached"]), (2, None, None))
 
     def test_an_all_cached_gate_counts_zero_tests_ran_and_its_cached_tests(self):
         # no unittest ran, so the result file gives no test count

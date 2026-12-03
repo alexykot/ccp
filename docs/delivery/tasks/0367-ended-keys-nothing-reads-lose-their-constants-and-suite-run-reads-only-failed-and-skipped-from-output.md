@@ -140,5 +140,9 @@ schema's deprecated properties. **With 0370**: both change how the ended keys ar
 - Context's SPEC premise: `git grep -n 'cut_line_seconds\|no_delivery_ids\|path_suffixes\|cached_tests_re' --
   docs/spec` prints `docs/spec/02-delivery.md:779` (at `dd76bb1c` too), the §14.3 line naming `cached_tests_re` a
   removed key, so the no-SPEC-change conclusion holds.
+- Fix round 1 (review NITs): `TASK_LOG_DEFAULTS["sections"]`'s comment no longer says a product may require more
+  (an ended constant); the `ran_re`/`cached_re` half of `test_suite`'s ended-summary-keys test moved into
+  `test_the_removed_knob_names_are_ignored`, since those two are now plain removed keys, leaving the ended test with
+  `tail_lines` and `max_chars`; `_BLOCK_KEYS["package_docs"]` is re-wrapped under 120 columns.
 
 ## Verification notes
