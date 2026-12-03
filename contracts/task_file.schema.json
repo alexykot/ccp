@@ -35,7 +35,7 @@
     "kind": {
       "type": "string",
       "default": "feature",
-      "description": "A key of plane.json task_log.kinds (default feature, refactor); read with the architect seat on, for tasks from its adoption point (§19.11, §20)"
+      "description": "One of the plane's kinds, `TASK_LOG_DEFAULTS[\"kinds\"]` (feature, the default, and refactor); read with the architect seat on, for tasks from its adoption point (§19.11, §20)"
     },
     "depends_on": {
       "type": "array",

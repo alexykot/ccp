@@ -257,7 +257,7 @@ def binding_step(binding: dict[str, Any] | None) -> dict[str, Any] | None:
         return None
     for f in found:
         f["change"] = binding_change(f)
-    return {"task": BINDING_STEP, "title": "binding keys the plane removed or made constants",
+    return {"task": BINDING_STEP, "title": "binding keys the plane removed",
             "adopt": BINDING_STEP, "required": False, "check": NOT_TAKEN,
             "change": "; ".join(f["change"] for f in found), "proposals": [], "keys": found}
 

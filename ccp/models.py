@@ -50,8 +50,8 @@ def model_for(cfg: Config, role: str, task: dict[str, Any] | None = None, estima
     """The alias of `role`'s model in the product: plane.json `models.<role>`, else the plane's default (§2.4).
     For the implementer and a `task` (its front matter), the arm that applies: `implementer_refactor` for a
     task of kind `refactor`, else `implementer_small` when `estimate_s` (the task's estimated seconds) is at
-    most `workers.small_estimate_minutes`, else `implementer`. A deprecated `workers.implementer_model` arm
-    applies where `models` does not set that arm."""
+    most 30 minutes (the plane's constant, `WORKERS_DEFAULTS`), else `implementer`. A deprecated
+    `workers.implementer_model` arm applies where `models` does not set that arm."""
     from ccp.config import WORKERS_DEFAULTS  # noqa: PLC0415
     w = cfg.workers or {}
     if role == "implementer" and task is not None:

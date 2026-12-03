@@ -12,7 +12,7 @@ a review point so that we have a clear arrangement of scope." And: "we should no
 point names out of the air." So the register is the product's file, written by the task-log owner
 with the operator; the plane reads it and never makes up an entry.
 
-**The register** is `review_points.file` in plane.json (default `docs/delivery/review-points.yaml`):
+**The register** is `docs/delivery/review-points.yaml` (the plane's constant, `REVIEW_POINTS_DEFAULTS`):
 
     review_points:
       - id: R8

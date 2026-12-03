@@ -146,7 +146,7 @@ once per area, not once per finding:
   area, into **one task per area** (a package, a command, a doc set), aiming at a few hundred
   changed lines. `ccp health` shows the share of merged tasks under 100 changed lines.
 - The task declares the **union of the findings' paths** in `paths` and carries **one `dod_check`
-  per finding**. An area with more findings than `max_checks` (default 6) fills a second task.
+  per finding**. An area with more findings than 6, the most checks a task holds, fills a second task.
 - **Every finding is still fixed**: bundling changes how many tasks there are, never what is done.
 - A finding that changes stored data or a contract keeps its own task, as the `task` row says.
 

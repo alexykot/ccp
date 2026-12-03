@@ -12,7 +12,7 @@ Non-normative notes behind SPEC §10. The rules are in `docs/spec/04-observabili
   `board/history/<date>.json`. `ccp board status` prints the summary and exits 1 on a blocker:
   a task waiting, a gate or question open, a stale source while the runner runs, or the allowance
   at its checkpoint. `ccp board install|uninstall|timer` manage a per-project launchd timer
-  (`<prefix>.control-plane.board.<project_id>`, the prefix from `CCP_LAUNCHD_PREFIX`, default `dev.ccp`; every `board.refresh_minutes`) that runs
+  (`<prefix>.control-plane.board.<project_id>`, the prefix from `CCP_LAUNCHD_PREFIX`, default `dev.ccp`; every 5 minutes, the plane's constant) that runs
   `ccp --root <product> board build --quiet` from the run checkout.
 - **The model** folds the queue (work.json, open runs, waits, gates, questions, proposals),
   `ccp usage`'s fold (now also tokens per day per seat), `ccp health`'s spans and

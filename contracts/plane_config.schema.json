@@ -941,12 +941,12 @@
     "models": {
       "type": "object",
       "additionalProperties": false,
-      "description": "SPEC §2.4: each role's model, an alias the Agent call's `model` accepts. A role left out takes the plane's default. The implementer's model is chosen per task: `implementer_refactor` for a task of kind refactor (it wins), `implementer_small` for a task whose estimate is at most `workers.small_estimate_minutes`, else `implementer`; its fix, merge and ruling rounds take the same model. A worker's Agent call carries `model` only when the role's model for the task is not its agent definition's.",
+      "description": "SPEC §2.4: each role's model, an alias the Agent call's `model` accepts. A role left out takes the plane's default. The implementer's model is chosen per task: `implementer_refactor` for a task of kind refactor (it wins), `implementer_small` for a task whose estimate is at most 30 minutes (the plane's constant), else `implementer`; its fix, merge and ruling rounds take the same model. A worker's Agent call carries `model` only when the role's model for the task is not its agent definition's.",
       "properties": {
         "lead": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "opus", "description": "The design seat's model: `ccp init` writes it into the product's .claude/settings.json when no `model` is set there, and never overwrites one."},
         "runner": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "sonnet"},
         "implementer": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "opus"},
-        "implementer_small": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "sonnet", "description": "The implementer's model for a task whose estimate is at most `workers.small_estimate_minutes`."},
+        "implementer_small": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "sonnet", "description": "The implementer's model for a task whose estimate is at most 30 minutes (the plane's constant)."},
         "implementer_refactor": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "sonnet", "description": "The implementer's model for a task of kind refactor."},
         "reviewer": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "opus"},
         "verifier": {"type": "string", "enum": ["sonnet", "opus", "haiku", "fable"], "default": "sonnet"},

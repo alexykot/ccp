@@ -458,7 +458,8 @@ def load(cfg: Config, override: str | None = None) -> tuple[list[dict[str, Any]]
         if meta.get("id") and meta["id"] != ids.adr_id(num):
             errs.append(f"{rel}: id {meta['id']!r} does not match the file's number ({ids.adr_id(num)})")
         if meta.get("status") and meta["status"] not in statuses:
-            errs.append(f"{rel}: status {meta['status']!r} is not one of {', '.join(statuses)} (adr.statuses)")
+            errs.append(f"{rel}: status {meta['status']!r} is not one of {', '.join(statuses)}"
+                        " (the plane's, `ADR_DEFAULTS`)")
         if meta.get("date") and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(meta["date"])):
             errs.append(f"{rel}: date {meta['date']!r} is not YYYY-MM-DD")
         if meta.get("status") == "superseded" and not _as_list(meta.get("superseded_by")):
@@ -1098,12 +1099,12 @@ def _reindex(cfg: Config) -> None:
 def _transition(cfg: Config, meta: dict[str, Any], to: str) -> None:
     statuses = ADR_DEFAULTS["statuses"]
     if to not in statuses:
-        raise AdrError(f"{to!r} is not one of {', '.join(statuses)} (adr.statuses)")
+        raise AdrError(f"{to!r} is not one of {', '.join(statuses)} (the plane's, `ADR_DEFAULTS`)")
     frm = str(meta.get("status") or "")
     allowed = ADR_DEFAULTS["transitions"].get(frm, [])
     if to not in allowed:
-        raise AdrError(f"{meta['_path']}: {frm or '(none)'} → {to} is not allowed "
-                       f"(adr.transitions: {frm or '(none)'} → {', '.join(allowed) or 'nothing'})", 1)
+        raise AdrError(f"{meta['_path']}: {frm or '(none)'} → {to} is not allowed (the plane's transitions, "
+                       f"`ADR_DEFAULTS`: {frm or '(none)'} → {', '.join(allowed) or 'nothing'})", 1)
 
 
 def _refuse_proposed_prerequisites(cfg: Config, meta: dict[str, Any]) -> None:
