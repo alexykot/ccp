@@ -96,6 +96,8 @@ class PromptAudit(ToolkitFixture, unittest.TestCase):
         self.assertLessEqual(set(audit), set(schema["properties"]))
         self.assertLessEqual(set(schema["required"]), set(audit))
         self.assertNotIn("prompt_body", schema["required"])
+        deprecated = {k for k, prop in schema["properties"].items() if prop.get("deprecated")}
+        self.assertEqual(set(audit) & deprecated, set())  # the writer emits only current fields (E9)
 
     def test_a_stray_actor_in_the_env_audits_as_the_runner(self):
         with mock.patch.dict(os.environ, {"ACTOR": "nobody"}):

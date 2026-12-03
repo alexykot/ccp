@@ -1698,7 +1698,6 @@ runner's subagent and reports by message and file (§15).
 - **A credit quota park** (`quota_class` other than `session`) has no wake of its own: the lead
   re-checks every task parked on quota at its next session start and resumes those whose quota has
   recovered.
-- The twelve-hour runaway backstop is retired (ADR-0032).
 
 ### 18.5 Not covered, and permission prompts
 

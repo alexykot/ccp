@@ -15,8 +15,6 @@
     "session_id",
     "resume",
     "argv",
-    "env_stripped",
-    "wallet",
     "git_head",
     "worktree",
     "durable_task_path",
@@ -76,13 +74,16 @@
       "items": {
         "type": "string"
       },
-      "description": "Names of env vars stripped before launch. Values must never appear."
+      "deprecated": true,
+      "description": "Never written now; an audit written before task 0368 may hold it (the names of the env vars stripped before launch). Nothing reads it."
     },
     "wallet": {
       "type": "string",
       "enum": [
         "prepaid_oauth"
-      ]
+      ],
+      "deprecated": true,
+      "description": "Never written now; an audit written before task 0368 may hold it. Nothing reads it."
     },
     "git_head": {
       "type": [

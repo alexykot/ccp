@@ -29,7 +29,7 @@ Seat ids are the three of §18.3: `task-runner`, `task-verifier` and `design-sea
 #### The retired snapshot
 
 The older snapshot (`now.json`, `STATUS.md`) and its scripts (`rebuild-now.sh`, `status.sh`) are
-retired (SPEC §23.4, ADR-0034 D7): nothing writes or reads them, and an old copy left in a queue is
+retired (ADR-0034 D7): nothing writes or reads them, and an old copy left in a queue is
 ignored. The board (`board/board.json`, built by `ccp board build`, §28) is the status, and
 `ccp board status` its terminal summary.
 
@@ -49,8 +49,6 @@ Contract: `contracts/prompt_audit.schema.json`.
   "session_id": "uuid|null",
   "resume": false,
   "argv": ["claude", "-p", "…"],
-  "env_stripped": ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ANTHROPIC_AUTH_TOKEN"],
-  "wallet": "prepaid_oauth",
   "git_head": "sha",
   "worktree": "/path",
   "durable_task_path": "docs/delivery/tasks/….md",

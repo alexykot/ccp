@@ -28,7 +28,7 @@ left room, and walk-throughs. The SPEC states the rules; nothing here overrides 
 ## The retired review kinds
 
 The architecture review and the docs audit, and their aliases `scripts/architecture-review.sh` and
-`ccp docs audit`, are retired (SPEC §19.12, ADR-0034 D5). Nothing writes their records any more,
+`ccp docs audit`, are retired (ADR-0034 D5). Nothing writes their records any more,
 but an older queue may still hold them, and the board and `ccp health` read it as before:
 `architecture-review.json` and `docs-audit.json` (a `running` docs-audit record still shows as a
 headless seat), `reviews/ar-*` and `reviews/da-*`, and the `architecture_review` and `docs_audit`
