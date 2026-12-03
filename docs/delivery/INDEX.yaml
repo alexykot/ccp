@@ -1827,3 +1827,28 @@ tasks:
     title: Every reader of an ended constant takes it from its block's defaults dict, with no fallback literal or second module constant, and the tests derive the ended keys from config.ENDED and KEY_OUTCOMES instead of restating the registry, its values and per-task key lists
     depends_on: []
     path: tasks/0370-ended-constants-are-read-from-one-place-and-the-tests-derive-the-ended-keys-from-the-registry.md
+  - id: 0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95
+    status: pending
+    title: The allowance judges one weekly window (seven_day) and one session window (five_hour), with no stable choice among several of a kind, and the session park is always 95%, with no null-park branch in the park, the wake or the forecast, as the operator signed for §25.2, §25.4 and §26.5
+    depends_on: []
+    path: tasks/0371-the-allowance-has-one-weekly-and-one-session-window-and-the-park-is-always-95.md
+  - id: 0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin
+    status: pending
+    title: The plane reads no managed copy, as §9.5 says: agent definitions, the architect skill and the triage and spec-maintainer protocols come from the plugin, the hooks take no managed-copy arguments, every worker prompt stops naming docs/delivery/CONTROL-PLANE.md, and the fixtures and hook tests use the plugin path, with §9.1, §17.2, §19.3 and §19.7 for the operator to sign
+    depends_on: []
+    path: tasks/0372-the-plane-reads-no-managed-copy-agents-skills-protocols-and-hooks-come-from-the-plugin.md
+  - id: 0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes
+    status: pending
+    title: The post-R42 sweep - the last two readers of ended keys take them from their defaults dicts and three functions lose their unread cfg, ccp mutate's per-mutant lines end its output when both streams share a pipe and a line of more than nine digits is refused, constant_override shows the value set as JSON, and the descriptions, comments, design notes and tests that still treat ended keys or retired text as current are corrected
+    depends_on: []
+    path: tasks/0373-the-post-r42-sweep-ended-keys-read-from-their-dicts-mutate-output-ends-with-its-mutant-lines-and-stale-text-goes.md
+  - id: 0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields
+    status: pending
+    title: The SPEC stops restating single removed keys and a lock file nothing writes (§5.7, §14.3, §17.2, §20.4, §23.7), leaving §29.3 and the schema as their record, and the board's refactor mode and the rotation's trigger, each with one possible value, are dropped with refactor_in_scope's constant, as the operator signs
+    depends_on: []
+    path: tasks/0374-the-spec-drops-its-removed-key-notes-and-the-board-and-rotation-drop-their-one-value-fields.md
+  - id: 0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections
+    status: pending
+    title: Module-level names nothing reads go (nine with no reference, six only tests read, the tests pointed at what the code calls), the task-kind check drops the branches only a patched constant reached with that patched test, and dod/standing.yaml cites the sections it means and drops its retired parameters
+    depends_on: []
+    path: tasks/0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections.md

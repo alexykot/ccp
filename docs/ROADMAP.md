@@ -97,25 +97,12 @@ All reshape phases have landed.
     `standing` record move into `ccp/runnerscope.py` and `ccp/gateledger.py`, each branch then tested on plain
     values; the pins are `refusing(gateledger.closed, g)` before `gate ask-operator` and `_runner_scope`'s
     `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys, R42's to
-    `ar-20261203T013536Z-6c2a`'s findings and the signed items of `ar-20261201T043621Z-0ea1`).
+    `ar-20261203T013536Z-6c2a`'s findings and the signed items of `ar-20261201T043621Z-0ea1`, R43's to
+    `ar-20261203T094014Z-c7b0`'s findings, R42's follow-ups and `ar-20261203T013536Z-6c2a` F01, signed).
   - `ar-20261201T043621Z-0ea1` F05: the binding resolver still falls back to `QUEUE_ROOT/project.yaml`, the retired
     queue copy. At that triage most bound queues still held one, each superseded by a binding. Trigger: no bound
     queue holds a `project.yaml` a binding does not supersede, and R41's constant tasks are merged; then a task
     drops the fallback and the tests' queue copies.
-  - `ar-20261203T013536Z-6c2a` F01, signed by the operator (2026-12-03, question 1 (a)): with `telemetry.windows` and
-    `session_park_pct` ended (0363), `ccp/usage.py`'s stable choice among several windows of a kind and the null-park
-    branches in `ccp/usage.py` (among them `free = park is None or` at `ccp/usage.py:1238`, `dd76bb1c`) and
-    `ccp/forecast.py` go with their tests, keeping the reading of recorded samples and
-    decisions that name a window and of a reading with no session figure. §25.2's first two bullets become "- The
-    **weekly** window has a stop (§25.3) and the **session** window a park (§25.4)." and "- `seven_day` gates as the
-    weekly window and `five_hour` as the session window. Their figures and resets are recorded in the sample's
-    `seven_day`/`resets_at` and `five_hour`/`five_hour_resets_at`, with their names (`weekly_window`,
-    `session_window`); every reading in this part reads those fields, and the sample keeps the full `windows` list. A
-    window with no figure keeps its reset."; §25.4's park opens "- **The park.** 95% of the session window. `ccp tasks
-    claim`"; §26.5's pauses open "- **Session pauses.** For the session window: its percentage per weekly percentage"
-    (the CURRENT text is in that review record). The task also rewords the remaining "gating" mentions in §25.3,
-    §25.4 and §26.5 to match, as a §31.1 description of the signed change. Signed, tasked at the next triage with a
-    free slot.
   - `ar-20261203T013536Z-6c2a`, the operator's question 4: 0368 keeps a prompt audit's `env_stripped` and `wallet` as
     deprecated read-only properties of `contracts/prompt_audit.schema.json`, an E9 alias, so an audit written before
     it still validates. Trigger: 0368 is merged and no bound queue's `prompts/` holds an audit with either field;
