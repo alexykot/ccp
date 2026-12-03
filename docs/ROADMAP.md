@@ -98,7 +98,9 @@ All reshape phases have landed.
     values; the pins are `refusing(gateledger.closed, g)` before `gate ask-operator` and `_runner_scope`'s
     `check_task_ids` call. Trigger: a triage with a free slot (R41's went to the constant keys, R42's to
     `ar-20261203T013536Z-6c2a`'s findings and the signed items of `ar-20261201T043621Z-0ea1`, R43's to
-    `ar-20261203T094014Z-c7b0`'s findings, R42's follow-ups and `ar-20261203T013536Z-6c2a` F01, signed).
+    `ar-20261203T094014Z-c7b0`'s findings, R42's follow-ups and `ar-20261203T013536Z-6c2a` F01, signed; R44's
+    `ar-20261203T142044Z-e7ee` triage left two slots free, the lead preferring fewer tasks while that pass's F01
+    loop stands).
   - `ar-20261201T043621Z-0ea1` F05: the binding resolver still falls back to `QUEUE_ROOT/project.yaml`, the retired
     queue copy. At that triage most bound queues still held one, each superseded by a binding. Trigger: no bound
     queue holds a `project.yaml` a binding does not supersede, and R41's constant tasks are merged; then a task

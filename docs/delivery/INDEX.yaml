@@ -1852,3 +1852,18 @@ tasks:
     title: Module-level names nothing reads go (nine with no reference, six only tests read, the tests pointed at what the code calls), the task-kind check drops the branches only a patched constant reached with that patched test, and dod/standing.yaml cites the sections it means and drops its retired parameters
     depends_on: []
     path: tasks/0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections.md
+  - id: 0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes
+    status: pending
+    title: A review point whose tasks all cite an architect pass calls no closing pass, its tasks still counting toward the cadence, with §19.6 trigger 2 for the operator to sign; and the test module asserting that retired managed copies stay retired goes, its one live check moving to the architect tests
+    depends_on: []
+    path: tasks/0376-a-scope-of-architect-pass-fixes-calls-no-closing-pass-and-the-retired-copy-test-module-goes.md
+  - id: 0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go
+    status: pending
+    title: The post-R43 sweep - a usage window's rule keeps only the stop its readers take, with §25.2's opening for the operator to sign and its stale forecast clause reworded, a block's removed keys are known from its place in the key map, the ten tests repeating the removed-key registry test go, a weekly figure at its checkpoint is pinned as over, and the refactor capacity comment says what its key does
+    depends_on: []
+    path: tasks/0377-the-post-r43-sweep-window-rules-keep-only-their-stop-removed-keys-are-known-from-their-place-and-repeated-ignore-tests-go.md
+  - id: 0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is
+    status: pending
+    title: Three functions only tests call and calibrate.model's unread cfg go, a --revert range of more than nine digits is refused with exit 2 instead of a traceback, and the telemetry and plugin design notes state what the receiver, the settings and the plugin do now, with no superseded rule, former location, removed key or wrong section
+    depends_on: []
+    path: tasks/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.md
