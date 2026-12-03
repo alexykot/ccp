@@ -444,7 +444,7 @@ _ENDED_KEYS: tuple[tuple[str, dict[str, Any], tuple[str, ...]], ...] = (
     ("suite", SUITE_DEFAULTS, ("log_keep_days", "roles")),
     ("mutate", MUTATE_DEFAULTS, ("timeout_seconds",)),
     ("notify", NOTIFY_DEFAULTS, ("timeout_seconds",)),
-    # 0363: the session park and wake figures, the parallel session ceiling and the advice's thresholds
+    # the session park and wake figures, the parallel session ceiling and the advice's thresholds
     ("telemetry", TELEMETRY_DEFAULTS, ("session_park_pct", "session_wake_arm_pct", "session_wake_margin_s")),
     ("parallel", PARALLEL_DEFAULTS, ("session_ceiling_pct",)),
     ("usage.advice", USAGE_DEFAULTS["advice"], ("cache_5m_share", "context_tokens", "coordination_share")),
