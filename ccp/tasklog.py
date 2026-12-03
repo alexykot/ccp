@@ -627,7 +627,7 @@ def _check_kind(cfg: Config, t: dict[str, Any], rel: str) -> list[str]:
         return errs
     need = kind_refs(cfg, kind)
     if not any(_as_list(t.get(k)) for k in need):
-        errs.append(f"{rel}: a {kind} cites " + " or ".join(REF_LABELS.get(k, k) for k in need) ))
+        errs.append(f"{rel}: a {kind} cites " + " or ".join(REF_LABELS.get(k, k) for k in need))
     for r in _as_list(t.get("rule_refs")):
         if not refs.ids(cfg).is_rule_id(r):
             errs.append(f"{rel}: rule_refs entry {r!r} is not a house-rule id ({refs.ids(cfg).rule_shape})")
