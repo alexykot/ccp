@@ -1,7 +1,7 @@
 ---
 task_id: 0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections
 title: Module-level names nothing reads go (nine with no reference, six only tests read, the tests pointed at what the code calls), the task-kind check drops the branches only a patched constant reached with that patched test, and dod/standing.yaml cites the sections it means and drops its retired parameters
-status: pending
+status: done
 kind: refactor
 depends_on: []
 review_refs: ["ar-20261203T094014Z-c7b0#F04", "ar-20261203T094014Z-c7b0#F07", "ar-20261203T094014Z-c7b0#F09"]
@@ -112,3 +112,5 @@ lines and logic; no clash.
   `project_params` are gone.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #455 head `bddafb0` (squash `a444848`): APPROVE. Passed: code-01, code-02, doc-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0375-unused-names-go-the-kind-check-drops-its-unreachable-branches-and-the-standing-dod-cites-the-right-sections.json.
+
