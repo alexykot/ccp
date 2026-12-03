@@ -143,4 +143,17 @@ line, this task the architect card); recorded as a clash.
 
 ## Implementation notes
 
+- Premises re-measured at `12ceb0e0`: every figure the Context holds is unchanged (the two `(cfg.usage ...)` lines, the 13
+  `gate_limits`/`settings`/`small_tasks` lines, no `flush`, the 3 schema lines, 1 tasklog line, 2 `23.4` lines, 2 doc lines,
+  5 copied constants, 3 `the value '` lines).
+- `quality._architect_view` keeps the key order of `settings`; the live three come from the loaded block, the four ended from
+  `ARCHITECT_DEFAULTS`.
+- The refusal of a line of more than nine digits is `MAX_LINE_DIGITS` in `ccp/mutate.py`, checked in `parse` before `int()`; it
+  says the old text does not start on that line, as `_once` does for a line the file lacks. A `--together` part is parsed by
+  the same function, so it is refused the same way. Narrowest reading: leading zeros count as digits.
+- `test_gate_time`'s "a value a product sets is ignored" now loads the product with the `gate` block and compares
+  `gate_limits()` with the constants (the function takes no config any more).
+- `test_machine_account`'s `TheConstants.test_unset_each_is_the_constant_and_says_nothing` still holds its four literal
+  figures; the Context leaves it in place.
+
 ## Verification notes
