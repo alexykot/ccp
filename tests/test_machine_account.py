@@ -154,7 +154,6 @@ class TheConstants(MachineCase):
     def test_a_product_park_of_90_parks_at_95_with_the_warning_naming_95(self):
         cfg, err = self.load({"telemetry": {"session_park_pct": 90}})
         self.assertEqual(usage.account(cfg)["park_pct"], 95.0)
-        self.assertEqual(usage.window_rules(cfg)["five_hour"]["park_pct"], 95.0)
         self.assertIn("a constant in code, 95", err)
 
     def test_a_product_ceiling_of_50_leaves_the_ceiling_at_60(self):

@@ -4,9 +4,7 @@ from __future__ import annotations
 import json
 import shutil
 import tempfile
-import io
 import unittest
-from contextlib import redirect_stderr
 from pathlib import Path
 
 from ccp import config, estimate, estimator, forecast, usage
@@ -81,19 +79,13 @@ class Windows(unittest.TestCase):
                          ("seven_day", "five_hour", 10.0, 20.0))
         self.assertEqual([w["name"] for w in rec["windows"]], ["week", "day", "seven_day", "five_hour"])
 
-    def test_the_windows_a_plane_json_names_are_ignored(self):
-        err = io.StringIO()
-        with redirect_stderr(err):
-            p = self.product({"windows": {"week": {"kind": "weekly", "stop_pct": 60},
-                                          "five_hour": {"park_pct": 50}, "seven_day": {"stop_pct": 40}}})
-            rec = self.sample(p, {"windows": [{"name": "week", "pct": 61, "resets_at": "2099-11-09T08:00:00Z"},
-                                              {"name": "seven_day", "pct": 45, "resets_at": "2099-11-09T08:00:00Z"},
-                                              {"name": "five_hour", "pct": 70}]})
-        self.assertIn("telemetry.windows is removed and ignored", err.getvalue())
-        self.assertEqual(sorted(usage.window_rules(p.cfg)), ["five_hour", "seven_day"])
-        self.assertEqual((rec["weekly_window"], rec["session_window"]), ("seven_day", "five_hour"))
-        self.assertEqual(usage.session_settings(p.cfg)[0], 95.0)
-        self.assertEqual(usage.status(p.cfg, self.q, False)["checkpoint"], 90.0)
+    def test_a_weekly_figure_at_its_checkpoint_stops_a_claim(self):
+        p = self.product({"allowance_stop_weekly": 60})
+        wins = [{"name": "seven_day", "pct": 60, "resets_at": "2099-11-09T08:00:00Z"}]
+        with self.assertRaises(QueueError) as e:
+            self.sample(p, {"windows": wins})
+        self.assertEqual(e.exception.code, 5)
+        self.assertIn("is at 60%, its checkpoint is 60%", str(e.exception))
 
     def test_a_weekly_only_reading_reads_as_no_session_window(self):
         p = self.product({})

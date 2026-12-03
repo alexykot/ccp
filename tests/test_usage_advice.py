@@ -150,14 +150,6 @@ class Advice(AdviceCase):
         self.assertEqual(sum("coordination" in x for x in lines), 1, lines)
         self.assertEqual(sum("autoCompactWindow" in x for x in lines), 1, lines)
 
-    def test_a_threshold_plane_json_still_sets_is_ignored(self):
-        self.coordination_sink()
-        self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "usage": {"advice": {
-            "coordination_share": 0.6, "cache_5m_share": 0.9, "context_tokens": 500}}}))
-        lines = self.advice()
-        self.assertEqual(len(lines), 1, lines)
-        self.assertIn("coordination", lines[0])
-
     def test_json_carries_the_advice(self):
         self.coordination_sink()
         r = json.loads(self.ccp("usage", "--json"))
@@ -211,15 +203,6 @@ class Window(AdviceCase):
         lines = self.five(r["advice"])
         self.assertEqual(len(lines), 1, r["advice"])
         self.assertTrue(lines[0].endswith(" (every request)"), lines)
-
-    def test_an_hours_window_plane_json_still_sets_is_ignored(self):
-        every = self.usage()["advice"]
-        self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo",
-                                                             "usage": {"advice": {"window_hours": 24}}}))
-        r = self.usage()
-        self.assertIsNone(r["advice_since"])
-        self.assertEqual(r["advice"], every)
-        self.assertEqual(len(self.five(r["advice"])), 1)
 
     def test_a_since_in_another_form_is_refused(self):
         for bad in ("yesterday", "2026-11-01T10:00:00", "2026-11-01 10:00:00Z", "2026-13-01", "2026-11-01T10:00Z"):

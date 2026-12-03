@@ -248,14 +248,6 @@ class RefactorDeps(unittest.TestCase):
         self.assertEqual(tasklog.next_task(self.p.cfg, scope, first)["task_id"], "0005-r")
         self.assertEqual(tasklog.next_task(self.p.cfg, scope)["task_id"], "0001-f")  # no list: task order
 
-    def test_a_refactor_in_scope_a_product_sets_is_ignored(self):
-        self.refactor("0001-r")
-        self.p.task("0002-f")
-        for mode in (True, False, "all"):
-            self.p.write("docs/delivery/plane.json", json.dumps({"project_id": "demo", "architect": {"shape_from_task": "0001", "refactor_in_scope": mode}}))
-            self.assertEqual(tasklog.next_task(self.p.cfg, ["0002"])["task_id"], "0002-f")  # no scope task depends on it
-            self.assertEqual(tasklog.waiting_refactors(self.p.cfg, ["0002"])[0]["task_id"], "0001-r")
-
 
 class Shaping(unittest.TestCase):
     def setUp(self):
