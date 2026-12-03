@@ -56,7 +56,7 @@ def parse(root: Path, spec: str, cwd: Path, count: bool = True) -> dict[str, Any
         line = None
         anchored = LINE_RE.fullmatch(old)
         if anchored:
-            if len(anchored.group(1)) > MAX_LINE_DIGITS:  # no file has such a line, and int() refuses a long run of digits
+            if len(anchored.group(1).lstrip("0")) > MAX_LINE_DIGITS:  # no file has such a line, and int() refuses a long run of digits
                 raise QueueError(f"mutant {spec!r}: the old text does not start on line {anchored.group(1)} of "
                                  f"{rel}; a mutant names one place", 2)
             line, old = int(anchored.group(1)), anchored.group(2)

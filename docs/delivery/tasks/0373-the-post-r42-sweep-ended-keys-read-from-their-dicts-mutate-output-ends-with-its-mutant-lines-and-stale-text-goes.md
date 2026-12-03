@@ -150,10 +150,18 @@ line, this task the architect card); recorded as a clash.
   `ARCHITECT_DEFAULTS`.
 - The refusal of a line of more than nine digits is `MAX_LINE_DIGITS` in `ccp/mutate.py`, checked in `parse` before `int()`; it
   says the old text does not start on that line, as `_once` does for a line the file lacks. A `--together` part is parsed by
-  the same function, so it is refused the same way. Narrowest reading: leading zeros count as digits.
+  the same function, so it is refused the same way. Narrowest reading: leading zeros count as digits (changed in fix round 1,
+  below).
 - `test_gate_time`'s "a value a product sets is ignored" now loads the product with the `gate` block and compares
   `gate_limits()` with the constants (the function takes no config any more).
 - `test_machine_account`'s `TheConstants.test_unset_each_is_the_constant_and_says_nothing` still holds its four literal
   figures; the Context leaves it in place.
+
+- Fix round 1: the review's MINOR is fixed (the `assertNotIn("'nine'", ...)` in `test_the_value_set_is_shown_as_json_beside_the_constant`
+  is gone: the `assertIn` already pins the JSON form) and its first NIT (that test builds the constant's text from
+  `config._as_json(config.BOARD_DEFAULTS["refresh_minutes"])`, not a copied `(5)`). The second NIT is taken: `parse` counts the
+  digits of a line after `lstrip("0")`, so `calc.py:0000000002:...` names line 2 as it did before the PR, and a run of zeros
+  with no digit after it is line 0 for `int()`; the refusal still comes before `int()`. The two follow-ups
+  (`calibrate.model`'s unread `cfg`, `_ranges`' unbounded `int()`) are left alone as the runner asked.
 
 ## Verification notes

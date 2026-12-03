@@ -228,8 +228,8 @@ class Constants(unittest.TestCase):
         notes: list[str] = []
         config.constant_override(CONSTANT_KEY, "nine", notes=notes, where="the binding")
         self.assertEqual(len(notes), 1)
-        self.assertIn(f'{CONSTANT_KEY} is a constant in code (5); the value "nine" set here still applies', notes[0])
-        self.assertNotIn("'nine'", notes[0])
+        shown = config._as_json(config.BOARD_DEFAULTS["refresh_minutes"])
+        self.assertIn(f'{CONSTANT_KEY} is a constant in code ({shown}); the value "nine" set here still applies', notes[0])
 
     def test_the_constants_own_value_warns_that_the_key_can_be_deleted(self):
         cfg, err = load({"board": {"refresh_minutes": 5}})
