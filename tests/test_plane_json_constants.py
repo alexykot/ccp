@@ -199,8 +199,8 @@ class EndedKeys(unittest.TestCase):
                 else:
                     self.assertEqual(node[name], constant)
                 self.assertEqual(err.count(f": {key} is removed and ignored"), 1, err)
-                self.assertIn(f"{key} is removed and ignored: a constant in code, {json.dumps(constant, sort_keys=True)}",
-                              err)
+                self.assertIn(f"{key} is removed and ignored: a constant in code, {json.dumps(constant, sort_keys=True)}"
+                              "; delete it (SPEC §29.3)", err)
         self.assertNotIn("unknown key", err)
 
     def test_a_value_set_for_a_removed_key_with_no_constant_is_ignored_with_its_reason(self):
@@ -348,12 +348,6 @@ class TheNewDefaults(unittest.TestCase):
             with self.subTest(lead=lead):
                 cfg, _ = load({"models": {"lead": lead}} if lead else {})
                 self.assertEqual(config.design_seat(cfg), {"model": want, "effort": None})
-
-    def test_a_design_seat_the_product_still_sets_is_ignored_with_a_warning(self):
-        cfg, err = load({"telemetry": {"design_seat": {"model": "sonnet", "effort": "high"}},
-                         "models": {"lead": "opus"}})
-        self.assertEqual(config.design_seat(cfg), {"model": "opus", "effort": None})
-        self.assertIn("telemetry.design_seat is removed and ignored", err)
 
     def test_the_advice_compares_the_lead_with_models_lead(self):
         with tempfile.TemporaryDirectory() as d:

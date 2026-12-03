@@ -155,4 +155,12 @@ Measured at `281adec2`:
 
 ## Implementation notes
 
+- Measured premises at 53294301 matched the task's figures: 4 rule lines, 3 `window_rules(` readers, 10 `old="` lines, 1 `gating windows are the same` line, 10 duplicate tests, 1 `delete it (SPEC` line in tests.
+- F06: `usage.account`'s `windows` is `{"seven_day": {"stop_pct": stop}, "five_hour": {"stop_pct": None}}`; `account` and `window_rules` docstrings say so. The three readers are unchanged.
+- F03: `_known` takes no `old`; `_add_old_keys` walks `_BLOCK_KEYS` once after it is built and adds `old_keys(<dotted path>)` to every dict at every path (blocks and nested objects; `_Each` shapes are not walked, as before: their item paths are not fixed). It uses `setdefault`, so a key a block already names keeps its shape.
+- F05: the ten tests are deleted; `EndedKeys.test_a_value_set_for_any_ended_key_is_ignored_with_one_warning` asserts each warning through its `; delete it (SPEC §29.3)` ending. `io` and `redirect_stderr` imports left unused in `tests/test_allowance_windows.py` are dropped.
+- Boundary: `Windows.test_a_weekly_figure_at_its_checkpoint_stops_a_claim`.
+- The `refactor_every` comment reads as ruled. §25.2 carries the two signed passages.
+- Fix round 1: removed `ccp/config.py-E`, a stray backup copy of `ccp/config.py` that BSD `sed -i -E` had left in the commit; it was outside the task's paths and doubled every grep over `ccp/`. No other change.
+
 ## Verification notes

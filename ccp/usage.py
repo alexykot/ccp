@@ -422,8 +422,8 @@ def account(cfg: Config) -> dict[str, Any]:
     """The facts about the Claude account on this machine, the one place that reads them (§25): the
     allowance command (`allowance_cmd`, or None) and the weekly stop (`stop_weekly`, default 90), each the
     machine file's (§8.3) when it sets it, else plane.json's old `telemetry` key; the usage
-    windows (`windows`: each name's rule {kind, stop_pct, park_pct}: the built-in seven_day, weekly, stopping
-    at `stop_weekly`, and five_hour, session, parking at `park_pct`), the session park % (`park_pct`, 95), the
+    windows (`windows`: each name's rule {stop_pct}: seven_day stops at `stop_weekly`, five_hour has no stop, None;
+    the session park is `park_pct` below), the session park % (`park_pct`, 95), the
     wake-arm % and the wake margin in seconds (`wake_arm_pct`, `wake_margin_s`), and
     the parallel session ceiling (`ceiling_pct`, §16.3 rule 5): the plane's constants (`TELEMETRY_DEFAULTS`,
     `PARALLEL_DEFAULTS`)."""
@@ -438,8 +438,8 @@ def account(cfg: Config) -> dict[str, Any]:
         stop = config.ALLOWANCE_STOP_WEEKLY_DEFAULT
     park = float(D["session_park_pct"])
     windows: dict[str, dict[str, Any]] = {
-        "seven_day": {"kind": "weekly", "stop_pct": stop, "park_pct": None},
-        "five_hour": {"kind": "session", "stop_pct": None, "park_pct": park}}
+        "seven_day": {"stop_pct": stop},
+        "five_hour": {"stop_pct": None}}
     return {"allowance_cmd": cmd,
             "stop_weekly": stop,
             "windows": windows,
@@ -462,7 +462,7 @@ def unread_warning() -> str:
 
 
 def window_rules(cfg: Config) -> dict[str, dict[str, Any]]:
-    """Each known window's rule {kind, stop_pct, park_pct}, as `account` builds them."""
+    """Each known window's rule {stop_pct}, as `account` builds them."""
     return account(cfg)["windows"]
 
 
