@@ -836,48 +836,27 @@
           "description": "Merged into `machine.json allowance_stop_weekly` (SPEC §29.3, §8.3): the weekly checkpoint (percent) is the machine's, default 90. Read here, with a warning, while the machine file lacks it; the machine file's value wins."
         },
         "session_park_pct": {
-          "type": [
-            "number",
-            "null"
-          ],
           "default": 95,
           "deprecated": true,
-          "description": "Constant, 95 (SPEC §29.3, §25.4): `ccp tasks claim` and `ccp prompt` refuse (exit 6) and park the task at this 5-hour %. A value set here other than the constant still applies, with a warning, until the key is deleted. null: no park, no session wake, no 5-hour modelling in the forecast."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `95`."
         },
         "session_wake_arm_pct": {
-          "type": "number",
           "default": 50,
           "deprecated": true,
-          "description": "Constant, 50 (SPEC §29.3, §25.4): from this 5-hour %, `ccp allowance session-wake` tells the lead to arm a one-shot wake, and claim and prompt warn while none is armed. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `50`."
         },
         "session_wake_margin_s": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 3600,
           "default": 180,
           "deprecated": true,
-          "description": "Constant, 180 (SPEC §29.3, §25.4): the wake (and a parked task's planned_resume_at) is the 5-hour window's reset plus this many seconds. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `180`."
         },
-        "windows": {"type": ["object", "null"], "default": null, "deprecated": true, "description": "Constant, the two built-in windows (SPEC §29.3, §25.2): seven_day (weekly, stop_pct = the machine's allowance_stop_weekly) and five_hour (session, park_pct 95). A window set here other than that still applies, with a warning, until the key is deleted: {<name>: {kind: weekly|session, stop_pct, park_pct}}, merged over the built-in two; the most constrained window of each kind gates.", "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$"}, "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {"kind": {"enum": ["weekly", "session"]}, "stop_pct": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100}, "park_pct": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100}}}},
-        "design_seat": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": false,
-          "default": null,
-          "properties": {
-            "model": {
-              "type": "string",
-              "minLength": 1
-            },
-            "effort": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
+        "windows": {
           "deprecated": true,
-          "description": "Constant, derived from `models.lead` (SPEC §29.3): SPEC §24.5: the lead's expected model and effort. Advice only: the plane flags a difference, it never sets them. A value set here other than the constant still applies, with a warning, until the key is deleted."
+          "description": "Removed (SPEC §29.3): ignored, with a warning. The usage windows are the built-in `seven_day` and `five_hour` (SPEC §25.2)."
+        },
+        "design_seat": {
+          "deprecated": true,
+          "description": "Removed (SPEC §29.3): ignored, with a warning. The lead's expected model and effort are `models.lead`'s (SPEC §24.5)."
         }
       }
     },
@@ -945,15 +924,14 @@
           "default": {
             "cache_5m_share": 0.5,
             "context_tokens": 300000,
-            "coordination_share": 0.4,
-            "window_hours": 0
+            "coordination_share": 0.4
           },
           "description": "The thresholds of the cost advice `ccp usage` and `ccp health` print, a line per measure past its threshold. Advice only: no setting is changed.",
           "properties": {
-            "cache_5m_share": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.5, "deprecated": true, "description": "Constant, 0.5 (SPEC §29.3): A seat whose 5-minute cache writes are more than this share of its cache-write tokens is advised to set subagentPromptCacheTtl to 1h. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "context_tokens": {"type": "integer", "minimum": 1, "default": 300000, "deprecated": true, "description": "Constant, 300000 (SPEC §29.3): The lead or a runner whose median context per request (input, cache read and cache written tokens) exceeds this is advised to lower it: the lead with autoCompactWindow, a runner with the binding's runner.rotate_at_context_tokens. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "coordination_share": {"type": "number", "minimum": 0, "maximum": 1, "default": 0.4, "deprecated": true, "description": "Constant, 0.4 (SPEC §29.3): Advice when the lead's and the runner's cost together are more than this share of all seats' cost. A value set here other than the constant still applies, with a warning, until the key is deleted."},
-            "window_hours": {"type": "integer", "minimum": 0, "default": 0, "deprecated": true, "description": "Constant, 0 (SPEC §29.3): The advice reads the requests of the last this many hours (ccp usage --since, or ccp health --since, gives another start); 0, the default, reads every request. Each advice line names its start. A value set here other than the constant still applies, with a warning, until the key is deleted."}
+            "cache_5m_share": {"default": 0.5, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `0.5`."},
+            "context_tokens": {"default": 300000, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `300000`."},
+            "coordination_share": {"default": 0.4, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `0.4`."},
+            "window_hours": {"deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. The advice reads every request, or those since `--since` (SPEC §24.6)."}
           }
         }
       }
@@ -1229,7 +1207,7 @@
         "max_in_flight": {"type": "integer", "minimum": 1, "maximum": 4, "default": 3, "description": "The most tasks the runner holds at once (§16.3 rule 1); 1 is one task at a time."},
         "exclusive": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": [], "description": "Paths and globs (** spans directories) whose tasks run alone: files concurrent edits cannot be merged in safely (§16.3 rule 4)."},
         "shared": {"type": "array", "items": {"type": "string", "minLength": 1}, "default": [], "description": "Paths and globs that tasks only append lines to, such as a package doc's file map: two tasks meeting only in them may run together (§16.3 rule 3), and close's catch-up merges both sides' appended lines, the tip's first (§16.5 rule 4). An entry may not also be in exclusive."},
-        "session_ceiling_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 100, "default": 60, "deprecated": true, "description": "Constant, 60 (SPEC §29.3, §16.2): a second task is claimed only while the account's 5-hour usage is below this (§16.3 rule 5). A value set here other than the constant still applies, with a warning, until the key is deleted."},
+        "session_ceiling_pct": {"default": 60, "deprecated": true, "description": "Removed (SPEC §29.3): ignored, with a warning. A constant in code, `60`."},
         "schedule": {"enum": ["paths", "clashes"], "default": "clashes", "description": "What claim rule 3 keeps apart (§16.3): clashes, the default, only tasks that clash (clashes_with in the task's frontmatter, §5), whatever their paths; paths, tasks whose paths meet."}
       }
     },

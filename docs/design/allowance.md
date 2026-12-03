@@ -15,7 +15,7 @@ Non-normative notes behind SPEC §25 and §26. The rules are in `docs/spec/04-ob
   own and this window's decisions.
 - The runner's stop condition (d) and the lead's protocol (the spec-maintainer skill, "When you are
   the team lead") say this.
-- The lead's expected model is `models.lead` (`config.design_seat`; the old `telemetry.design_seat` key is a constant).
+- The lead's expected model is `models.lead` (`config.design_seat`; the old `telemetry.design_seat` key is removed).
   `ccp usage` gives `advice` lines when none of the lead's calls ran on that model (a `[1m]`
   suffix still matches), or none at that effort. The lead's small helper calls on other models
   (session titles) are not advice.

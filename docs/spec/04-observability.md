@@ -240,8 +240,7 @@ their run record (`ccp architect`).
 `ccp usage` prints an advice line for each measure past its threshold, naming the seat, the measure and
 the setting that fixes it; `ccp health` prints the same lines (`usage_advice` in `--json`). The
 thresholds are the plane's, below. Advice only: no setting is changed.
-The advice reads the requests from `--since` when given, else those of the last `usage.advice.window_hours`
-hours (every request when that is 0), and each line names its start.
+The advice reads the requests from `--since` when given, else every request, and each line names its start.
 
 - **Short-lived cache writes:** a seat whose 5-minute cache writes (`cache_creation_5m_tokens`, §24.2)
   are more than half of its cache-write tokens: set
@@ -291,10 +290,7 @@ exits 0 and at least one window has a figure.
 ### 25.2 Usage windows
 
 Each window has a rule: `{kind: weekly|session, stop_pct, park_pct}`. There are two: `seven_day` (weekly, `stop_pct` = the machine's `allowance_stop_weekly`) and `five_hour` (session, `park_pct` 95). So a
-reading with a `five_hour` figure parks claims and prompts at 95% of it. A window that is neither
-built in nor named by the rules is recorded and otherwise ignored. A config that sets a built-in
-window's threshold both ways (the legacy key and `windows.<name>`), a `stop_pct` on a session window
-or a `park_pct` on a weekly one, is refused.
+reading with a `five_hour` figure parks claims and prompts at 95% of it. A window that is not built in is recorded and otherwise ignored.
 
 - A **weekly** window has a stop (§25.3). **Every** weekly window is held to its own checkpoint: a
   claim is refused when any of them is at or past it. A **session** window has a park (§25.4).
@@ -552,9 +548,8 @@ gates nothing.
   fix, merge and ruling rounds); prompt audits (prompt sizes).
 - **Window:** with no `--since`, from the queue's latest `plane`/`adopted` event (§4.5): the task
   merges, the suite series, gate and module time, the rotation counts and the friction notes before it
-  are left out (the usage advice, `ccp usage`'s, reads the requests since `--since`, else
-  `usage.advice.window_hours` back, every request when that is 0; the rotation slots due now judge
-  each slot since its own spawn), and the report gives `adopted_at` and `before_adoption`, the count
+  are left out (the usage advice, `ccp usage`'s, reads the requests since `--since`, else every request; the rotation slots due
+  now judge each slot since its own spawn), and the report gives `adopted_at` and `before_adoption`, the count
   of task merges left out;
   a given `--since` wins, and a queue with no such event is read whole.
 - **Per task:** wall time; the spans of implementing, reviewing and verifying; review, verify, fix,

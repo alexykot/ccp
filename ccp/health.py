@@ -31,7 +31,7 @@ sections named here hold each measure's rule; this holds how the code reads its 
   and changing more than the task log and the SPEC files (`spec_paths`).
 - **adoption window** (§27.1, §4.5): with no `--since` the window starts at the queue's latest `plane`/`adopted`
   event (its payload's `since` when it has one), and `before_adoption` counts the task merges left out. The usage
-  advice has its own window (`usage.advice.window_hours`); each rotation slot is judged since its own spawn.
+  advice has its own window (`--since`, else every request); each rotation slot is judged since its own spawn.
 
 A task's **active time** is its wall time less the time it waited (`waits_s`): every `waiting_on` interval
 (§23.3; an open one runs to the merge) and its suite runs' waits on an exclusive lane (§16.6: a `started` row's
@@ -1026,7 +1026,7 @@ def collect(cfg: Config, q: Path | None, since: str | None = None, files: bool =
     With `from_adoption` and no `since` (`ccp health`, §27.1), the window starts at the queue's latest
     `plane`/`adopted` event: the task merges, the suite series, gate and module time, the rotation
     counts and the friction notes before it are left out (not the usage advice, `ccp usage`'s, which reads
-    from `since`, else `usage.advice.window_hours` back, nor the rotation slots due now), and
+    from `since`, else every request, nor the rotation slots due now), and
     `before_adoption` counts the merges left out (`adopted_at` is that event's adoption point either way)."""
     a = cfg.architect or ARCHITECT_DEFAULTS
     tasks = tasklog.load(cfg)
@@ -1120,10 +1120,10 @@ def collect(cfg: Config, q: Path | None, since: str | None = None, files: bool =
 
 def usage_advice(cfg: Config, q: Path, since: float | None = None) -> tuple[list[str], str | None]:
     """§24.6: `ccp usage`'s cost advice for the queue's usage, at plane.json `usage.advice`'s thresholds, and its
-    start (UTC, None for every request): `since` (epoch seconds) when given, else `window_hours` back."""
+    start (UTC, None for every request): `since` (epoch seconds) when given."""
     from ccp import usage  # noqa: PLC0415
     knobs = (getattr(cfg, "usage", None) or USAGE_DEFAULTS)["advice"]
-    r = usage.fold(q, None, None, knobs, usage.advice_start(knobs, since))
+    r = usage.fold(q, None, None, knobs, since)
     return r["advice"], r["advice_since"]
 
 

@@ -288,7 +288,7 @@ def join_refusal(cfg: Config, cand: dict[str, Any], active: list[dict[str, Any]]
         if five_hour is None:
             return "the 5-hour usage is unknown, so no second task is taken (rule 5)"
         if five_hour >= ceiling:
-            return f"the 5-hour usage is {five_hour:g}%, at or above parallel.session_ceiling_pct {ceiling:g}% (rule 5)"
+            return f"the 5-hour usage is {five_hour:g}%, at or above the session ceiling, {ceiling:g}% (rule 5)"
     return None
 
 
