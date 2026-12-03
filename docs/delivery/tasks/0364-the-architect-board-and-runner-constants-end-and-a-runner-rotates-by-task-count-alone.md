@@ -188,4 +188,37 @@ binding reader and the runner brief.
 
 ## Implementation notes
 
+- Re-measured at `cf24e715` (the base, after 0361, 0362 and 0363): the task's premises hold. `code-02`'s step 1
+  printed 11 lines (the task's 12 at `3b571a5f`; 0361 to 0363 touched none of those sites, so the figure is one line
+  short, not a changed premise); steps 2 to 6 printed 3, 3, 3, 1 and 1 lines as stated, and the 7 plane.json keys
+  and the 3 binding keys were still set by no bound product or binding the task's Context names.
+- plane.json: the 7 keys moved from `_CONSTANT_KEYS` to `_ENDED_KEYS` (their values stay in `ARCHITECT_DEFAULTS` and
+  `BOARD_DEFAULTS` for the readers); their load checks went (`drift_ratio`, `refactor_in_scope`,
+  `board.refresh_minutes`, and the four `_INTS` entries `max_days`, `grace_tasks`, `triage_grace_tasks`,
+  `call_timeout_minutes`).
+- Branches only another value reached, removed: `tasklog.refactor_reach`'s `true` and `false` modes (a scope's
+  refactors are the ones a scope task depends on, and none unless the seat is adopted), `tasklog.ranked`'s "refactors
+  belong to every scope" reason, and `scripts/observability/team.py`'s `refactor_log` check of a mode other than
+  `deps` (it now asks only whether the seat is on). `board.py`'s `mode` field still reads the block's constant
+  (`deps`): the board page reads it. `config.Outcome.shown` and `upgrade.shown_constant` went too: only the binding's
+  `rotate_at_context_tokens` constant used them.
+- Binding: `lib.RUNNER_LIMITS` is `{"after_tasks": 4, "idle_limit": 3}`; `lib.binding_constants`, `_limit_value`,
+  `runner_limits`, the `constant` outcome of `binding_findings` and `warn_binding`, `constant_override`'s `registry`
+  parameter and `upgrade.binding_change`'s constant branch went. The three limit keys are `removed` binding keys
+  whose `why` is in `DERIVED_KEYS`: "a constant in code, 4" and "a constant in code, 3", and for
+  `rotate_at_context_tokens`, which has no constant left, "a runner's rotation is due by its task count alone
+  (§10.2)". `lifecycle.rotation_knobs()` takes no argument and returns the task count; `ccp where` reports
+  `lib.RUNNER_LIMITS["idle_limit"]`. Reading the binding no longer happens on `ccp tasks claim`, so a binding's
+  runner-limit warning shows where the binding is read (`ccp where`, `init`, `upgrade status`), not at claim.
+- The context trigger: `lifecycle.rotation_due`'s context branch, `lifecycle._last_spawn` and `usage.runner_context`
+  went (nothing else called them); `rotation_due` still returns `trigger: "tasks"`. The runner brief and
+  `docs/design/team.md` say rotation is due at 4 tasks done.
+- Contracts: the 7 plane.json properties and the 3 binding properties hold only `default`, `deprecated` and a
+  `Removed (SPEC §29.3)` description. `init.binding_shape_warnings` lost its `constant` outcome and its `removed`
+  text carries the finding's `why`.
+- SPEC: the four PROPOSED passages, as signed (`ccp verify spec-text 0364` passes).
+- Tests: rotation tests record `tasks_done` at 4; the context-trigger tests, the `true`/`false` refactor-mode tests,
+  the load-check tests of the dropped keys and `test_the_pre_rename_ask_verb_is_gone` went. `tests.test_short_plane_json`
+  keeps its test-only constant (`board.refresh_minutes` patched into the registry) for the mechanism's own tests.
+
 ## Verification notes
