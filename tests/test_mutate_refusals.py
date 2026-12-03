@@ -120,6 +120,10 @@ class TextMutants(PlainFiles):
         mutate.together(parts, {"calc.py": CALC.encode()})
         self.assertIn("line 6", self.refused(mutate.together, [mutate.parse(self.root, s, self.root, False) for s in (
             "calc.py:def add(a, b):\n=>", "calc.py:6:return=>yield")], {"calc.py": CALC.encode()}))
+        # an earlier anchored part leaves the other occurrence where it was
+        both = [mutate.parse(self.root, s, self.root, False)
+                for s in ("calc.py:6:return=>yield", "calc.py:2:return=>raise")]
+        mutate.together(both, {"calc.py": CALC.encode()})
         m = mutate.together(parts, {"calc.py": CALC.encode()})
         mutate._apply(self.root, m)
         self.assertEqual((self.root / "calc.py").read_text(), "    return a + b\n\n\ndef sub(a, b):\n    yield a - b\n")
