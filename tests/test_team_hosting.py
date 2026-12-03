@@ -1,5 +1,5 @@
 """SPEC §2 Claude team: team.sh (runner + gates), the team-lead question channel, the
-TeammateIdle hook, the triage hand-off and the managed copies sync reports."""
+TeammateIdle hook and the triage hand-off."""
 from __future__ import annotations
 
 import json
@@ -23,7 +23,7 @@ class TestRunner(TeamCase):
         code, res, err = self.team("runner", "spawn", "--scope", "0001-a,0002-b", "--review-point", "R2")
         self.assertEqual(code, 0, err)
         act = res["actions"][0]
-        # §9.1: the test product has no runner copy of its own, so the spawn names the plugin type
+        # §9.1: the spawn names the plugin's runner type
         self.assertEqual((act["action"], act["name"], act["subagent_type"]), ("spawn_teammate", "runner", "ccp:delivery-runner"))
         self.assertIn("Scope: 0001-a, 0002-b (review point R2)", act["prompt"])
         w = json.loads((self.q / "work.json").read_text())
