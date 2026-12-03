@@ -1,7 +1,7 @@
 ---
 task_id: 0363-the-allowance-parallel-and-usage-advice-constants-end
 title: The session park and wake figures, the usage windows, the lead's expected model, the parallel session ceiling and the usage-advice thresholds, constants no bound product sets, end as removed keys through 0361's mechanism, with their load checks, the branches only another value reached, their tests' knobs and their signed §24.6, §25.2 and §27.1 sentences
-status: pending
+status: done
 kind: feature
 depends_on: ["0361-an-ended-constant-is-a-removed-key-and-the-task-log-doc-adr-and-estimate-constants-end"]
 spec_refs: ["S24", "S25", "S27", "S29"]
@@ -12,7 +12,7 @@ clashes_with: ["0191-the-grace-release-ends", "0361-an-ended-constant-is-a-remov
 sign_off: brief
 adopt: "none"
 created: 2026-12-01
-updated: 2026-12-01
+updated: 2026-12-03
 ---
 
 # Task: 0363-the-allowance-parallel-and-usage-advice-constants-end
@@ -147,3 +147,5 @@ constant; recorded as a clash because both change the loader and `ccp/usage.py`.
 - SPEC: §24.6, §25.2 and §27.1 carry the signed PROPOSED text; `ccp verify spec-text 0363` passes.
 
 ## Verification notes
+- 2026-12-03 — verifier, PR #445 head `4423eb7` (squash `5b9380e`): APPROVE. Passed: spec-01, code-01, code-02. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0363-the-allowance-parallel-and-usage-advice-constants-end.json.
+
