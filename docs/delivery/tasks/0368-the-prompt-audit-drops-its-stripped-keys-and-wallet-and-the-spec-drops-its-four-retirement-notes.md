@@ -135,4 +135,17 @@ citations; no clash.
 
 ## Implementation notes
 
+- Premises re-measured at `6b7ba296`: every figure as stated (no `wallet`/`env_stripped` in `ccp` or `tests`; 10
+  `19.12` lines; the dry-run counts of doc-01 and code-01 unchanged).
+- The writer drops both fields; the contract drops both from `required` and keeps them as `deprecated` properties,
+  each described as never written now and read by nothing, so an older audit still validates. The roadmap already
+  holds the alias's end (triage `ar-20261203T013536Z-6c2a` question 4).
+- SPEC: §23.8 and §23.4 take the signed PROPOSED text; §19.12 (heading included), §18.4's backstop bullet and §29.4's
+  `.control-plane/` bullet are cut.
+- Each `§19.12` citation now cites `ADR-0034 D5` (the project contract's `ADR-0034 D5, SPEC §29.3`); the test
+  module's docstring already opened with `ADR-0034 D5`, so it only drops the SPEC citation. `board.md` and
+  `observability.md` cite `ADR-0034 D7` alone; `orientation.md`'s managed-copies section is one sentence.
+- Tests: `test_promptaudit` checks that an audit holds no property the contract marks deprecated (E9's writers emit
+  only the current value); `test_contract_writers` checks that an audit holding both old fields still validates.
+
 ## Verification notes
