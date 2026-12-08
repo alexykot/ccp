@@ -87,8 +87,9 @@ decision cites the one it carries out.
 - **L2. What judges a task is read at the integration tip, and close refuses a task PR that
   changes what close checks.** In a product with a director, close refuses a task PR that changes
   the `director` block, `spec_paths` or `adr.dir` without a brief the operator signed; that changes
-  an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; or that adds
-  an ADR whose `status` is not `proposed` (D3, D4). Those keys change only on the lead's record
+  an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; that retires
+  a decision of, or sets `superseded_by` on, an operator-accepted ADR; or that adds an ADR whose
+  `status` is not `proposed` (D3, D4). Those keys change only on the lead's record
   path. A task PR that edits another task's `review_point`, `paths` or `adr_refs` is the lead's
   and the reviewer's to catch. Otherwise a task could widen the grant, or move, relabel or
   pre-accept the records the checks read.
@@ -420,7 +421,9 @@ checkout's working copy. Every scope check reads all its inputs there (Lead ruli
 A task's branch cannot change what close checks (Lead ruling L2). In a product with a director,
 close refuses a task PR that changes the block, `spec_paths` or `adr.dir` without a brief the
 operator signed; that changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or
-`review_points`; or that adds an ADR whose `status` is not `proposed` (D4). Those keys change only
+`review_points`; that retires a decision of, or sets `superseded_by` on, an ADR whose `deciders`
+is not `director (delegated)` (recording `built` stays allowed); or that adds an ADR whose
+`status` is not `proposed` (D4). Those keys change only
 on the lead's record path, the integration branch (`ccp adr status`, `ccp adr supersede`, or a
 commit the lead makes there), never in a task. Another task's `review_point`, `paths` and
 `adr_refs` are read at the tip too, but close does not check a PR's edits to them: those are the
@@ -487,8 +490,14 @@ So:
 - a task PR that changes the `director` block, `spec_paths` or `adr.dir` without an
   operator-signed brief; that changes an existing ADR's `status`, `deciders`, `amends`,
   `supersedes` or `review_points`; or that adds an ADR whose `status` is not `proposed` (D4);
-- a task whose PR's diff touches a `spec_paths` entry when the task has no sign-off the operator
-  gave and its `adr_refs` cite no operator-accepted ADR (D4) [per OQ10 (a)].
+- a task PR that adds a `retired` entry to an ADR's `decisions`, or sets its `superseded_by`, when
+  that ADR's `deciders` is not `director (delegated)`; recording a decision `built` stays allowed
+  (D4);
+- a task whose PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a
+  delegated sign-off, or its `adr_refs` cite only ADRs accepted by delegation) and it has neither a
+  sign-off the operator gave nor an operator-accepted ADR cited (D4) [per OQ10 (a)]. A task resting
+  on §31.1's other approvals (an operator ruling, an accepted proposal, a plan the operator
+  approved, or corrections) is unaffected.
 
 These rest on the lead's and the director's judgement, as they rest on the lead's today:
 
@@ -507,7 +516,7 @@ New §3.7. CURRENT: none. PROPOSED:
 >
 > In a product with a director (§2.7), the operator delegates to it, in writing, what `plane.json` `director` grants: `sign_off` (the stages it may sign, `brief`, `build`), `adrs` (accepting a proposed ADR), `spec_answers` (answering a spec question forwarded to it), `gates` (deciding a gate forwarded to it), and `review_points` (the points its sign-offs and acceptances may cover; empty, every point). `grant` names where and when the operator gave it, and is required when any of these is on; every authority is off by default. The grant that holds is the block at the integration tip, and every scope check reads all its inputs there: the block, `spec_paths`, `adr.dir`, the ADRs' frontmatter, and the task's `review_point`, `paths` and `adr_refs`. An existing ADR's `status`, `deciders`, `amends`, `supersedes` and `review_points` change only on the lead's record path, never in a task, and a task adds an ADR only as `proposed` (§3.5). A delegated decision is recorded as the director's, with the grant, and counts as the operator's for what it covers. The operator may reverse it (§3.5, §6.6, §17.6).
 >
-> No delegation covers: money; legal or compliance matters; contradicting a decision the operator recorded, that is, changing PROJECT, the SPEC, an ADR whose `deciders` is not `director (delegated)`, or a record made `--by operator` or `operator_via_*`, without an ADR the operator accepted that calls for the change; credentials, single sign-on, re-authentication or anything else that needs the operator's hands; production promotion, or an irreversible destructive operation without a verified backup; the delegation itself, or a carve-out from an operator gate (§17.9). A delegated sign-off on a task that changes SPEC text (its `paths` name a SPEC file; at `build` and at close, also its PR's diff touches one or its latest verdict lists `spec_beyond_intent`) holds only when the task's `adr_refs` cite a decision of an ADR the operator accepted, not a delegated one, and an acceptance by delegation is not an acceptance for SPEC text (§31.1); a delegated acceptance of an ADR that amends, supersedes or retires one the operator accepted is refused, and so is a supersede or retire of such an ADR by a delegated one (§6.6). A decision the director recorded within its delegation is the director's, and it may revise it. Of these, ccp refuses the `spend`, `credential` and `reauth` gate classes, the cases above, a task whose PR changes the `director` block, `spec_paths` or `adr.dir` without an operator-signed brief, a task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, and a task whose PR's diff touches a SPEC file when it has no sign-off the operator gave and its `adr_refs` cite no operator-accepted ADR (§3.5); legal matters, other contradictions, whether the cited decision calls for the signed text, a task's edits to another task's `review_point`, `paths` or `adr_refs`, production promotion and destructive steps rest on the lead's and the director's judgement.
+> No delegation covers: money; legal or compliance matters; contradicting a decision the operator recorded, that is, changing PROJECT, the SPEC, an ADR whose `deciders` is not `director (delegated)`, or a record made `--by operator` or `operator_via_*`, without an ADR the operator accepted that calls for the change; credentials, single sign-on, re-authentication or anything else that needs the operator's hands; production promotion, or an irreversible destructive operation without a verified backup; the delegation itself, or a carve-out from an operator gate (§17.9). A delegated sign-off on a task that changes SPEC text (its `paths` name a SPEC file; at `build` and at close, also its PR's diff touches one or its latest verdict lists `spec_beyond_intent`) holds only when the task's `adr_refs` cite a decision of an ADR the operator accepted, not a delegated one, and an acceptance by delegation is not an acceptance for SPEC text (§31.1); a delegated acceptance of an ADR that amends, supersedes or retires one the operator accepted is refused, and so is a supersede or retire of such an ADR by a delegated one (§6.6). A decision the director recorded within its delegation is the director's, and it may revise it. Of these, ccp refuses the `spend`, `credential` and `reauth` gate classes, the cases above, a task whose PR changes the `director` block, `spec_paths` or `adr.dir` without an operator-signed brief, a task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, a task whose PR retires a decision of, or sets `superseded_by` on, an ADR whose `deciders` is not `director (delegated)`, and a task whose PR's diff touches a SPEC file when its authority is delegated (a delegated sign-off, or `adr_refs` citing only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited, which leaves a task resting on §31.1's other approvals unaffected (§3.5); legal matters, other contradictions, whether the cited decision calls for the signed text, a task's edits to another task's `review_point`, `paths` or `adr_refs`, production promotion and destructive steps rest on the lead's and the director's judgement.
 
 [`review_points` per OQ1 (b); the kept list per OQ2; the SPEC sign-off clause per OQ10 (a), under (b) it adds "or of an ADR the director accepted that records the operator's approval of the brief it carries out"; the last-but-one sentence per OQ6 (a), under (b) it reads "A decision the director recorded within its delegation binds it as the operator's do."]
 
@@ -569,9 +578,14 @@ director --words "…"`.
   - close refuses any task whose PR changes an existing ADR's `status`, `deciders`, `amends`,
     `supersedes` or `review_points`, or adds an ADR whose `status` is not `proposed`. Those keys
     change only on the lead's record path, and a new ADR is accepted there;
-  - close refuses a task whose PR's diff touches a `spec_paths` entry when the task has no sign-off
-    the operator gave and its `adr_refs` cite no operator-accepted ADR [per OQ10 (a)]. A task with
-    no delegated sign-off at all cannot carry SPEC text past the director's limits either.
+  - close refuses any task whose PR adds a `retired` entry to an ADR's `decisions`, or sets its
+    `superseded_by`, when that ADR's `deciders` is not `director (delegated)`. Recording a decision
+    `built` stays allowed;
+  - close refuses a task whose PR's diff touches a `spec_paths` entry when its authority is
+    delegated (it carries a delegated sign-off, or its `adr_refs` cite only ADRs accepted by
+    delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited
+    [per OQ10 (a)]. A task resting on §31.1's other approvals (an operator ruling, an accepted
+    proposal, a plan the operator approved, or corrections) is unaffected.
 
   Close does not check a PR's edits to another task's `review_point`, `paths` or `adr_refs`; the
   lead and the reviewer do.
@@ -590,7 +604,7 @@ director --words "…"`.
 
 PROPOSED:
 
-> The lead records each sign-off with `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief|build] [--head <sha>] [--at <date>]`: a `sign_off` `recorded` event in the ledger (§23.2) with `stage`, `by`, `words` and `head`; the event's `at` is when. `--by director` records the director's sign-off, given within its delegation (§3.7), as delegated: the event also carries `delegated_from: operator` and `grant`, read from the `director` block at the integration tip. Any other spelling of the director (a `--by` value that contains `director` in any case but is not exactly `director`) is refused (exit 2). The command refuses (exit 2), naming the key, a stage `director.sign_off` does not list, a task whose review point `director.review_points`, when set, does not name, and SPEC-changing text whose task's `adr_refs` cite no decision of an ADR the operator accepted (one whose `deciders` is not `director (delegated)`): at `brief`, a task whose `paths` name a `spec_paths` entry; at `build`, also one whose head's diff touches one or whose latest verdict lists `spec_beyond_intent`. The `director` block, `spec_paths`, `adr.dir`, the ADRs' frontmatter and the task's `review_point`, `paths` and `adr_refs` are read at the integration tip. Claim and close accept a delegated sign-off as the operator's while the grant at the integration tip still covers it, and name the key when it does not; close re-checks the SPEC rule against the PR's diff and the verdict's `spec_beyond_intent`. In a product with a director, close refuses a task whose PR changes the `director` block, `spec_paths` or `adr.dir` unless the operator, not the director, signed its brief, any task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, which happen only on the lead's record path (§6.6), and a task whose PR's diff touches a `spec_paths` entry when the task has no sign-off the operator gave and its `adr_refs` cite no operator-accepted ADR.
+> The lead records each sign-off with `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief|build] [--head <sha>] [--at <date>]`: a `sign_off` `recorded` event in the ledger (§23.2) with `stage`, `by`, `words` and `head`; the event's `at` is when. `--by director` records the director's sign-off, given within its delegation (§3.7), as delegated: the event also carries `delegated_from: operator` and `grant`, read from the `director` block at the integration tip. Any other spelling of the director (a `--by` value that contains `director` in any case but is not exactly `director`) is refused (exit 2). The command refuses (exit 2), naming the key, a stage `director.sign_off` does not list, a task whose review point `director.review_points`, when set, does not name, and SPEC-changing text whose task's `adr_refs` cite no decision of an ADR the operator accepted (one whose `deciders` is not `director (delegated)`): at `brief`, a task whose `paths` name a `spec_paths` entry; at `build`, also one whose head's diff touches one or whose latest verdict lists `spec_beyond_intent`. The `director` block, `spec_paths`, `adr.dir`, the ADRs' frontmatter and the task's `review_point`, `paths` and `adr_refs` are read at the integration tip. Claim and close accept a delegated sign-off as the operator's while the grant at the integration tip still covers it, and name the key when it does not; close re-checks the SPEC rule against the PR's diff and the verdict's `spec_beyond_intent`. In a product with a director, close refuses a task whose PR changes the `director` block, `spec_paths` or `adr.dir` unless the operator, not the director, signed its brief, any task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, which happen only on the lead's record path (§6.6), any task whose PR adds a `retired` entry to the `decisions` of, or sets `superseded_by` on, an ADR whose `deciders` is not `director (delegated)` (recording a decision `built` stays allowed), and a task whose PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a delegated sign-off, or its `adr_refs` cite only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited; a task resting on §31.1's other approvals (an operator ruling, an accepted proposal, a plan the operator approved, or corrections) is unaffected.
 
 [the review-point clause per OQ1 (b); the SPEC clauses per OQ10 (a); under OQ8 (b), close also refuses a task PR that touches `director.dir`'s decisions subdirectory.]
 
@@ -930,7 +944,9 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
   - The board flags a lead record stamped from a session other than the lead's. An id read from
     the environment is advisory and never decides the flag.
   - The board lists every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an
-    existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`.
+    existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; that added a
+    `retired` entry to the `decisions` of, or set `superseded_by` on, an ADR whose `deciders` is not
+    `director (delegated)`; or that added an ADR whose `status` is not `proposed`.
 
 **SPEC changes.**
 
@@ -944,7 +960,7 @@ PROPOSED:
 
 §28.3, item 3, "Plane health", a sentence at the end. CURRENT: none. PROPOSED:
 
-> In a product with a director: every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; and each lead record stamped from a session other than the lead's (§9.1).
+> In a product with a director: every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`, that retired a decision of or set `superseded_by` on an ADR the operator accepted, or that added an ADR whose `status` is not `proposed`; and each lead record stamped from a session other than the lead's (§9.1).
 
 [the second clause per OQ9 (a); under (b) it is dropped.] Where the hook writes the stamp and
 where ccp reads it is the spike's finding; that SPEC text, in §9.1 and §23.2, is drafted with the
@@ -963,8 +979,9 @@ the commit list; under OQ9 (a), the hook and the stamp on the lead's records. Ab
   always say who decided and under which grant.
 - **The limits are mostly declared, not enforced.** ccp refuses the director's actor outside its
   notices, and refuses a task that widens the grant, moves `spec_paths` or `adr.dir`, changes an
-  existing ADR's checked frontmatter, or adds an ADR that is not `proposed`. The harness enforces one limit: teammates launched as the
-  director's teammate types cannot message anyone; which types it launches is the skill's
+  existing ADR's checked frontmatter, retires a decision of or supersedes an operator-accepted
+  ADR, or adds an ADR that is not `proposed`. The harness enforces one limit: teammates launched
+  as the director's teammate types cannot message anyone; which types it launches is the skill's
   declaration. ccp cannot stop a session that writes as another seat, and between sessions of one
   user it cannot prove a sender. The tools limit, the skill, the ledger and, if the operator
   chooses, an audit (D10, OQ9) are what keep the rest.
@@ -1054,8 +1071,9 @@ marked "[per OQn (x)]". The text the operator signs at tasking follows the opera
      `SubagentStart` binding of a run (§9.1, §11.1). ccp records that stamped id on every lead record and on
      `ccp where`'s lead session. The board flags a lead record written from another session, and
      lists every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an existing
-     ADR's frontmatter keys the checks read. An id read from the environment is advisory only and never
-     decides the flag.
+     ADR's frontmatter keys the checks read; that retired a decision of, or set `superseded_by` on,
+     an operator-accepted ADR; or that added an ADR whose `status` is not `proposed`. An id read
+     from the environment is advisory only and never decides the flag.
    - (b) No session stamp: the skill, the ledger, and the commit list on the board.
 
    **Recommended: (a)**, if the spike shows a hook can stamp the id where ccp reads it. Otherwise
@@ -1096,9 +1114,12 @@ it, and the tasks below are written after that.
    Relays) and §23.2 (actors). `sign_off: brief`.
 2. **Delegated sign-off and its reversal** (D4, D5): `--by director` and its one spelling; the
    scope checks at record, claim and close, with the operator-accepted ADR check by `paths`, diff
-   and `spec_beyond_intent`; the close refusals for a PR that changes the `director` block,
-   `spec_paths`, `adr.dir`, or an ADR's `status` or `deciders`; `--revoke` with `--follow-up`; and
-   §3.5. Depends on 1. `sign_off: brief`.
+   and `spec_beyond_intent`; every close refusal in §3.5: a PR that changes the `director` block,
+   `spec_paths` or `adr.dir` without an operator-signed brief, that changes an existing ADR's
+   `status`, `deciders`, `amends`, `supersedes` or `review_points`, that adds an ADR whose `status`
+   is not `proposed`, that retires a decision of or sets `superseded_by` on an operator-accepted
+   ADR, and a diff touching `spec_paths` on delegated authority alone; `--revoke` with
+   `--follow-up`; and §3.5. Depends on 1. `sign_off: brief`.
 3. **The escalation path with delegated answers and gates** (D2, D6a):
    `gate ask-director`, `gate decide --by director` with the `director.gates` switch and the class
    refusal, `gate status`, `needs_director` with `question_for_director`, `escalated_to` and
