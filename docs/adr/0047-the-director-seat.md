@@ -13,8 +13,10 @@ notes: |-
   quoted in Context. It adds a seat, moves part of the operator's authority to it by delegation and
   changes SPEC rules (listed per decision), so the operator decides it. The SPEC text under each
   decision is drafted for the operator's signature at tasking (§31); nothing here changes the SPEC.
-  Where a decision depends on an open question, the passage is marked "[per OQn (x)]" and follows
-  the recommended answer; the SPEC text is settled by the operator's answer.
+  The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, each with the recommended option; the
+  passages that follow those answers are marked "[OQn (x), answered]". OQ8 and OQ9 stay open until
+  the spike reports: their passages are marked "[per OQn (x)]", follow the recommended answer, and
+  name the alternative.
 ---
 # ADR-0047 — The director seat
 
@@ -102,7 +104,7 @@ decision cites the one it carries out.
 - **L5. A narrowed grant reverses what it no longer covers** (D4). Claim and close re-check against
   the grant at the integration tip, so the operator narrows a delegation by editing one block, not
   by revoking each sign-off.
-- **L6. A delegated acceptance never approves SPEC text** (D3, D4, D6b) [per OQ10 (a)]. A delegated
+- **L6. A delegated acceptance never approves SPEC text** (D3, D4, D6b) [OQ10 (a), answered]. A delegated
   sign-off on SPEC-changing text needs an ADR the operator accepted, and §31.1 says an acceptance by
   delegation is not an acceptance for SPEC text. §31 keeps the SPEC's rules the operator's, and ccp
   can check who accepted an ADR but not what the operator approved in a brief.
@@ -206,7 +208,7 @@ PROPOSED:
 
 > - The route to the operator is the lead's session, and on the triggers of §3.6 the product's notify channel as well. In a product with a director (§2.7), the lead forwards what it cannot resolve to the director first; what the director cannot resolve within its delegation (§3.7) it tells the lead, which records the escalation to the operator (§17.9, §17.6), and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once.
 
-[the last sentence per OQ2 (a); under (b) it is dropped, and those classes go to the director first too.]
+[OQ2 (a), answered.]
 
 §2.3, second bullet, its first three sentences. CURRENT:
 
@@ -228,7 +230,7 @@ New §2.7. CURRENT: none. PROPOSED:
 
 > | `director` | the director seat and its delegation: `dir`, `grant`, `sign_off`, `review_points`, `adrs`, `spec_answers`, `gates` | §2.7, §3.7 |
 
-[`review_points` per OQ1 (b); under (a) the key is not added.]
+[OQ1 (b), answered.]
 
 §9.3, the bullet on how questions flow. CURRENT:
 
@@ -239,7 +241,7 @@ PROPOSED:
 > - how questions flow: implementation questions go to the runner, spec questions to the design seat, and only the design seat may bring a question to the operator; in a product with a director it forwards the question to the director first, and records an escalation to the operator only when the director tells it it cannot resolve it, or at once for a class the operator keeps (§3.7), and the director dispatches the notice (§3.6); on the triggers of §3.6 the operator is also notified (the plane names the triggers, the product the channel);
 > - in a product with a director, the session names of the lead and the director, and that an interactive session confirms its role with the operator before acting as either;
 
-[the kept-class clause per OQ2 (a); under (b) it is dropped.]
+[OQ2 (a), answered.]
 
 §23.2, the actors sentence. CURRENT:
 
@@ -291,10 +293,10 @@ the director instead, after recording the hand-off:
   trigger: the operator is not told about what the director still holds.
 
 A gate or question in a class the operator keeps (D3) goes straight to `ask-operator` or
-`needs_operator`. The director still sees it, because it dispatches the notice (D7). [per OQ2 (a).
-This departs from the ruling's wording, "Blockers go to the director first", for the kept classes
-only: the director could not decide them, and the detour delays the most urgent items. Under (b)
-these too go to `ask-director` first, and the director tells the lead to escalate.]
+`needs_operator`. The director still sees it, because it dispatches the notice (D7). [OQ2 (a),
+answered. This departs from the ruling's wording, "Blockers go to the director first", for the
+kept classes only: the director could not decide them, and the detour delays the most urgent
+items.]
 
 **SPEC changes.**
 
@@ -306,7 +308,7 @@ PROPOSED:
 
 > Whatever needs the operator is raised in the lead's session (§17.10), and on a trigger of §3.6 reaches the product's notify channel too. In a product with a director (§2.7), the lead forwards it to the director first; what the director cannot resolve within its delegation (§3.7) it tells the lead, which records the escalation to the operator, and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once.
 
-[the last sentence per OQ2 (a); under (b) it is dropped.]
+[OQ2 (a), answered.]
 
 §17.2, after the table. CURRENT:
 
@@ -316,7 +318,7 @@ PROPOSED:
 
 > Only the spec maintainer may return `needs_operator` or, in a product with a director, `needs_director`; seats never contact the operator about spec questions. With a director, the spec maintainer returns `needs_director` for what it would have returned `needs_operator`, except a question in a class §3.7 keeps for the operator; when the director tells it it cannot resolve a question, it rewrites the answer as `needs_operator`. The director's one contact with the operator about a spec question is the `decision` notice it dispatches (§3.6).
 
-[the exception per OQ2 (a); under (b) it is dropped.]
+[OQ2 (a), answered.]
 
 §17.3, the question file's `status`. CURRENT:
 
@@ -376,7 +378,7 @@ PROPOSED:
 
 > Whatever needs the operator is raised in the lead's session: the runner's question or gate reaches the lead through the mailbox, and the lead asks the operator or decides it (§17.9). In a product with a director, the lead forwards it to the director first and records the hand-off (`gate ask-director`, `needs_director`); the director decides within its delegation (§3.7), or tells the lead it cannot, and the lead records the escalation (`gate ask-operator`, `needs_operator`) and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once.
 
-[the last sentence per OQ2 (a); under (b) it is dropped.]
+[OQ2 (a), answered.]
 
 §23.2, the `waiting_on` `set` row's reasons. CURRENT:
 
@@ -402,7 +404,7 @@ The `director` block holds the operator's grant:
 | `dir` | `docs/director/` | where the director's records live |
 | `grant` | none | where and when the operator gave the delegation: a one-line reference (date and words, or a document path). Required when any authority below is on |
 | `sign_off` | `[]` | the sign-off stages the director may give: `brief`, `build` |
-| `review_points` | `[]` (every point) | the review points its sign-offs and ADR acceptances may cover [per OQ1 (b)] |
+| `review_points` | `[]` (every point) | the review points its sign-offs and ADR acceptances may cover [OQ1 (b), answered] |
 | `adrs` | `false` | it may accept a proposed ADR (D6b) |
 | `spec_answers` | `false` | it may answer a spec question forwarded to it (D6a) |
 | `gates` | `false` | it may decide a gate forwarded to it, outside the classes the operator keeps |
@@ -442,7 +444,7 @@ carve-out (D8), so a relayed one is never written.
 - the delegation itself, and any carve-out from an operator gate.
 
 Four of these go beyond §17.9's list of what the lead must bring to the operator, and are
-additions [the list per OQ2, which asks the operator to confirm it]:
+additions [OQ2, the list confirmed as is, answered]:
 
 - **Legal** is an operator gate (§3.2, gate 5) but not on §17.9's list. A delegate should not take
   a legal risk for the operator.
@@ -470,14 +472,13 @@ So:
   the change (Lead ruling L6). SPEC-changing means: at `brief`, the task's `paths` name a
   `spec_paths` entry; at `build` and at close, also the PR's diff touching a `spec_paths` entry, or
   the task's latest verdict listing `spec_beyond_intent`. ccp checks that the cited ADR is accepted
-  and not delegated. Whether its decision calls for this text is the director's judgement [per
-  OQ10 (a); under (b), an ADR the director accepted also qualifies when it records the operator's
-  approval of the brief it carries out].
+  and not delegated. Whether its decision calls for this text is the director's judgement [OQ10
+  (a), answered].
 - **A delegated acceptance of an ADR that amends, supersedes or retires an operator-accepted ADR**
   (its `amends` or `supersedes` names one whose `deciders` is not `director (delegated)`) is
   refused. The operator accepts it.
 - **A decision the director recorded within its delegation** is the director's, not the
-  operator's. The director may revise it [per OQ6 (a)].
+  operator's. The director may revise it [OQ6 (a), answered].
 
 **Which guard catches what.** ccp refuses mechanically only:
 
@@ -495,7 +496,7 @@ So:
   (D4);
 - a task whose PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a
   delegated sign-off, or its `adr_refs` cite only ADRs accepted by delegation) and it has neither a
-  sign-off the operator gave nor an operator-accepted ADR cited (D4) [per OQ10 (a)]. A task resting
+  sign-off the operator gave nor an operator-accepted ADR cited (D4) [OQ10 (a), answered]. A task resting
   on §31.1's other approvals (an operator ruling, an accepted proposal, a plan the operator
   approved, or corrections) is unaffected.
 
@@ -518,7 +519,7 @@ New §3.7. CURRENT: none. PROPOSED:
 >
 > No delegation covers: money; legal or compliance matters; contradicting a decision the operator recorded, that is, changing PROJECT, the SPEC, an ADR whose `deciders` is not `director (delegated)`, or a record made `--by operator` or `operator_via_*`, without an ADR the operator accepted that calls for the change; credentials, single sign-on, re-authentication or anything else that needs the operator's hands; production promotion, or an irreversible destructive operation without a verified backup; the delegation itself, or a carve-out from an operator gate (§17.9). A delegated sign-off on a task that changes SPEC text (its `paths` name a SPEC file; at `build` and at close, also its PR's diff touches one or its latest verdict lists `spec_beyond_intent`) holds only when the task's `adr_refs` cite a decision of an ADR the operator accepted, not a delegated one, and an acceptance by delegation is not an acceptance for SPEC text (§31.1); a delegated acceptance of an ADR that amends, supersedes or retires one the operator accepted is refused, and so is a supersede or retire of such an ADR by a delegated one (§6.6). A decision the director recorded within its delegation is the director's, and it may revise it. Of these, ccp refuses the `spend`, `credential` and `reauth` gate classes, the cases above, a task whose PR changes the `director` block, `spec_paths` or `adr.dir` without an operator-signed brief, a task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, a task whose PR retires a decision of, or sets `superseded_by` on, an ADR whose `deciders` is not `director (delegated)`, and a task whose PR's diff touches a SPEC file when its authority is delegated (a delegated sign-off, or `adr_refs` citing only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited, which leaves a task resting on §31.1's other approvals unaffected (§3.5); legal matters, other contradictions, whether the cited decision calls for the signed text, a task's edits to another task's `review_point`, `paths` or `adr_refs`, production promotion and destructive steps rest on the lead's and the director's judgement.
 
-[`review_points` per OQ1 (b); the kept list per OQ2; the SPEC sign-off clause per OQ10 (a), under (b) it adds "or of an ADR the director accepted that records the operator's approval of the brief it carries out"; the last-but-one sentence per OQ6 (a), under (b) it reads "A decision the director recorded within its delegation binds it as the operator's do."]
+[OQ1 (b), OQ2 (a), OQ6 (a) and OQ10 (a), answered.]
 
 §3.1, first bullet. CURRENT:
 
@@ -528,7 +529,7 @@ PROPOSED:
 
 > - The operator is an escalation gate, not the message bus. Only the design seat brings a decision to the operator, in its own session (§17). In a product with a director (§2.7), it forwards the decision to the director first, and records an escalation to the operator only for what the director tells it it cannot resolve within its delegation (§3.7), or at once for a class §3.7 keeps for the operator; the director dispatches the notice (§3.6). The plane names when the operator must hear, and the product names the channel (§3.6).
 
-[the kept-class clause per OQ2 (a); under (b) it is dropped.]
+[OQ2 (a), answered.]
 
 §3.1, third bullet. CURRENT:
 
@@ -542,7 +543,7 @@ PROPOSED:
 
 > In a product with a director, a gate the design seat would bring to the operator by its own judgement goes to the director first, and to the operator only when the director tells the design seat it cannot resolve it (§17.9); a gate in a class §3.7 keeps for the operator the design seat brings to the operator at once.
 
-[per OQ2 (a); under (b) the clause after the semicolon is dropped.]
+[OQ2 (a), answered.]
 
 **Code (estimate).** Part of D1's loader: the keys, their defaults, `grant` required when an
 authority is on, and the reader of the block, `spec_paths`, `adr.dir`, ADR frontmatter and the
@@ -561,8 +562,8 @@ director --words "…"`.
   `delegated_from: operator` and `grant`, read from the block at the integration tip.
 - **The scope check:** the command refuses (exit 2), naming the key, when `director.sign_off`
   lacks the stage, or when `director.review_points` is set and does not name the task's review
-  point [per OQ1 (b)]. It also refuses SPEC-changing text whose task's `adr_refs` cite no
-  decision of an ADR the operator accepted (D3, Lead ruling L6) [per OQ10 (a)]. At `brief`, that
+  point [OQ1 (b), answered]. It also refuses SPEC-changing text whose task's `adr_refs` cite no
+  decision of an ADR the operator accepted (D3, Lead ruling L6) [OQ10 (a), answered]. At `brief`, that
   is a task whose `paths` name a `spec_paths` entry; at `build`, also one whose head's diff against
   the integration tip touches one, or whose latest verdict lists `spec_beyond_intent`. Every input
   but the diff is read at the integration tip: the block, `spec_paths`, `adr.dir`, the ADRs'
@@ -584,7 +585,7 @@ director --words "…"`.
   - close refuses a task whose PR's diff touches a `spec_paths` entry when its authority is
     delegated (it carries a delegated sign-off, or its `adr_refs` cite only ADRs accepted by
     delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited
-    [per OQ10 (a)]. A task resting on §31.1's other approvals (an operator ruling, an accepted
+    [OQ10 (a), answered]. A task resting on §31.1's other approvals (an operator ruling, an accepted
     proposal, a plan the operator approved, or corrections) is unaffected.
 
   Close does not check a PR's edits to another task's `review_point`, `paths` or `adr_refs`; the
@@ -606,7 +607,7 @@ PROPOSED:
 
 > The lead records each sign-off with `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief|build] [--head <sha>] [--at <date>]`: a `sign_off` `recorded` event in the ledger (§23.2) with `stage`, `by`, `words` and `head`; the event's `at` is when. `--by director` records the director's sign-off, given within its delegation (§3.7), as delegated: the event also carries `delegated_from: operator` and `grant`, read from the `director` block at the integration tip. Any other spelling of the director (a `--by` value that contains `director` in any case but is not exactly `director`) is refused (exit 2). The command refuses (exit 2), naming the key, a stage `director.sign_off` does not list, a task whose review point `director.review_points`, when set, does not name, and SPEC-changing text whose task's `adr_refs` cite no decision of an ADR the operator accepted (one whose `deciders` is not `director (delegated)`): at `brief`, a task whose `paths` name a `spec_paths` entry; at `build`, also one whose head's diff touches one or whose latest verdict lists `spec_beyond_intent`. The `director` block, `spec_paths`, `adr.dir`, the ADRs' frontmatter and the task's `review_point`, `paths` and `adr_refs` are read at the integration tip. Claim and close accept a delegated sign-off as the operator's while the grant at the integration tip still covers it, and name the key when it does not; close re-checks the SPEC rule against the PR's diff and the verdict's `spec_beyond_intent`. In a product with a director, close refuses a task whose PR changes the `director` block, `spec_paths` or `adr.dir` unless the operator, not the director, signed its brief, any task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, which happen only on the lead's record path (§6.6), any task whose PR adds a `retired` entry to the `decisions` of, or sets `superseded_by` on, an ADR whose `deciders` is not `director (delegated)` (recording a decision `built` stays allowed), and a task whose PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a delegated sign-off, or its `adr_refs` cite only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited; a task resting on §31.1's other approvals (an operator ruling, an accepted proposal, a plan the operator approved, or corrections) is unaffected.
 
-[the review-point clause per OQ1 (b); the SPEC clauses per OQ10 (a); under OQ8 (b), close also refuses a task PR that touches `director.dir`'s decisions subdirectory.]
+[OQ1 (b) and OQ10 (a), answered. Under OQ8 (b), close also refuses a task PR that touches `director.dir`'s decisions subdirectory.]
 
 **Code (estimate).** `ccp/lifecycle.py` `sign_off` and `sign_off_gaps`; the close's diff checks
 (the SPEC rule, the grant keys, the ADR frontmatter keys, new ADRs' status); `ccp/cli.py`; the event description
@@ -675,8 +676,8 @@ It holds only when D3's block, at the integration tip, turns `director.adrs` on.
   reads `director (delegated)`. The command refuses in four cases:
   - any move other than `proposed` → `accepted`;
   - `director.adrs` is off;
-  - `director.review_points` is set, and the ADR's `review_points` name a point outside it [per
-    OQ1 (b)];
+  - `director.review_points` is set, and the ADR's `review_points` name a point outside it [OQ1
+    (b), answered];
   - the ADR amends, supersedes or retires an operator-accepted ADR (D3).
 
   The first is Lead ruling L3: the director only accepts.
@@ -687,11 +688,10 @@ It holds only when D3's block, at the integration tip, turns `director.adrs` on.
   never saw (D3).
 - **Not for SPEC text:** an acceptance by delegation is not an acceptance for SPEC text under
   §31.1. Such text needs an ADR the operator accepted, or a delegated sign-off that rests on one
-  (D3, D4) (Lead ruling L6) [per OQ10 (a)].
+  (D3, D4) (Lead ruling L6) [OQ10 (a), answered].
 
   The operator reverses an acceptance with the moves that exist: retire or supersede the ADR. A
-  follow-up task is written for each decision already built [per OQ4 (a); under (b) a new move,
-  accepted → proposed, is added for a delegated acceptance with no decision built].
+  follow-up task is written for each decision already built [OQ4 (a), answered].
 
 **SPEC changes.**
 
@@ -703,7 +703,7 @@ PROPOSED:
 
 > - `status N <status> [--note T] [--by director]` — a move §6.4 allows (`superseded` only through `supersede`); `--by director` records an acceptance the director gave within its delegation (§3.7): the note reads `director (delegated, <grant>)` and `deciders` `director (delegated)`, and it is refused for any move other than `proposed` → `accepted`, when `director.adrs` is off, when the ADR's review points lie outside `director.review_points`, or when the ADR amends, supersedes or retires an ADR the operator accepted;
 
-[the review-point clause per OQ1 (b). Under OQ4 (b), §6.4 also gains the move `accepted` → `proposed` for an acceptance recorded `--by director` with no decision `built` or `live`.]
+[OQ1 (b) and OQ4 (a), answered.]
 
 §6.6, the `supersede` and `decide` commands. CURRENT:
 
@@ -723,7 +723,7 @@ PROPOSED:
 
 > Text that only describes what an accepted task delivers (its own feature, including a knob it adds with a neutral default), and corrections limited to passages the task's change makes false, need no approval of their own: the task's acceptance (an operator ruling, an accepted proposal or ADR, or a plan the operator approved) is the approval, provided it describes that feature. An acceptance by delegation (an ADR whose `deciders` is `director (delegated)`, §3.7) is not an acceptance for SPEC text: such text needs an ADR the operator accepted, or a delegated sign-off that rests on one (§3.5).
 
-[per OQ10 (a); under (b) the last sentence adds "or on an ADR the director accepted that records the operator's approval of the brief it carries out".]
+[OQ10 (a), answered.]
 
 §31.2. CURRENT:
 
@@ -749,11 +749,10 @@ session is the route: the director brings the notice to the operator there.
 - `ccp notify sent` run as the actor `director` refuses any `--via` other than `director`.
 - Every other recording command refuses the actor `director`.
 - A notice is pending until a `sent` with `ok` true is recorded, whoever records it. The lead
-  dispatches only while the director's session is not running [per OQ5 (a). This departs from the
-  ruling's wording, "The director dispatches the notices ccp fires", only while the director is
-  down: otherwise a notice for the operator would wait, unseen, for a session nobody is running.
-  Under (c) the lead never dispatches in a product with a director, and the clauses on the lead
-  below are dropped].
+  dispatches only while the director's session is not running [OQ5 (a), answered. This departs from
+  the ruling's wording, "The director dispatches the notices ccp fires", only while the director
+  is down: otherwise a notice for the operator would wait, unseen, for a session nobody is
+  running].
 
 **SPEC changes.**
 
@@ -805,7 +804,7 @@ PROPOSED:
 
 > - `lead`, `{"tool": …, "to": …}`, both non-empty, single-line strings: the lead, or the director in a product with one, sends each notice with that tool from its own session (a tool that exists only there, such as an MCP mail or chat server). In a product with a director the tool must exist in the director's session, and in the lead's too while the lead dispatches for it.
 
-[the last clause per OQ5 (a); under (c) the tool need exist only in the director's session.]
+[OQ5 (a), answered.]
 
 §3.6, the channels bullet's last item. CURRENT:
 
@@ -823,7 +822,7 @@ PROPOSED:
 
 > - **Seats.** Of the seats, only the lead sends, or, in a product with a director (§2.7), the director (the command is `ccp`'s). With a `lead` channel the sending seat renders each pending notice, sends it with the tool and records it (`--via lead`, or `--via director` for the director); either may also send on its own judgment (trigger `other`). With a director, the lead sends only while the director's session is not running. The runner and the workers never send; `by` records the seat a `sent` was run as (`$ACTOR` when it names a ledger actor, else `design-seat`).
 
-[the sentence on the lead per OQ5 (a); under (c) it reads "With a director, the lead does not send."]
+[OQ5 (a), answered.]
 
 §3.6, the best-effort bullet. CURRENT:
 
@@ -858,8 +857,8 @@ are never recorded from a relay, by any seat:
 - a change to the director's delegation;
 - the reversal of a delegated decision (D5, D6a, D6b).
 
-The operator records them themselves [per OQ3 (c): in their own words in the lead's session, or by
-running the command]. A seat that receives one relayed says so and asks the operator to give it
+The operator records them themselves [OQ3 (c), answered]: in their own words in the lead's session,
+or by running the command. A seat that receives one relayed says so and asks the operator to give it
 first-hand. A director decision that arrives from any address but the director's own session
 (D1) is a relay [per OQ8 (a); under (b), any director decision that is not a committed decision
 file]. Teammates launched as the director's teammate types cannot send one, because their tools
@@ -881,7 +880,7 @@ PROPOSED:
 >
 > **Relays.** A decision the director gives within its delegation (§3.7), in a message from its own session's address, is the director's own, recorded as such, not the operator's word relayed; a message from any other address is a relay. Teammates launched as the director's research and prototype agent types cannot send one, because those types' tools omit every messaging tool; which types the director launches is its skill's declaration (§2.7). Between sessions of one user nothing proves a sender beyond that limit, the director's protocol and the ledger. The operator's word relayed by any seat is never recorded for a carve-out from an operator gate or from anything §3.7 keeps for the operator, a change to the director's delegation, or the reversal of a delegated decision: the seat that receives one asks the operator to give it first-hand, and the operator records it themselves, in their own words in the lead's session or by running the command.
 
-[the last clause per OQ3 (c); under (a) it reads "in their own words in the lead's session", under (b) "by running the command". The sender rule per OQ8 (a); under (b) a director decision reaches the lead only as a committed decision file.]
+[the last clause OQ3 (c), answered. The sender rule per OQ8 (a); under (b) a director decision reaches the lead only as a committed decision file.]
 
 **Code (estimate).** None in ccp. SPEC text, the `spec-maintainer` skill, the runner's and
 implementer's definitions (the laundering line), and the `director` skill. About 40 lines of text.
@@ -991,7 +990,7 @@ the commit list; under OQ9 (a), the hook and the stamp on the lead's records. Ab
 - **A product without the block sees no change.** It needs no upgrade step, and the director is
   opt-in. Adding the block is optional, so `adopt` is one optional step: `ccp init --director`.
 - **More round trips for what reaches the operator:** runner, lead, director, then operator. The
-  kept classes skip the director's decision, but not its notice [per OQ2 (a)].
+  kept classes skip the director's decision, but not its notice [OQ2 (a), answered].
 - **Cost:** the director is one more interactive session, on the operator's model. Its research
   and prototype teammates spend from the same allowance. The plane bounds them only through the
   weekly stop (§25).
@@ -1000,14 +999,18 @@ the commit list; under OQ9 (a), the hook and the stamp on the lead's records. Ab
 
 ## Open questions for the operator
 
-The SPEC text under each decision follows the recommended answer, and each dependent passage is
-marked "[per OQn (x)]". The text the operator signs at tasking follows the operator's answer.
+The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, each with the recommended option, and the
+SPEC text follows those answers; the passages are marked "[OQn (x), answered]". OQ8 and OQ9 stay
+open until the spike reports. Their passages are marked "[per OQn (x)]" and follow the recommended
+answer. The lead rulings L1–L7 are the operator's to accept or change at acceptance.
 
 1. **The scope's shape.** (a) Per-authority switches only (`sign_off`, `adrs`, `spec_answers`,
    `gates`). (b) The switches plus `review_points`, which limits sign-offs and ADR acceptances to
    named points. (c) A per-task opt-in key in the task file. **Recommended: (b).** A delegation is
    usually scoped to a design stage, and a review point is one. (c) would put the grant in a file
    the lead writes.
+
+   **Answered (operator, 2026-12-08):** "(b) Switches + points (Recommended)"
 2. **The classes the operator keeps.** Two parts:
    - **Route: through the director or straight to the operator?** (a) Straight: `ask-operator` or
      `needs_operator` at once, and the director sees the notice it dispatches. (b) Through: the
@@ -1022,27 +1025,39 @@ marked "[per OQn (x)]". The text the operator signs at tasking follows the opera
      allowance rules to the lead, which keeps it, and the director gets none; the delegation
      itself, since §17.9 has no delegate to guard; and carve-outs, which §17.9 leaves to the lead's
      judgement and the ruling makes the operator's own. **Recommended: confirm as listed.**
+
+   **Answered (operator, 2026-12-08):** "(a) Straight, list as is (Recommended)"
 3. **How the operator records a carve-out "themselves".** (a) In the lead's session, in their own
    words, recorded by the lead with `--by operator`, which is how every operator decision is
    recorded today. (b) Only by the operator running the command (`! ccp …`). (c) Either. **Recommended:
    (c).** Both are first-hand; what the ruling excludes is a relay.
+
+   **Answered (operator, 2026-12-08):** "(c) Either (Recommended)"
 4. **Reversing a delegated ADR acceptance.** (a) The existing moves: retire or supersede, with
    follow-up tasks for built decisions. (b) A new move, accepted → proposed, allowed only for a
    delegated acceptance with no decision built. **Recommended: (a)** for the first slice. It needs
    no lifecycle change, and (b) can follow if reversals turn out to be common.
+
+   **Answered (operator, 2026-12-08):** "(a) Existing moves (Recommended)"
 5. **Notices while the director is not running.** (a) The lead dispatches only while the director's
    session is not running, by the lead's judgement. (b) The lead dispatches any notice pending
    longer than a fixed time. (c) Only the director, so notices wait. **Recommended: (a).** It
    departs from the ruling's wording, "The director dispatches the notices ccp fires", while the
    director is down. Under (c), a notice meant for the operator would wait unseen until the
    operator starts the director. (b) adds a clock and a race. (c) follows the wording exactly.
+
+   **Answered (operator, 2026-12-08):** "(a) Lead covers (Recommended)"
 6. **May the director revise its own delegated records?** (a) Yes, within its delegation: they are
    the director's, not the operator's. (b) No: once recorded, they bind it as the operator's do.
    **Recommended: (a)**, which D3 assumes. (b) would make every delegated decision as hard to undo
    as the operator's.
+
+   **Answered (operator, 2026-12-08):** "(a) Yes, within grant (Recommended)"
 7. **The plane's own development.** (a) No director for the plane's repo for now: its plane session
    stays the lead and reports to the operator. (b) A director for the plane once self-hosting
    (ADR-0031) runs tasks. **Recommended: (a)**, and revisit with self-hosting.
+
+   **Answered (operator, 2026-12-08):** "(a) Not for now (Recommended)"
 8. **How a director decision reaches the lead.** The lead's session may hold a peer session's
    message for approval, or let it expire, depending on its permission mode. It is not yet known
    whether the lead may record a sign-off on such a message.
@@ -1087,6 +1102,8 @@ marked "[per OQn (x)]". The text the operator signs at tasking follows the opera
     **Recommended: (a), and revisit after use.** It is the lead's ruling for the first slice (Lead
     ruling L6): ccp can check that an ADR is operator-accepted, but not that the operator approved
     a brief.
+
+    **Answered (operator, 2026-12-08):** "(a) No, yours only (Recommended)"
 
 ## Suggested slicing
 
