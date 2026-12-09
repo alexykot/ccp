@@ -180,7 +180,9 @@ Each decision cites the one it carries out.
   matched loosely whatever else names it. Today ccp records session ids only for §11.1 runs; the
   rest is task 8's. The precise parse is shell-aware: separators count only outside quotes, and
   heredoc bodies and comments are data, so a quoted `--body` or a multi-line `--note` never
-  parses as a command; what it cannot parse safely, the hook cannot see. A false refusal in a
+  parses as a command. A `$( )` or backticks inside double quotes or an unquoted heredoc
+  (`<<EOF`) is parsed as a command, because bash runs it; a quoted heredoc's body (`<<'EOF'`,
+  `<<"EOF"`) stays data. What it cannot parse safely, the hook cannot see. A false refusal in a
   bound session would stop delivery; elsewhere it costs a rephrased command, which the refusal
   suggests, and loose matching catches subshells, prefixes and `python -m ccp`. Every match is on
   whole words.
@@ -1127,8 +1129,9 @@ and against a deliberate evasion what remains is the board's audit and the opera
       - The parse is shell-aware. It splits the command line into its simple commands at `;`,
         `&&`, `||`, `|` and new lines only outside quotes, and it reads heredoc bodies and
         comments as data, so a `--body "$(cat <<'EOF' … EOF)"` or a multi-line `--note` never
-        parses as a command. A `$( … )` or backticks inside double quotes still runs, so it is
-        parsed too; nothing inside single quotes is.
+        parses as a command. A `$( … )` or backticks inside double quotes, or in the body of an
+        unquoted heredoc (`<<EOF`), still runs, so it is parsed too; nothing inside single
+        quotes or in a quoted heredoc's body (`<<'EOF'`, `<<"EOF"`) is.
       - It unwraps each simple command from `( … )`, `$( … )`, backticks and `{ …; }`, and
         from the prefixes `env`, `command`, `exec`, `nohup` and `time` and any leading variable
         assignments, before it looks for the command word.
@@ -1160,7 +1163,7 @@ and against a deliberate evasion what remains is the board's audit and the opera
       Write (§23.7), runners and verifiers draft there too, and a runner being rotated writes its
       hand-off there (below);
     - the headless launch record, `QUEUE_ROOT/headless/<session_id>.json` (Lead ruling L16),
-      which task 8 adds to §23.7's table (below);
+      which task 8 adds to §23.7's table (below) and to the queue's owned entries (§31.3);
     - `QUEUE_ROOT/verification/`, `QUEUE_ROOT/review/`, `QUEUE_ROOT/prompts/`, `QUEUE_ROOT/runs/`,
       the question files `QUEUE_ROOT/questions/<question_id>.json`, `QUEUE_ROOT/auth/` and
       `QUEUE_ROOT/board/`.
@@ -1247,13 +1250,12 @@ the hook's row in §9.1, the lead-only records and ccp-only files it refuses, th
 stamp's fields in §23.2, the step `ccp init --director` prints (§4.5), and the registered-address
 clause of §2.7 and §17.9.
 
-
 **The rotation hand-off.** L13 refuses a model's write of `work.json`, which §10.2 and the runner
 definition tell a runner being rotated to write, though no command writes it for the runner and
 the runner definition also says it never edits `work.json` by hand. The hand-off goes to
 `QUEUE_ROOT/progress/<task_id>/handoff.md`, the workers' area, instead. Task 8 makes this change,
-with the runner definition's tools line and §23.7's new rows below, under its brief sign-off; it
-also ends a contradiction that predates this ADR, in every product.
+with the runner definition's tools line and §23.7's first sentence and new rows below, under its
+brief sign-off; it also ends a contradiction that predates this ADR, in every product.
 
 §10.2, item 4, "Rotate". CURRENT:
 
@@ -1287,6 +1289,14 @@ PROPOSED:
 
 > If a task is mid-flight, pick it up at its recorded `phase`, after reading its `progress/<task_id>/handoff.md`, if there is one (remove it once you have read it), and its `progress/<task_id>/*-report.md` files: a report may have arrived after the last runner stopped.
 
+§23.7, its first sentence. CURRENT:
+
+> `ccp` writes the queue files, called by the runner and, for its own report, by each worker.
+
+PROPOSED:
+
+> `ccp` writes the queue files, called by the runner and, for its own report, by each worker. A seat writes with Write only these: the lead's answer files (`questions/*.answer.json`), which `process` records; and, under `progress/<task_id>/`, each worker's report, which `ccp report` records, and the runner's and the verifier's drafts, the rotation hand-off and the draft verdict among them. In a product with a director, the hook refuses a model's Write or Edit of every other queue file (§9.1).
+
 §23.7, the table of queue-file writers, three rows after `progress/<id>/<phase>-report.md`'s,
 shown under the table's header. CURRENT: none. PROPOSED:
 
@@ -1305,8 +1315,10 @@ chosen and recorded before the launch (`ccp/headless.py`, `ccp/architect.py`,
 `ccp/estimator.py`); the slot's session or agent id at the runner bind
 (`scripts/observability/team.py`); the step `ccp init --director` prints; the orientation's line
 (`plugin/orientation.md`, `plugin/hooks/orientation.sh`); the rotation hand-off (§10.2,
-`plugin/agents/delivery-runner.md`): about 340 lines and 300 of tests, most of them the matchers'
-cases and the pinned lists.
+`plugin/agents/delivery-runner.md`); `headless` among the queue's owned entries (`QUEUE_OWNED` in
+`ccp/queue.py`, mirrored in `tests/test_plane_check.py`; §31.3), so `ccp plane check` neither
+lists the launch records as unknown nor archives them: about 340 lines and 300 of tests, most of
+them the matchers' cases and the pinned lists.
 
 ## Consequences
 
@@ -1620,9 +1632,9 @@ route sentence and 4 its sender clauses; two open PRs on one paragraph would con
 8. **The hook and the registrations** (D10) [OQ9 (a+), answered; OQ11 (a), answered]: the
    PreToolUse hook on Bash, Write and Edit, with its fast path and its exit 2 on error; its loose
    and precise matching, with the precise parse's shell-aware split and its unwrapping; the bound
-   list, read only from the queue, with a bound run precise only for its (`session_id`,
-   `agent_id`) pair and the registered director's session always loose; the session ids ccp does
-   not record today: a headless child's, chosen and recorded before the launch (`ccp/headless.py`,
+   list, read only from the queue, with a bound run precise only for its (`session_id`, `agent_id`)
+   pair and the registered director's session always loose; the session ids ccp does not record
+   today: a headless child's, chosen and recorded before the launch (`ccp/headless.py`,
    `ccp/architect.py`, `ccp/estimator.py`) if the CLI accepts `--session-id`, and a runner slot's
    session or agent id, recorded at the runner bind as the teammate test decides; the refusal of a
    lead-only record from another session or a subagent, and of a model's write of a ccp-only file,
@@ -1631,14 +1643,16 @@ route sentence and 4 its sender clauses; two open PRs on one paragraph would con
    init --director` prints and the orientation's line; a test pinning the lead-only list to the
    code, and one pinning the ccp-only files to §23.7, with the verify prompt naming its draft
    path, `QUEUE_ROOT/progress/<task_id>/verdict.json`; the rotation hand-off in
-   `QUEUE_ROOT/progress/<task_id>/handoff.md`, removed once read, and the runner definition's
-   tools line naming the phase file, not `progress/` (D10); D10's untested points as tests
-   (`/clear`, resume, the `!` shell's environment, `!` and PreToolUse, the runner's session id and
-   `agent_id`, `--session-id`, and whether a hook may rewrite tool input), the teammate test run
-   before the runner bind is changed; and the SPEC text: §9.1, §23.2, §4.5's step, the
-   registered-address clause of §2.7 and §17.9, §10.2's rotation step, and §23.7's rows for the
-   hand-off, the verifier's draft and the headless launch record. Depends on 1, 2, 3, 5 and 7.
-   `sign_off: brief`.
+   `QUEUE_ROOT/progress/<task_id>/handoff.md`, removed once read, and the runner definition's tools
+   line naming the phase file, not `progress/` (D10); `headless` added to the queue's owned entries
+   (`QUEUE_OWNED` in `ccp/queue.py`, mirrored in `tests/test_plane_check.py`; §31.3), so `ccp
+   plane check` neither reports it unknown nor archives the live launch records; D10's untested
+   points as tests (`/clear`, resume, the `!` shell's environment, `!` and PreToolUse, the runner's
+   session id and `agent_id`, `--session-id`, and whether a hook may rewrite tool input), the
+   teammate test run before the runner bind is changed; and the SPEC text: §9.1, §23.2, §4.5's
+   step, the registered-address clause of §2.7 and §17.9, §10.2's rotation step, and §23.7's
+   first sentence and its rows for the hand-off, the verifier's draft and the headless launch
+   record. Depends on 1, 2, 3, 5 and 7. `sign_off: brief`.
 9. **The board** (D10): the board's `director` blocker, defined in D10 alone, the delegated
    marks, the commit list, the flag on an unstamped lead-only record, the registrations and the
    comparison of the gate files with the ledger; §28.3. Depends on 8. `sign_off: brief`.
