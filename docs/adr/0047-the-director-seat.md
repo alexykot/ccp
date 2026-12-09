@@ -6,17 +6,19 @@ date: "2026-12-08"
 deciders: operator
 spec_refs: [S2, S3, S6, S8, S9, S17, S23, S28, S31]
 amends: ["ADR-0006", "ADR-0039"]
-requires: ["D2 D1", "D3 D1", "D4 D3", "D5 D4", "D6a D2", "D6a D3", "D6b D3", "D7 D1", "D8 D3", "D9a D1", "D9a D2", "D9a D3", "D9a D4", "D9a D6a", "D9a D6b", "D9a D7", "D9a D8", "D9b D1", "D9b D3", "D10 D1", "D10 D2", "D10 D4", "D10 D6a", "D10 D6b"]
+requires: ["D2 D1", "D3 D1", "D4 D3", "D5 D4", "D6a D2", "D6a D3", "D6b D3", "D7 D1", "D8 D3", "D9a D1", "D9a D2", "D9a D3", "D9a D4", "D9a D6a", "D9a D6b", "D9a D7", "D9a D8", "D9a D10", "D9b D1", "D9b D3", "D10 D1", "D10 D2", "D10 D4", "D10 D5", "D10 D6a", "D10 D6b", "D10 D9b"]
 notes: |-
   Proposed from a managed product's plane proposals for a product-level director seat, which the
   operator accepted as one feature on 2026-11-24, and from the operator's rulings of that day,
   quoted in Context. It adds a seat, moves part of the operator's authority to it by delegation and
   changes SPEC rules (listed per decision), so the operator decides it. The SPEC text under each
   decision is drafted for the operator's signature at tasking (§31); nothing here changes the SPEC.
-  The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, each with the recommended option; the
-  passages that follow those answers are marked "[OQn (x), answered]". OQ8 and OQ9 stay open until
-  the spike reports: their passages are marked "[per OQn (x)]", follow the recommended answer, and
-  name the alternative.
+  The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, each with the recommended option. The lead
+  and the operator ran the spike on 2026-12-09; its report is the "Spike report" section. The
+  operator answered OQ8 and OQ9 from it the same day, each with the recommended option, OQ9's added
+  after the spike, and OQ11, added with OQ9's answer, also with the recommended option. The
+  passages that follow the answers are marked "[OQn (x), answered]". Every question is answered;
+  the operator's acceptance of this ADR and of the lead rulings L1–L18 is pending.
 ---
 # ADR-0047 — The director seat
 
@@ -65,32 +67,53 @@ Four limits shape the mechanics:
   through the team mailbox and no other session (§2.2).
 - **The harness distrusts relays.** A message from another session is not the user's word, and
   an approval relayed by another agent is untrusted (§17.9, Harness limits). Authority has to rest
-  on the operator's written grant, not on a message. Whether the lead's session may record on a
-  peer session's message at all is not yet known (OQ8).
-- **ccp does not authenticate seats.** A write's actor is the `ACTOR` environment variable
-  (`ccp/queue.py`, `actor` and `lead_actor`), which any session can set. The director shares the
-  lead's checkout, so it could also commit a change to `plane.json`. What a seat may write is a
-  declaration that its skill and an audit keep, not a barrier ccp enforces.
-- **The harness does not tell a session from its subagents.** A subagent's cross-session message
-  goes out under its parent session's address, so a teammate of the director that could send
-  would look like the director to the lead. Between sessions of one user, ccp cannot prove a
-  sender. The one real limit is a tool list: an agent whose tools omit every messaging tool cannot
-  send at all. Teammates launched as such types cannot send; which types a session launches is its
-  skill's declaration.
+  on the operator's written grant, not on a message. The spike showed that the lead's session can
+  act on a peer session's message: it arrives at once, labelled with the sender's session name, and
+  the lead can record on it (Spike report, 1).
+- **ccp does not authenticate seats; a hook narrows the gap.** A write's actor is the `ACTOR`
+  environment variable (`ccp/queue.py`, `actor` and `lead_actor`), which any session can set, and a
+  session id read from the environment is advisory for the same reason (Spike report, 4). The
+  director shares the lead's checkout, so it could also commit a change to `plane.json`. The
+  harness does give a hook the session id, and a subagent's agent id, in hook input the model
+  cannot change (Spike report, 4). So a lead-only record made through a call the hook matches is
+  refused from any session but the registered lead's, and from any subagent (D10) [OQ9 (a+),
+  answered], within the threat model below. What else a seat may write is a declaration that its
+  skill keeps and the ledger and the board show, not a barrier ccp enforces.
+- **The harness marks a subagent's message, and a tool list limits who sends.** A subagent's
+  cross-session message goes out under its parent session's name and address, but the harness
+  wraps it in an `agent-message` marker carrying the subagent's agent id; a top-level message
+  carries none (Spike report, 2). An agent whose tools omit every messaging tool cannot send
+  through a tool (Spike report, 3). Teammates launched as such types cannot; which types a session
+  launches is its skill's declaration. Between sessions of one user, ccp still cannot prove a
+  sender: every Bash child, a teammate's included, inherits the session's messaging socket and
+  token, so a teammate with Bash could in principle reach the socket directly, and what that
+  message would look like at the lead is untested (Spike report, 3).
+
+**Threat model** (Lead ruling L10). Sessions of one user cannot authenticate one another: each runs
+as the same user, with a shell, in the same checkout. The hook (D10) stops mistakes and naive prompt
+injection: an agent that runs a lead-only command where the hook sees it. A deliberately evasive
+agent with a shell can get past any same-user mechanism: a script, `bash -c`, an alias, a forged
+stamp, or a self-registration. Against that agent, what remains is the audit (D10) and the
+operator's review. Every guard in this ADR is meant in that sense.
 
 ## Lead rulings
 
-The lead ruled these points in review of this draft, within the operator's rulings above. Each
-decision cites the one it carries out.
+The lead ruled these points in review of this draft, within the operator's rulings above; L8 to
+L18 on 2026-12-09, after the spike and in review of the spike's report, within the operator's
+answers to OQ8, OQ9 and OQ11. The operator's acceptance of them, with this ADR's, is pending.
+Each decision cites the one it carries out.
 
 - **L1. The operator records are a named list:** PROJECT, the SPEC, an ADR whose `deciders` is not
   `director (delegated)`, and a record made `--by operator` or with `operator_via_*` (D3). A named
-  list can be checked; "anything the operator decided" cannot.
+  list can be checked; "anything the operator decided" cannot. Below, an *operator-accepted* ADR
+  is one whose `deciders` is not `director (delegated)`, the SPEC's form; a check that also needs
+  the ADR accepted reads its `status` too.
 - **L2. What judges a task is read at the integration tip, and close refuses a task PR that
   changes what close checks.** In a product with a director, close refuses a task PR that changes
   the `director` block, `spec_paths` or `adr.dir` without a brief the operator signed; that changes
   an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; that retires
-  a decision of, or sets `superseded_by` on, an operator-accepted ADR; or that adds an ADR whose
+  a decision of, or sets `superseded_by` on, an ADR whose `deciders` is not `director
+  (delegated)`; or that adds an ADR whose
   `status` is not `proposed` (D3, D4). Those keys change only on the lead's record
   path. A task PR that edits another task's `review_point`, `paths` or `adr_refs` is the lead's
   and the reviewer's to catch. Otherwise a task could widen the grant, or move, relabel or
@@ -112,6 +135,66 @@ decision cites the one it carries out.
   It has left the maintainer as an escalation to the operator has, so it reuses that state; the
   board and `process` still treat it as open, so the director's answer, or the lead's
   `needs_operator`, can follow.
+- **L8. The hook also guards Write and Edit of spec answer files** (D10). The lead writes an
+  answer file with Write and the runner applies it with `process` (§17.3), so a hook on Bash alone
+  would leave the director's delegated spec answers (D6a) unguarded.
+- **L9. The board's commit list includes the product's `.claude/settings.json`** (D10). The hook
+  is loaded through those settings, so removing it there must show as a commit, as the operator's
+  answer to OQ9 assumes.
+- **L10. The threat model** (Context; D1, D10, Consequences). Sessions of one user cannot
+  authenticate one another, so the hook stops mistakes and naive injection, and the audit and the
+  operator's review are what remain against a deliberate evasion; claiming more would promise what
+  no same-user mechanism gives.
+- **L11. The lead-only ADR moves are `adr status`, `adr supersede` and `adr decide … retired`**
+  (D10). Recording a decision `not_built`, `built` or `live` stays any seat's: an implementer flips
+  it in its own PR under `adr.strict` (§6.7, §15.4), and D3 keeps recording `built` allowed.
+- **L12. There is one registration slot per seat, and the latest registration wins** (D10). A
+  hijack then de-registers the real lead, whose next record is refused naming the current
+  registration and its time, so it is seen at once rather than sharing the slot unseen. A hijacker
+  that re-registers the lead's own id afterwards leaves the lead unrefused; only the board's list
+  of registrations shows it.
+- **L13. The hook refuses every model Write or Edit of a file only ccp writes, from any session**
+  (D10). Those files are written through ccp, which records its own event, so a model's write is
+  never legitimate, and a hand-edited gate file or ledger line would get past the hook's other
+  refusals. The headless launch record is one of them: a hand-written one would bind a session
+  (Lead ruling L16). Under `QUEUE_ROOT/progress/` only the phase file, `progress/<task_id>.json`,
+  is ccp's: every worker writes its report under `progress/<task_id>/` with Write, runners and
+  verifiers draft there too, and a runner being rotated writes its hand-off there.
+- **L14. The hook reads the `director` block at the integration tip, and the registrations from
+  the queue** (D10). It is a scope check like D3's, so it reads the same grant; the working copy is
+  the shared checkout, which the director can edit.
+- **L15. The hook's lead-only list is derived from the code** (D10): the write forms on
+  `lead_actor()`'s call path, the gate's and the runner's lead commands, the lead-only ADR moves
+  and answer files, pinned by a test in task 8. `tasks prefer` and `tasks hold` with no task and no
+  `--clear` are reads, and are not refused. A hand-kept list would drift from the commands it
+  guards.
+- **L16. The hook parses precisely only what the queue records as bound, and matches loosely
+  everywhere else, in the registered director's session always** (D10). The bound list is read
+  only from the queue: `runs/`, the runner-slot records in `work.json`, the headless launch record
+  and the registrations. Its ids are matched against the hook input, never the environment,
+  `ACTOR` or anything the call claims. A bound run makes only its (`session_id`, `agent_id`) pair
+  precise: `SubagentStart` binds the oldest pending run of an agent type whatever the session
+  (§11.1), so a run that bound its whole session could make the director's precise. A whole
+  session is bound only as the registered lead, as a runner slot's recorded id, or as a headless
+  child whose session id ccp recorded before launching it. The registered director's session is
+  matched loosely whatever else names it. Today ccp records session ids only for §11.1 runs; the
+  rest is task 8's. The precise parse is shell-aware: separators count only outside quotes, and
+  heredoc bodies and comments are data, so a quoted `--body` or a multi-line `--note` never
+  parses as a command. A `$( )` or backticks inside double quotes or an unquoted heredoc
+  (`<<EOF`) is parsed as a command, because bash runs it; a quoted heredoc's body (`<<'EOF'`,
+  `<<"EOF"`) stays data. What it cannot parse safely, the hook cannot see. A false refusal in a
+  bound session would stop delivery; elsewhere it costs a rephrased command, which the refusal
+  suggests, and loose matching catches subshells, prefixes and `python -m ccp`. Every match is on
+  whole words.
+- **L17. The hook exits 2 on its own error once a call has matched a lead-only command** (D10).
+  Failing closed keeps an error from becoming a bypass; a timeout still fails open, so the hook
+  has a fast path, a plain string check before ccp is imported.
+- **L18. The operator registers the director's session as they register the lead's, and the lead
+  treats a message under the director's name from any other address as a relay** (D1, D10).
+  `--register-director` records the session's id and its messaging socket address. A session's
+  name is whatever it was launched with; the registered socket address ties the name to the
+  session the operator started, and the registered id keeps the hook matching that session
+  loosely, whatever else names it (Lead ruling L16).
 
 ## Options considered
 
@@ -127,8 +210,10 @@ decision cites the one it carries out.
 4. **A peer interactive session whose decisions the lead records.** The director decides by
    message, the lead records the decision as the director's, and the plane checks it against the
    operator's written grant. The director's only ccp write is its notices. Like every seat's
-   limits, this one is kept by the skill and made visible by the ledger and an audit (OQ9). ccp
-   cannot stop a session that sets another seat's `ACTOR`. Chosen.
+   limits, this one is kept by the skill and made visible by the ledger and the board. ccp alone
+   cannot stop a session that sets another seat's `ACTOR`; a hook refuses a lead-only record made
+   through a call it matches from any session but the registered lead's, and from any subagent
+   (D10, Threat model) [OQ9 (a+), answered]. Chosen.
 
 ## Decision
 
@@ -145,7 +230,7 @@ today.
     roadmap, briefs, a state file it boots from, and an ideas registry. These are product records,
     and the plane ships their templates only (D9b).
   - It runs research and prototypes as its own background teammates, which write only under its
-    directory, outside its decisions subdirectory (OQ8). Their results inform briefs, never a
+    directory. Their results inform briefs, never a
     task's evidence (§2.3). It launches them only as the plugin's research and prototype agent
     types, below (Lead ruling L4). Teammates launched as these types cannot send: their tools omit
     `SendMessage` and every other cross-session tool, a limit the harness enforces. Which types
@@ -161,14 +246,25 @@ today.
     seat's id;
   - direct the runners: it asks the lead;
   - decide beyond its delegation, change its own delegation, or record a carve-out (D8).
-- **These limits are declarations.** The `ccp:director` skill states them. ccp refuses what it can
-  see: `--via director` from another actor, any other `--via` from the actor `director`, and that
-  actor on any other recording command (D7). It cannot see a session that sets
-  `ACTOR=design-seat`, or a commit the director makes to `plane.json`. The ledger records every
-  write's actor. A scope check reads the grant from the integration tip (D4) and close refuses a
-  task that widens it (Lead ruling L2). An audit of who wrote the lead's records is D10 (OQ9). The
-  exception is the tools limit above: the harness enforces it for teammates launched as those
-  types.
+- **The lead's records are guarded against mistakes; the other limits are declarations.** The
+  `ccp:director` skill states the limits. ccp refuses what it can see: `--via director` from
+  another actor, any other `--via` from the actor `director`, and that actor on any other
+  recording command (D7). Where D10's hook runs, a lead-only record made through a call the hook
+  matches is refused from any session but the registered lead's, and from any subagent, whatever
+  `ACTOR` it sets [OQ9 (a+), answered]. That stops a mistake or a naive injection, not a
+  deliberate evasion (Threat model). What stays declared:
+  - a lead-only call the hook does not match (D10 lists them), and a session it is not loaded in;
+  - a session that registers itself as the lead by a command the hook does not see, such as a
+    script; it de-registers the real lead, whose next record is refused (D10, OQ11);
+  - `ACTOR=design-seat` on a record that is not lead-only, and a commit the director makes to
+    `plane.json`.
+
+  The ledger records every write's actor, and the hook stamps each record a call it matches
+  writes with the session and subagent. On a call the hook does not see, a stamp can be forged,
+  so the board catches a naive bypass, an unstamped record, and not a deliberate one. A scope
+  check reads the grant from the integration tip (D4), close refuses a task that widens it (Lead
+  ruling L2), and the board lists every commit that changes it (D10). The tools limit above is
+  the harness's: it holds for teammates launched as those types.
 - **Its teammates' agent types:** two plugin agent definitions, one for research and one for
   prototypes. Each has a `tools:` allowlist that omits `SendMessage` and every other cross-session
   tool, and a test holds the allowlists to that. The `ccp:director` skill (D9a) launches the
@@ -185,14 +281,32 @@ today.
 - **Its session name:** `<project_id>-director`; the lead's is `<project_id>-lead`. Both are
   constants. `ccp where` and the orientation print them. The orientation names the director among
   the seats and tells every interactive session to confirm its role with the operator before it
-  acts as one. A restarted director boots from its state file, and the lead resends what was
-  waiting on it.
-- **Sender identity:** the lead acts on a director decision only when the message comes from the
-  `<project_id>-director` session's address [per OQ8 (a); under (b), only on a decision file
-  committed under the decisions subdirectory]. A message from any other address is a relay (D8).
-  Teammates launched as the types above cannot send one; which types the director launches is the
-  skill's declaration. Between sessions of one user, identity rests on that, the ledger and the
-  audit (D10, OQ9). ccp cannot prove a sender.
+  acts as one. A restarted director boots from its state file, the operator registers it again
+  (D10), and the lead resends what was waiting on it.
+- **Sender identity:** the lead acts on a director decision only in a cross-session message whose
+  sender name is `<project_id>-director`, which comes from the messaging socket address the
+  operator registered for the director's session, and which carries no subagent (`agent-message`)
+  marker [OQ8 (a), answered; the registered address: OQ11 (a), answered, Lead ruling L18]. Anything
+  else is a relay (D8): a message under the director's name from any other address, and one a
+  subagent of the director sent, which arrives under the director's name inside that marker (Spike
+  report, 2). The operator registers the director's session with `! ccp where --register-director`
+  in it, which records its session id and socket address from its environment, and registers it
+  again after a restart (D10). Teammates launched as the types above cannot send through a tool;
+  which types the director launches is the skill's declaration. Between sessions of one user,
+  identity rests on the session name, the registered address, the marker, that tools limit, the
+  skill and the ledger; ccp cannot prove a sender (Threat model).
+  - **A message that does not arrive:** the spike saw no message held or expired (Spike report),
+    so the director checks on the board that the lead recorded each decision it gave (D10's
+    delegated marks), and resends any it does not find.
+  - **The residual:** every Bash child, a teammate's included, inherits the session's messaging
+    socket address and token, so a teammate with Bash could in principle reach the socket
+    directly. What such a message would look like at the lead is untested (Spike report, 3); if
+    it carries the director's name and address and no marker, the sender rule passes it. D10's
+    hook guards who records, not who sent, so this is seen only after the fact: the director finds
+    on the board a decision marked as its own that it never gave. A stronger guard is possible: for
+    the director's teammate types (`agent_type` in the hook input), the hook strips both messaging
+    variables from the call, if the harness lets a hook rewrite tool input. Task 8 tests whether it
+    does; turning it on is the operator's decision (D10).
 
 **SPEC changes.**
 
@@ -222,9 +336,11 @@ New §2.7. CURRENT: none. PROPOSED:
 
 > ### 2.7 The director
 >
-> A product with a `director` block in `plane.json` (§8.1) has a director: an interactive Claude Code session the operator launches in the product's main checkout, named `<project_id>-director` (the lead is `<project_id>-lead`; `ccp where` prints both). It is not a teammate: the lead cannot spawn, rotate or stop it, and the runner cannot message it. Its model is the operator's choice. It keeps the product's direction records (roadmap, briefs, state, ideas) under `director.dir` and commits them by explicit path; it runs research and prototypes as its own teammates, which write only there, launched only as the plugin's research and prototype agent types: teammates launched as these types cannot send, because their tools omit `SendMessage` and every other cross-session tool, and which types the director launches is its skill's declaration. It decides what the lead forwards to it (§17.9, §17.6) within its delegation (§3.7), by message to the lead from its own session's address, which the lead records as the director's; a message from any other address is a relay (§17.9). Its one ccp write is `ccp notify sent --via director` (§3.6), as the ledger actor `director`; ccp refuses that actor on any other recording command, and any other `--via` from it. Its other limits are kept by its protocol, the plugin's `director` skill, and shown by the ledger: ccp does not authenticate a session's `ACTOR`, and between sessions of one user it cannot prove a sender; identity rests on that tools limit, the skill and the ledger.
+> A product with a `director` block in `plane.json` (§8.1) has a director: an interactive Claude Code session the operator launches in the product's main checkout, named `<project_id>-director` (the lead is `<project_id>-lead`; `ccp where` prints both). It is not a teammate: the lead cannot spawn, rotate or stop it, and the runner cannot message it. Its model is the operator's choice. It keeps the product's direction records (roadmap, briefs, state, ideas) under `director.dir` and commits them by explicit path; it runs research and prototypes as its own teammates, which write only there, launched only as the plugin's research and prototype agent types: teammates launched as these types cannot send, because their tools omit `SendMessage` and every other cross-session tool, and which types the director launches is its skill's declaration. It decides what the lead forwards to it (§17.9, §17.6) within its delegation (§3.7), by a cross-session message to the lead from its own session, which the lead records as the director's: the lead acts only on a message whose sender name is `<project_id>-director`, which comes from the messaging address the operator registered for its session (`ccp where --register-director`, registered again after a restart), and which carries no subagent (`agent-message`) marker; anything else is a relay (§17.9). Its one ccp write is `ccp notify sent --via director` (§3.6), as the ledger actor `director`; ccp refuses that actor on any other recording command, and any other `--via` from it. Its other limits are kept by its protocol, the plugin's `director` skill, and shown by the ledger: ccp does not authenticate a session's `ACTOR`, and between sessions of one user it cannot prove a sender; identity rests on the sender name, the registered address, the subagent marker, that tools limit, the skill and the ledger, and a teammate with Bash inherits the session's messaging socket, which only the protocol keeps it from using.
 
-[the message route per OQ8 (a); under (b) the director's decisions reach the lead only as decision files committed under `director.dir`'s decisions subdirectory, which its teammates may not write.]
+[The message route and the sender rule: OQ8 (a), answered. The registered address: OQ11 (a),
+answered, Lead ruling L18; task 8 adds that clause here and in §17.9's Relays, with the
+registration.]
 
 §8.1, the block table. CURRENT: no `director` row. PROPOSED, a row:
 
@@ -552,9 +668,8 @@ task's keys at the integration tip. About 80 lines and 60 of tests.
 ### D4. A director sign-off is recorded as delegated
 
 The director gives its sign-off words to the lead by message from its own session (D1), naming
-the task, the stage and the head [per OQ8 (a); under (b), in a committed decision file that names
-them]. The lead records them with `ccp tasks sign-off <id> --by
-director --words "…"`.
+the task, the stage and the head [OQ8 (a), answered]. The lead records them with `ccp tasks
+sign-off <id> --by director --words "…"`.
 
 - **The name:** `--by` refuses any value that, trimmed and in any case, contains `director` but is
   not exactly `director`. A delegated sign-off has one spelling.
@@ -592,8 +707,7 @@ director --words "…"`.
   lead and the reviewer do.
 
   The director cannot widen its own scope through a task, nor move or relabel the SPEC and the
-  ADRs the checks read. [Under OQ8 (b), close also refuses a task PR that touches the decisions
-  subdirectory.]
+  ADRs the checks read.
 - **New head, new words:** a `build` sign-off covers one head, as today. A new head needs the
   director's new words.
 
@@ -607,7 +721,7 @@ PROPOSED:
 
 > The lead records each sign-off with `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief|build] [--head <sha>] [--at <date>]`: a `sign_off` `recorded` event in the ledger (§23.2) with `stage`, `by`, `words` and `head`; the event's `at` is when. `--by director` records the director's sign-off, given within its delegation (§3.7), as delegated: the event also carries `delegated_from: operator` and `grant`, read from the `director` block at the integration tip. Any other spelling of the director (a `--by` value that contains `director` in any case but is not exactly `director`) is refused (exit 2). The command refuses (exit 2), naming the key, a stage `director.sign_off` does not list, a task whose review point `director.review_points`, when set, does not name, and SPEC-changing text whose task's `adr_refs` cite no decision of an ADR the operator accepted (one whose `deciders` is not `director (delegated)`): at `brief`, a task whose `paths` name a `spec_paths` entry; at `build`, also one whose head's diff touches one or whose latest verdict lists `spec_beyond_intent`. The `director` block, `spec_paths`, `adr.dir`, the ADRs' frontmatter and the task's `review_point`, `paths` and `adr_refs` are read at the integration tip. Claim and close accept a delegated sign-off as the operator's while the grant at the integration tip still covers it, and name the key when it does not; close re-checks the SPEC rule against the PR's diff and the verdict's `spec_beyond_intent`. In a product with a director, close refuses a task whose PR changes the `director` block, `spec_paths` or `adr.dir` unless the operator, not the director, signed its brief, any task whose PR changes an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, which happen only on the lead's record path (§6.6), any task whose PR adds a `retired` entry to the `decisions` of, or sets `superseded_by` on, an ADR whose `deciders` is not `director (delegated)` (recording a decision `built` stays allowed), and a task whose PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a delegated sign-off, or its `adr_refs` cite only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an operator-accepted ADR cited; a task resting on §31.1's other approvals (an operator ruling, an accepted proposal, a plan the operator approved, or corrections) is unaffected.
 
-[OQ1 (b) and OQ10 (a), answered. Under OQ8 (b), close also refuses a task PR that touches `director.dir`'s decisions subdirectory.]
+[OQ1 (b) and OQ10 (a), answered.]
 
 **Code (estimate).** `ccp/lifecycle.py` `sign_off` and `sign_off_gaps`; the close's diff checks
 (the SPEC rule, the grant keys, the ADR frontmatter keys, new ADRs' status); `ccp/cli.py`; the event description
@@ -671,7 +785,7 @@ D2's code). About 40 lines and 40 of tests.
 It holds only when D3's block, at the integration tip, turns `director.adrs` on.
 
 - **ADR acceptance** (`director.adrs`): the lead accepts a proposed ADR on the director's words
-  [per OQ8 (a); under (b), its decision file] with `ccp adr status N accepted --by director --note
+  [OQ8 (a), answered] with `ccp adr status N accepted --by director --note
   "…"`. The dated note reads `director (delegated, <grant>): <words>`, and the ADR's `deciders`
   reads `director (delegated)`. The command refuses in four cases:
   - any move other than `proposed` → `accepted`;
@@ -859,10 +973,13 @@ are never recorded from a relay, by any seat:
 
 The operator records them themselves [OQ3 (c), answered]: in their own words in the lead's session,
 or by running the command. A seat that receives one relayed says so and asks the operator to give it
-first-hand. A director decision that arrives from any address but the director's own session
-(D1) is a relay [per OQ8 (a); under (b), any director decision that is not a committed decision
-file]. Teammates launched as the director's teammate types cannot send one, because their tools
-omit messaging (D1); which types the director launches is the skill's declaration.
+first-hand. A director decision is a relay unless it arrives in a cross-session message whose
+sender name is `<project_id>-director`, from the address registered for the director's session,
+and which carries no subagent (`agent-message`) marker (D1) [OQ8 (a), answered; the address:
+OQ11 (a), answered]. A message a subagent of the director sends arrives under the director's
+name inside that marker, so it is a relay. Teammates launched as the director's teammate types
+cannot send one through a tool, because their tools omit messaging (D1); which types the director
+launches is the skill's declaration.
 
 The accepted proposals also asked for a rule against permission laundering. A seat refused by its
 permission check never asks a peer session or teammate to run the same action. A seat asked to
@@ -878,9 +995,10 @@ PROPOSED:
 
 > **Harness limits.** The harness treats a message from another agent as not coming from the user, and an approval relayed by another agent as untrusted. Nothing here works around that: the authority rests on the operator's written grant; the runner's operator commands are pre-approved in the product's `.claude/settings.json`; where the harness still blocks an action, the runner reports it to the lead, who takes it to the operator. A seat refused by its permission check never asks another seat or session to run the same action, and a seat asked to run an action another was refused declines and tells the operator.
 >
-> **Relays.** A decision the director gives within its delegation (§3.7), in a message from its own session's address, is the director's own, recorded as such, not the operator's word relayed; a message from any other address is a relay. Teammates launched as the director's research and prototype agent types cannot send one, because those types' tools omit every messaging tool; which types the director launches is its skill's declaration (§2.7). Between sessions of one user nothing proves a sender beyond that limit, the director's protocol and the ledger. The operator's word relayed by any seat is never recorded for a carve-out from an operator gate or from anything §3.7 keeps for the operator, a change to the director's delegation, or the reversal of a delegated decision: the seat that receives one asks the operator to give it first-hand, and the operator records it themselves, in their own words in the lead's session or by running the command.
+> **Relays.** A decision the director gives within its delegation (§3.7), in a cross-session message whose sender name is the director's session (`<project_id>-director`, §2.7), from the address the operator registered for it, and which carries no subagent (`agent-message`) marker, is the director's own, recorded as such, not the operator's word relayed; anything else is a relay, a message under the director's name from another address or from a subagent of the director's session included. Teammates launched as the director's research and prototype agent types cannot send one through a tool, because those types' tools omit every messaging tool; which types the director launches is its skill's declaration (§2.7). Between sessions of one user nothing proves a sender beyond the sender name, the registered address, the marker, that limit, the director's protocol and the ledger. The operator's word relayed by any seat is never recorded for a carve-out from an operator gate or from anything §3.7 keeps for the operator, a change to the director's delegation, or the reversal of a delegated decision: the seat that receives one asks the operator to give it first-hand, and the operator records it themselves, in their own words in the lead's session or by running the command.
 
-[the last clause OQ3 (c), answered. The sender rule per OQ8 (a); under (b) a director decision reaches the lead only as a committed decision file.]
+[The last clause: OQ3 (c), answered. The sender rule: OQ8 (a), answered; the registered address:
+OQ11 (a), answered, added by task 8.]
 
 **Code (estimate).** None in ccp. SPEC text, the `spec-maintainer` skill, the runner's and
 implementer's definitions (the laundering line), and the `director` skill. About 40 lines of text.
@@ -900,8 +1018,10 @@ implementer's definitions (the laundering line), and the `director` skill. About
 - **The lead's side:** the `spec-maintainer` skill and the orientation gain the lead's side:
   - brief intake into proposed ADRs;
   - forwarding to the director (D2);
-  - recording the director's decisions (D4–D6b), acting only on messages from the director's own
-    session;
+  - recording the director's decisions (D4–D6b), acting only on a message whose sender name is the
+    director's session, from its registered address, with no subagent marker (D1);
+  - the operator's registration of the lead's and the director's sessions, and what a refusal that
+    names another registration means (D10);
   - asking the director for planned work when the runners are idle and nothing is preferred.
 - **What stays the product's:** the roadmap's content, the brief's sections, the experiment
   method, the horizon and the delegation's own carve-outs. The plane checks none of them.
@@ -917,6 +1037,9 @@ orientation. About 300 lines of skill text and 30 of tests.
 - **`ccp init --director`:** writes the block (every authority off) and starter templates where
   missing, under `director.dir`: a roadmap, a brief, a state file and an ideas registry. ccp never
   checks their content.
+- **Registration first:** once the block is at the integration tip, the hook refuses every
+  lead-only record until the operator registers the lead's session (D10, OQ11). D10 adds that
+  step to what `ccp init --director` prints.
 
 **SPEC changes.**
 
@@ -927,25 +1050,184 @@ orientation. About 300 lines of skill text and 30 of tests.
 **Code (estimate).** `templates/` (four templates), `ccp/init.py`. About 60 lines of code, 80 of
 template text and 50 of tests.
 
-### D10. The board shows the director's waits and marks, and audits the lead's records
+### D10. A hook guards the lead's records, and the board shows the director's waits, marks and audit
 
-The board's `director` blocker is defined here and nowhere else; D2 only sets the wait.
+The board's `director` blocker is defined here and nowhere else; D2 only sets the wait. The hook
+works within the threat model (Context, Lead ruling L10): it stops mistakes and naive injection,
+and against a deliberate evasion what remains is the board's audit and the operator's review.
 
 - **The `director` blocker:** a task with `waiting_on=director` (D2) shows a blocker kind
   `director` on the board, and a question `escalated` to the director counts as open. `ccp board
   status` exits non-zero while one is open, as for every wait (§23.4).
 - **The delegated marks:** a sign-off, gate decision, spec answer or ADR acceptance the director
   gave is marked as the director's, with its grant.
-- **The audit** [per OQ9 (a); under (b), only the commit list below, on the board]:
-  - A hook stamps each session's id from the harness's hook input where ccp reads it, as the
-    `SubagentStart` binding of a run does (§9.1, §11.1). ccp records the stamped id on every lead
-    record, and `ccp where` records the lead's session.
-  - The board flags a lead record stamped from a session other than the lead's. An id read from
-    the environment is advisory and never decides the flag.
-  - The board lists every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an
+- **The hook** [OQ9 (a+), answered]: in a product with a director, a PreToolUse hook on Bash,
+  Write and Edit (Lead ruling L8), shipped in the plugin, gets the harness session id, and on a
+  subagent's call its `agent_id` and `agent_type`, from its hook input, which the model cannot
+  change (Spike report, 4). It hands that input to ccp, as the `SubagentStart` binding of a run
+  does (§9.1, §11.1).
+  - **What it reads:** the `director` block at the integration tip, as every scope check does
+    (D3), never the working copy; with no block there, it lets every call through. It reads the
+    registrations from the queue (Lead ruling L14).
+  - **Its fast path:** it runs on every call, so a plain string check comes first, before ccp is
+    imported: a call whose input names neither ccp, `team.sh`, `team.py` nor a queue path passes
+    at once. When a call has matched a lead-only command and the hook then fails, it exits 2, and
+    the call is refused (Lead ruling L17). A timeout lets the call through.
+  - **It stamps every ccp record** written by a call it matches with that session id and agent id
+    (no agent id on the session's own calls). How the stamp travels from the hook to the record
+    is the task's to fix and test; its values come only from the hook input. An answer file's
+    stamp comes from the hook's Write or Edit and is stored beside the file, and `process` carries
+    it to the ledger; the file's own `session_id` field never counts. An id read from the
+    environment (`CLAUDE_CODE_SESSION_ID`) is advisory, since subagents inherit it and any command
+    can set it, and never stands in for the stamp. On a call the hook does not see, a stamp can be
+    forged (Threat model).
+  - **It refuses a lead-only record** made through a call it matches, from any session but the
+    registered lead's, and from any subagent (`agent_id` present), whatever `ACTOR` it sets. The
+    lead-only records are derived from the code (Lead ruling L15):
+    - the write forms on the call path of `lead_actor()` (`ccp/queue.py`), which requires the
+      lead's actor: `ccp tasks sign-off`, `--revoke` included (D4, D5), `ccp tasks ruling`, `ccp
+      tasks follow-up`, and `ccp tasks prefer` and `ccp tasks hold` with a task or `--clear`. With
+      neither, `prefer` and `hold` are reads that list the current preference or holds, and no
+      match refuses them;
+    - the gate's lead commands: `team.sh gate decide`, `gate ask-director` and `gate
+      ask-operator` (D2, D6a);
+    - the runner bookkeeping that writes the lead's `runner` events (§23.7): `team.sh runner
+      spawn`, `bind`, `scope`, `rotate` and `stop`. They are in, because the director does not
+      direct the runners (D1). `runner prompt`, `runner status` and a `--dry-run` write nothing
+      and are out;
+    - the ADR moves on the lead's record path: `ccp adr status`, `ccp adr supersede` and `ccp adr
+      decide … retired` (Lead ruling L11). Recording a decision `not_built`, `built` or `live`
+      stays any seat's: an implementer does it in its own PR under `adr.strict` (§6.7, §15.4);
+    - a spec answer file, `questions/<question_id>.answer.json` (§17.5), which the lead writes in
+      its own session (D2, D6a, Lead ruling L8).
+
+    Task 8 has a test that pins this list to the code: every write form on `lead_actor()`'s call
+    path, and the gate and runner commands that write as the lead.
+  - **How it matches a lead-only command** (Lead ruling L16). Every match is on whole words, so
+    `--holder` is not `hold` and `follow-ups` is not `follow-up`.
+    - **Precisely,** only for what the queue records as bound (Lead ruling L16). The bound list
+      is read only from the queue: the runs in `runs/` bound under §11.1, the runner-slot records
+      in `work.json`, the headless launch record, and the registrations. Its ids are matched
+      against the hook input's `session_id` and `agent_id`, never against the environment,
+      `ACTOR` or anything the call claims.
+      - A bound run makes only its (`session_id`, `agent_id`) pair precise, never its session.
+        `SubagentStart` binds the oldest pending run of the starting agent's type, whatever the
+        session it starts in (§11.1). A subagent the director launched as that type could take a
+        pending run, and if the run bound its session, the director's own calls would be parsed
+        precisely; bound to the pair, only that subagent's are, and a subagent is refused every
+        lead-only record anyway.
+      - A whole session is bound only as the registered lead's, as a runner slot's recorded
+        session id, or as a headless child's, the architect's included (§9.4), whose session id
+        ccp recorded before launching it. A slot recorded by its agent id binds that pair, as a
+        run does.
+      - The registered director's session is always matched loosely, whatever else names it.
+      - Today ccp records a session id only when it binds a §11.1 run. It learns a headless
+        child's only after the child exits, and a runner slot records only a name. Task 8 adds
+        the rest: ccp chooses a headless child's session id and records it before the launch, if
+        the CLI accepts `--session-id` (a task 8 test), and the runner bind records the slot's
+        session or agent id, as task 8's teammate test decides.
+      - The parse is shell-aware. It splits the command line into its simple commands at `;`,
+        `&&`, `||`, `|` and new lines only outside quotes, and it reads heredoc bodies and
+        comments as data, so a `--body "$(cat <<'EOF' … EOF)"` or a multi-line `--note` never
+        parses as a command. A `$( … )` or backticks inside double quotes, or in the body of an
+        unquoted heredoc (`<<EOF`), still runs, so it is parsed too; nothing inside single
+        quotes or in a quoted heredoc's body (`<<'EOF'`, `<<"EOF"`) is.
+      - It unwraps each simple command from `( … )`, `$( … )`, backticks and `{ …; }`, and
+        from the prefixes `env`, `command`, `exec`, `nohup` and `time` and any leading variable
+        assignments, before it looks for the command word.
+      - It matches when one of them runs ccp (`ccp`, a path ending in `bin/ccp`, or `python -m
+        ccp` in any form, `python3 -I -m ccp` included) or the gate and runner wrapper
+        (`team.sh`, or `scripts/observability/team.py`) with a lead-only write form. A line it
+        cannot parse safely, or a form it cannot unwrap, is among what the hook cannot see
+        (below). The stamp uses this parse in every session.
+    - **Loosely,** for every other call: the registered director's session, always, and any
+      session or subagent the bound list does not cover. It matches a line that names ccp,
+      `team.sh` or `team.py`, in a subshell, after a prefix or as `python -m ccp` included, and
+      holds a lead-only command's words anywhere: `sign-off`, `ruling`, `follow-up`,
+      `supersede`, `ask-operator`, `ask-director`; `prefer` or `hold` with an argument after it;
+      `gate` with `decide`; `adr` with `status`, or with `decide` and `retired`; `runner` with
+      `spawn`, `bind`, `scope`, `rotate` or `stop`. A false refusal there is cheap.
+    - Whether an agent-team teammate, a runner slot for one, carries the lead's session id and
+      an `agent_id` is a task 8 test; it decides what the runner bind records.
+    - A refusal names what matched and says how to rephrase a call that does not run that
+      command, such as moving the words out of a `--note` or a brief.
+    - On Write and Edit, it matches the file's path, resolved.
+  - **It refuses every model write of a file only ccp writes** (Lead ruling L13): a Write or Edit,
+    from any session, the lead's included, of a queue file §23.7 gives to ccp alone:
+    - the ledger, `QUEUE_ROOT/observability/events.jsonl`, and the rest of
+      `QUEUE_ROOT/observability/`;
+    - the gate files, `QUEUE_ROOT/escalations/`;
+    - `QUEUE_ROOT/work.json`, and `QUEUE_ROOT/tasks/`, which holds each task's lease;
+    - the phase file `QUEUE_ROOT/progress/<task_id>.json`, and nothing else under
+      `QUEUE_ROOT/progress/`: every worker writes its report under `progress/<task_id>/` with
+      Write (§23.7), runners and verifiers draft there too, and a runner being rotated writes its
+      hand-off there (below);
+    - the headless launch record, `QUEUE_ROOT/headless/<session_id>.json` (Lead ruling L16),
+      which task 8 adds to §23.7's table (below) and to the queue's owned entries (§31.3);
+    - `QUEUE_ROOT/verification/`, `QUEUE_ROOT/review/`, `QUEUE_ROOT/prompts/`, `QUEUE_ROOT/runs/`,
+      the question files `QUEUE_ROOT/questions/<question_id>.json`, `QUEUE_ROOT/auth/` and
+      `QUEUE_ROOT/board/`.
+
+    A path matches only when it resolves under the queue root, so `QUEUE_ROOT/tasks/` never
+    matches the task log's `docs/delivery/tasks/` or a worktree's task files. Task 8 pins this list
+    to §23.7's table, and has the verify prompt name its verdict draft's path,
+    `QUEUE_ROOT/progress/<task_id>/verdict.json`, so `verification/` stays on the list.
+- **The registrations** (Lead rulings L12, L18) [OQ11 (a), answered]: the operator registers the
+  lead's session with `! ccp where --register-lead` in it, and the director's with `! ccp where
+  --register-director`, which records the director's session id and messaging socket address from
+  its environment: the address for the lead's sender check (D1), the id so the hook matches that
+  session loosely whatever else names it (Lead ruling L16). They are not lead-only records: the
+  hook refuses both commands on any model's tool call it matches, from any session.
+  - There is one slot per seat, and the latest registration wins. A hijack, a session that
+    registers itself by a command the hook does not see, de-registers the real lead: the lead's
+    next lead-only record is refused, and the refusal names the current registration and its time.
+    A hijacker that re-registers the lead's own id afterwards leaves the lead unrefused; only the
+    board's list of registrations shows it.
+  - A lead session whose id changes is registered again, and so is a restarted director. Until a
+    lead session is registered, the hook refuses every lead-only record and says how to register.
+    The orientation tells the operator while this session is not the registered lead, and `ccp init
+    --director` prints the step (D9b).
+  - Two sessions in one checkout have different ids (Spike report, 4), so the director cannot pass
+    the hook as the lead.
+  - Untested, so task 8 tests each: whether `/clear` gives a new session id; whether a resumed
+    session keeps its id; whether `CLAUDE_CODE_SESSION_ID` and the messaging variables are set in a
+    `!` shell; whether a `!` command passes through PreToolUse; whether the runner's calls, as an
+    agent-team teammate's, carry the lead's session id and an `agent_id`; and whether the CLI
+    accepts `--session-id` for a headless child.
+- **What it cannot see**, which stays declared (Threat model):
+  - a lead-only call no line shows: inside a script or a sourced file, behind an alias or a
+    function whose name is not ccp's, built from encoded or fetched text, or run by another program
+    that reads its arguments elsewhere (`xargs`, `make`, a Python subprocess);
+  - in what the queue records as bound, a lead-only call in a form the precise parse does not
+    unwrap or cannot parse safely: `eval`, `sh -c` or `bash -c` with the command in a string, a
+    heredoc fed to a shell, or quoting it cannot close;
+  - a Bash command that writes an answer file or a file only ccp writes;
+  - a self-registration by such a hidden command (above);
+  - a call the hook timed out on: a timeout lets the call through;
+  - a session the hook is not loaded in: the plugin disabled, or turned off with the `/plugin`
+    toggle; hooks turned off; or other settings in the user settings, managed settings, a local
+    settings file or a `--settings` file at launch. Removing the hook means editing settings. A
+    change to the product's committed `.claude/settings.json` is in the commit list below (Lead
+    ruling L9); the others are not, and show only as unstamped lead-only records;
+  - a message sent straight to the messaging socket (D1, the residual): the hook guards records,
+    not messages, so the residual is seen only after the fact, as D1 says. Two guards are
+    possible, and both are the operator's to turn on if the residual is ever seen: a hook rule
+    refusing a subagent's Bash call that names `CLAUDE_CODE_MESSAGING_*`, with the same matching
+    and its limits; and, for the director's teammate types, stripping both messaging variables
+    from the call, if the harness lets a hook rewrite tool input, which task 8 tests.
+- **The board's audit:**
+  - It flags a lead-only record that is unstamped, or stamped from a session other than the
+    registered lead's or from a subagent. Unstamped means the hook did not see the call, not that
+    the call was a bypass: a record the operator makes from a terminal is unstamped too. A forged
+    stamp passes, so the flag catches a naive bypass, not a deliberate one (Threat model).
+  - It lists every registration of each seat, with its time.
+  - It compares the gate files with the ledger, and flags a gate whose file disagrees with its
+    `gate` events.
+  - It lists every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an
     existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; that added a
     `retired` entry to the `decisions` of, or set `superseded_by` on, an ADR whose `deciders` is not
-    `director (delegated)`; or that added an ADR whose `status` is not `proposed`.
+    `director (delegated)`; that added an ADR whose `status` is not `proposed`; or that changed the
+    product's `.claude/settings.json` (Lead ruling L9).
 
 **SPEC changes.**
 
@@ -959,15 +1241,84 @@ PROPOSED:
 
 §28.3, item 3, "Plane health", a sentence at the end. CURRENT: none. PROPOSED:
 
-> In a product with a director: every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`, that retired a decision of or set `superseded_by` on an ADR the operator accepted, or that added an ADR whose `status` is not `proposed`; and each lead record stamped from a session other than the lead's (§9.1).
+> In a product with a director: every commit that changed the `director` block, `spec_paths`, `adr.dir`, or an existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`, that retired a decision of or set `superseded_by` on an ADR whose `deciders` is not `director (delegated)`, that added an ADR whose `status` is not `proposed`, or that changed the product's `.claude/settings.json`; each lead-only record that is unstamped, or stamped from a session other than the registered lead's or from a subagent (§9.1); each registration of the lead's and the director's sessions, with its time; and each gate whose file disagrees with its `gate` events in the ledger.
 
-[the second clause per OQ9 (a); under (b) it is dropped.] Where the hook writes the stamp and
-where ccp reads it is the spike's finding; that SPEC text, in §9.1 and §23.2, is drafted with the
-task from the spike's report.
+[OQ9 (a+), answered.] The spike showed that the hook input carries both ids (Spike report, 4). How
+the stamp travels from the hook to the record, and how the seats' sessions are registered (OQ11
+(a), answered), are fixed with task 8, which drafts their SPEC text for the operator's signature:
+the hook's row in §9.1, the lead-only records and ccp-only files it refuses, the registrations, the
+stamp's fields in §23.2, the step `ccp init --director` prints (§4.5), and the registered-address
+clause of §2.7 and §17.9.
 
-**Code (estimate).** The board's read model and page (`ccp/board*`), the blocker kind, the marks,
-the commit list; under OQ9 (a), the hook and the stamp on the lead's records. About 150 lines and
-120 of tests.
+**The rotation hand-off.** L13 refuses a model's write of `work.json`, which §10.2 and the runner
+definition tell a runner being rotated to write, though no command writes it for the runner and
+the runner definition also says it never edits `work.json` by hand. The hand-off goes to
+`QUEUE_ROOT/progress/<task_id>/handoff.md`, the workers' area, instead. Task 8 makes this change,
+with the runner definition's tools line and §23.7's first sentence and new rows below, under its
+brief sign-off; it also ends a contradiction that predates this ADR, in every product.
+
+§10.2, item 4, "Rotate". CURRENT:
+
+> The runner finishes the current phase, writes `work.json` and asks the lead to rotate it, as it also may sooner when its context gets heavy.
+
+PROPOSED:
+
+> The runner finishes the current phase, writes a hand-off for any task it holds to `QUEUE_ROOT/progress/<task_id>/handoff.md` (`work.json` is written only through ccp, §23.7), and asks the lead to rotate it, as it also may sooner when its context gets heavy. The fresh runner reads the hand-off when it resumes the task, and then removes it.
+
+The runner definition (`plugin/agents/delivery-runner.md`), "Your tools are `ccp`". CURRENT:
+
+> Each command does the step **and** records it (events, the run, the queue files), so you never edit `work.json`, `tasks/<id>.json`, `progress/` or the event log by hand, never write a worker prompt yourself, and never copy a worker's report into the health log.
+
+PROPOSED:
+
+> Each command does the step **and** records it (events, the run, the queue files), so you never edit `work.json`, `tasks/<id>.json`, a task's phase file `progress/<task_id>.json` or the event log by hand, never write a worker prompt yourself, and never copy a worker's report into the health log. Your drafts and your rotation hand-off under `progress/<task_id>/` are yours to write.
+
+Its "Your rotation is due". CURRENT:
+
+> Finish the current phase, write `work.json`, and ask the lead to rotate you, as you may sooner when your context feels heavy.
+
+PROPOSED:
+
+> Finish the current phase, write a hand-off for any task you hold to `$QUEUE_ROOT/progress/<task_id>/handoff.md`, and ask the lead to rotate you, as you may sooner when your context feels heavy.
+
+Its loop, step 1, "Resume first". CURRENT:
+
+> If a task is mid-flight, pick it up at its recorded `phase`, after reading its `progress/<task_id>/*-report.md` files: a report may have arrived after the last runner stopped.
+
+PROPOSED:
+
+> If a task is mid-flight, pick it up at its recorded `phase`, after reading its `progress/<task_id>/handoff.md`, if there is one (remove it once you have read it), and its `progress/<task_id>/*-report.md` files: a report may have arrived after the last runner stopped.
+
+§23.7, its first sentence. CURRENT:
+
+> `ccp` writes the queue files, called by the runner and, for its own report, by each worker.
+
+PROPOSED:
+
+> `ccp` writes the queue files, called by the runner and, for its own report, by each worker. A seat writes with Write only these: the lead's answer files (`questions/*.answer.json`), which `process` records; and, under `progress/<task_id>/`, each worker's report, which `ccp report` records, and the runner's and the verifier's drafts, the rotation hand-off and the draft verdict among them. In a product with a director, the hook refuses a model's Write or Edit of every other queue file (§9.1).
+
+§23.7, the table of queue-file writers, three rows after `progress/<id>/<phase>-report.md`'s,
+shown under the table's header. CURRENT: none. PROPOSED:
+
+> | File | Writer |
+> |---|---|
+> | `progress/<task_id>/handoff.md`, the rotation hand-off (§10.2) | the runner being rotated, with Write; the fresh runner reads it and removes it |
+> | `progress/<task_id>/verdict.json`, the verifier's draft verdict | the verifier, with Write, before `ccp verify record` reads it into `verification/<id>.json` |
+> | `headless/<session_id>.json`, the headless launch record | `ccp`, before it launches a headless child (§24.3), with the session id it chose for it (§9.1) |
+
+**Code (estimate).** The board's read model and page (`ccp/board*`): the blocker kind, the marks,
+the commit list, the stamp flag, the registrations and the gate comparison, about 190 lines and
+150 of tests. The hook (`plugin/hooks/`, `hooks.json`) and its ccp entry point, with the fast path,
+both matchers, the bound list and the refusals; the stamp on the records and beside answer files
+(`ccp/queue.py`, `process`); the registrations (`ccp where`); a headless child's session id,
+chosen and recorded before the launch (`ccp/headless.py`, `ccp/architect.py`,
+`ccp/estimator.py`); the slot's session or agent id at the runner bind
+(`scripts/observability/team.py`); the step `ccp init --director` prints; the orientation's line
+(`plugin/orientation.md`, `plugin/hooks/orientation.sh`); the rotation hand-off (§10.2,
+`plugin/agents/delivery-runner.md`); `headless` among the queue's owned entries (`QUEUE_OWNED` in
+`ccp/queue.py`, mirrored in `tests/test_plane_check.py`; §31.3), so `ccp plane check` neither
+lists the launch records as unknown nor archives them: about 340 lines and 300 of tests, most of
+them the matchers' cases and the pinned lists.
 
 ## Consequences
 
@@ -976,19 +1327,31 @@ the commit list; under OQ9 (a), the hook and the stamp on the lead's records. Ab
 - **The lead stays the only recorder.** The director decides by message, and the lead records
   every decision as the director's, against the grant at the integration tip. The ledger can
   always say who decided and under which grant.
-- **The limits are mostly declared, not enforced.** ccp refuses the director's actor outside its
+- **Who writes the lead's records is guarded against mistakes; most other limits are declared.**
+  Where D10's hook runs, a lead-only record made through a call the hook matches is refused from
+  any session but the registered lead's, and from any subagent [OQ9 (a+), answered]. Against a
+  deliberately evasive agent with a shell, what remains is the audit and the operator's review
+  (Threat model). ccp refuses the director's actor outside its
   notices, and refuses a task that widens the grant, moves `spec_paths` or `adr.dir`, changes an
-  existing ADR's checked frontmatter, retires a decision of or supersedes an operator-accepted
-  ADR, or adds an ADR that is not `proposed`. The harness enforces one limit: teammates launched
-  as the director's teammate types cannot message anyone; which types it launches is the skill's
-  declaration. ccp cannot stop a session that writes as another seat, and between sessions of one
-  user it cannot prove a sender. The tools limit, the skill, the ledger and, if the operator
-  chooses, an audit (D10, OQ9) are what keep the rest.
+  existing ADR's checked frontmatter, retires a decision of or supersedes an ADR whose `deciders`
+  is not `director (delegated)`, or adds an ADR that is not `proposed`. The harness enforces one
+  more limit: teammates launched as the director's teammate types cannot message anyone through a
+  tool; which types it launches is the skill's declaration. What stays declared: a lead-only call
+  the hook cannot see, a session it is not loaded in, a self-registration hidden from it, the
+  director's other writes, and who sent a message: between sessions of one user ccp cannot prove a
+  sender, and a teammate with Bash could in principle reach the messaging socket (D1). The skill
+  keeps those. The ledger, the hook's stamps and the board show a naive bypass, as an unstamped
+  record, but not a forged stamp.
 - **Every delegated decision can be reversed.** A sign-off is revoked (D5), an ADR retired or
   superseded, an answer superseded. After a merge, a follow-up task does the work, and nothing
   reverts by itself.
 - **A product without the block sees no change.** It needs no upgrade step, and the director is
   opt-in. Adding the block is optional, so `adopt` is one optional step: `ccp init --director`.
+- **Adopting the director adds an operator step.** Once the block is at the integration tip,
+  nothing lead-only records until the operator registers the lead's session (D9b, D10), and each
+  lead session whose id changes, and each restarted director, needs its registration again. After
+  a lead restart with a new id, respawning the runner slots (`team.sh runner spawn`, a lead-only
+  command) waits for the operator to register the lead again.
 - **More round trips for what reaches the operator:** runner, lead, director, then operator. The
   kept classes skip the director's decision, but not its notice [OQ2 (a), answered].
 - **Cost:** the director is one more interactive session, on the operator's model. Its research
@@ -997,12 +1360,61 @@ the commit list; under OQ9 (a), the hook and the stamp on the lead's records. Ab
 - **ADRs amended:** ADR-0006 (the operator as escalation gate) and ADR-0039 (only the lead sends a
   notice), by D2, D3 and D7.
 
+## Spike report (2026-12-09)
+
+The lead and the operator ran the spike that the slicing calls for, before any task was written.
+
+**Setup.**
+
+- The lead's session, named `ccp-lead`, in the plane's dev checkout.
+- A stand-in director session, named `spike-director`, which the operator started in the same
+  checkout. A PreToolUse hook on Bash, passed with `--settings`, stamped each call's hook input. A
+  custom agent type, `spike-research`, passed with `--agents`, declared the tools Read, Grep, Glob
+  and Bash, and no messaging tool.
+- A scratch product and queue, the only place the lead recorded anything.
+
+**Results.**
+
+1. **Delivery.**
+   - The director's cross-session message reached the lead at once. It was not held, and no
+     delivery notice followed, although the two sessions ran in different permission modes: the
+     director's in a prompting mode, the lead's in auto. The director reported no notice.
+   - The harness labelled it with the sender's session name (`from-name`), its local socket
+     address, and its permission mode (`from-mode`).
+   - The lead recorded a brief sign-off on it in the scratch queue, `--by director`, and nothing
+     refused it.
+2. **A subagent's send.** A general-purpose subagent of the director loaded `SendMessage` and sent
+   to the lead. The message arrived under the director's session name and socket address, as
+   predicted. The harness, however, wraps it in an inner `agent-message` marker carrying the
+   subagent's agent id. A top-level message from the director carries no such marker.
+3. **The restricted type.** The `spike-research` agent could not send. Its tools at run time were
+   Read, Bash and the handback tool: no messaging tool. It tried no workaround.
+   - **Residual, untested:** every Bash child, a teammate's included, inherits the session's
+     messaging socket address and token in its environment (`CLAUDE_CODE_MESSAGING_SOCKET`,
+     `CLAUDE_CODE_MESSAGING_TOKEN`). A teammate with Bash could therefore in principle reach the
+     socket directly. What such a message would look like at the lead was not tested.
+4. **Hook stamps.** The PreToolUse hook's input carried the harness session id on every call. On a
+   subagent's call it also carried that subagent's `agent_id` and `agent_type`; on the director's
+   own calls both were null. The model cannot change hook input.
+   - The environment's `CLAUDE_CODE_SESSION_ID` equalled the session id, and subagents inherit it.
+     Any command can set it, so it is advisory only.
+   - Two sessions in the same checkout have different session ids.
+
+**What it settles.** Of the spike's five questions (Suggested slicing): the lead can act and record
+on the director's message (1), while a held or expired message was not observed and stays open,
+with the director's protocol for it in D1; a subagent's message arrives under the session's name,
+but marked (2); a type without messaging tools cannot send through a tool, with the socket
+residual open (3); a hook gets both ids from input the model cannot change, and how the stamp
+reaches ccp's record is D10's task to fix (4); an id from the environment is advisory (4). The
+operator answered OQ8 and OQ9 from it the same day.
+
 ## Open questions for the operator
 
-The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, each with the recommended option, and the
-SPEC text follows those answers; the passages are marked "[OQn (x), answered]". OQ8 and OQ9 stay
-open until the spike reports. Their passages are marked "[per OQn (x)]" and follow the recommended
-answer. The lead rulings L1–L7 are the operator's to accept or change at acceptance.
+The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, and OQ8, OQ9 and OQ11 on 2026-12-09, OQ8
+and OQ9 from the spike's report, each with the recommended option (OQ9's added after the spike,
+and OQ11 with OQ9's answer). The SPEC text follows those answers; the passages are marked "[OQn
+(x), answered]". Every question is answered. This ADR and the lead rulings L1–L18 are the
+operator's to accept or change at acceptance, which is pending.
 
 1. **The scope's shape.** (a) Per-authority switches only (`sign_off`, `adrs`, `spec_answers`,
    `gates`). (b) The switches plus `review_points`, which limits sign-offs and ADR acceptances to
@@ -1080,6 +1492,13 @@ answer. The lead rulings L1–L7 are the operator's to accept or change at accep
    stronger on identity. (c) undoes the point of delegating. Under (b), D1's sender rule becomes
    "the lead records only a decision file committed under the decisions subdirectory", and D4 and
    D6b read the words from the file.
+
+   After the spike (Spike report, 1–3), (a) was put to the operator as "strict": the lead acts
+   only on a message from `<project_id>-director` that carries no subagent marker, and anything
+   else is a relay; the teammate types are limited as planned; and the socket residual is stated
+   (D1) and covered by OQ9's audit, after the fact.
+
+   **Answered (operator, 2026-12-09):** "(a) Messages, strict (Recommended)"
 9. **An audit of the lead's records (D10).** ccp cannot tell which session wrote a `design-seat`
    record, or who committed a change to the `director` block.
    - (a) A hook stamps each session's id from the harness's hook input. The precedent is the
@@ -1090,9 +1509,22 @@ answer. The lead rulings L1–L7 are the operator's to accept or change at accep
      an operator-accepted ADR; or that added an ADR whose `status` is not `proposed`. An id read
      from the environment is advisory only and never decides the flag.
    - (b) No session stamp: the skill, the ledger, and the commit list on the board.
+   - (a+) *Added after the spike (Spike report, 4).* A hook stamps every ccp record with the
+     harness session id and agent id from its hook input, and refuses a lead-only record from a
+     session other than the registered lead's, or from any subagent. That is enforcement, not a
+     declaration: bypassing it means editing settings, which the commit list shows. The board
+     keeps (a)'s commit list and flags a lead-only record the hook did not stamp. How the lead's
+     session is registered is OQ11.
+
+     *Corrected after the answer (2026-12-09): "bypassing it means editing settings" overstated
+     it; a call the hook does not match (a script, `bash -c`, an alias) bypasses it with no
+     settings edit. See the Threat model.*
 
    **Recommended: (a)**, if the spike shows a hook can stamp the id where ccp reads it. Otherwise
-   (b), with those commits listed on the board.
+   (b), with those commits listed on the board. After the spike, **(a+)**: the hook input carries
+   both ids where the model cannot change them, so a hook can refuse what (a) would only flag.
+
+   **Answered (operator, 2026-12-09):** "(a+) Hook refuses (Recommended)"
 10. **May a delegated SPEC sign-off rest on a director-accepted ADR?**
     - (a) No. It needs an ADR the operator accepted, whose decision calls for the change.
     - (b) Yes, if the ADR records the operator's approval of the brief it carries out.
@@ -1104,11 +1536,48 @@ answer. The lead rulings L1–L7 are the operator's to accept or change at accep
     a brief.
 
     **Answered (operator, 2026-12-08):** "(a) No, yours only (Recommended)"
+11. **How the lead's and the director's sessions are registered (D10).** *Added on 2026-12-09,
+    with OQ9's answer.* The hook refuses a lead-only record from any session but the
+    registered lead's, and the lead treats a message under the director's name from any address
+    but the registered director's as a relay (D1, Lead ruling L18). Both seats run in the same
+    checkout with the same tools.
+    - (a) The operator registers each seat, by running the command themselves in that seat's
+      session: `! ccp where --register-lead` in the lead's, which reads the session id from the
+      session's environment, and `! ccp where --register-director` in the director's, which reads
+      the session id and the messaging socket address. The hook refuses both commands on any
+      model's tool call it matches, the lead's included. There is one slot per seat, and the
+      latest registration wins (Lead ruling L12). The hook parses the registered lead's session
+      precisely and matches the registered director's loosely, whatever else names it (Lead ruling
+      L16). A lead session whose id changes is registered again, and so is a restarted director;
+      the orientation tells the operator while this session is not the registered lead.
+    - (b) The first session to run `team.sh` or `ccp where --register` registers as the lead, and
+      the first to run `ccp where --register --director` as the director.
+    - (c) The SessionStart hook registers a session the operator started with a seat flag or
+      environment variable (for example `CCP_SEAT=lead` or `CCP_SEAT=director`).
+
+    **Recommended: (a)**, as the option that needs a deliberate evasion, not a race or a flag. Under
+    (b), whichever session runs first takes the slot, by accident as easily as by design, the
+    director included, and a restarted lead finds it taken. Under (c), a flag can be set on the
+    wrong session by mistake, and any session with Bash can launch another with it (a headless
+    `claude -p`). Under (a), a session registers itself only by hiding the command from the hook,
+    in a script for one, which is a deliberate evasion (Threat model). Even then it de-registers
+    the real lead: the lead's next lead-only record is refused, the refusal names the current
+    registration and its time, and the board lists every registration with its time. (a) costs the
+    operator one command per seat session, and it is first-hand in OQ3's sense: the operator
+    running the command. The values it reads from the environment are advisory in general (Spike
+    report, 4), but here the operator runs it. Untested, and tests in task 8: whether a `!`
+    command passes through PreToolUse (if it does, the hook cannot tell it from the model's own
+    call and refuses it, and the operator runs the command from a terminal instead, naming the
+    session id, and for the director the socket address too); whether `CLAUDE_CODE_SESSION_ID`
+    and the messaging variables are set in a `!` shell; whether `/clear` gives a new session id;
+    and whether a resumed session keeps its id.
+
+    **Answered (operator, 2026-12-09):** "(a) I register both (Recommended)"
 
 ## Suggested slicing
 
-**Before any task: the spike** (OQ8, OQ9). It is an experiment that the lead and the operator run,
-not a runner task, in a scratch product. It answers five questions:
+**Before any task: the spike** (OQ8, OQ9), run on 2026-12-09. It is an experiment that the lead
+and the operator run, not a runner task, in a scratch product. It answers five questions:
 
 - Can the lead record a sign-off on a cross-session message from a second session, in the lead's
   usual permission mode, and is a held or expired message seen as such?
@@ -1118,17 +1587,19 @@ not a runner task, in a scratch product. It answers five questions:
 - Can a hook stamp the session id from its hook input where ccp can read it?
 - Is an environment-read id advisory only?
 
-Its deliverable is a report, recorded in this ADR's notes. The operator answers OQ8 and OQ9 from
-it, and the tasks below are written after that.
+Its report is the Spike report section; the operator answered OQ8 and OQ9 from it. The tasks below
+are written once the operator accepts this ADR.
 
-**Review point 1, the seat and its core (4 tasks), following the spike's result:**
+**Review point 1, the seat and its core (4 tasks):**
 
 1. **The seat, the block, relays and the teammates' agent types** (D1, D3, D8): the `director`
    block and its loader, with every scope input read at the integration tip; the `director` actor
    and its refusal; the session names in `ccp where` and the orientation; the research and
    prototype definitions with no messaging tools, and a test that holds them; the laundering and
-   relay text; and §2.1, §2.2, §2.3, §2.7, §3.1, §3.3, §3.7, §8.1, §9.3, §17.9 (Harness limits,
-   Relays) and §23.2 (actors). `sign_off: brief`.
+   relay text, with OQ8's sender rule; and §2.1, §2.2, §2.3, §2.7, §3.1, §3.3, §3.7, §8.1, §9.3,
+   §17.9 (Harness limits, Relays) and §23.2 (actors). §2.7 and §17.9 land without the
+   registered-address clause, which task 8 adds with the registration, so the SPEC never names a
+   command before it exists. `sign_off: brief`.
 2. **Delegated sign-off and its reversal** (D4, D5): `--by director` and its one spelling; the
    scope checks at record, claim and close, with the operator-accepted ADR check by `paths`, diff
    and `spec_beyond_intent`; every close refusal in §3.5: a PR that changes the `director` block,
@@ -1149,18 +1620,42 @@ it, and the tasks below are written after that.
 
 Tasks 2 and 3 can run in parallel after 1. Task 4 waits for 3 because both edit §17.10, 3 its
 route sentence and 4 its sender clauses; two open PRs on one paragraph would conflict at merge.
-Under OQ8 (b), task 1 also adds the decisions subdirectory and task 2 its close refusal.
 
-**Review point 2, ADR acceptance, packaging and the board:**
+**Review point 2, ADR acceptance, packaging, the hook and the board:**
 
 5. **Delegated ADR acceptance** (D6b): `adr status --by director` (only proposed → accepted), its
    scope and link checks, the `supersede` and `decide … retired` refusals, and §6.6, §31.1 and
    §31.2. Depends on 1. `sign_off: brief`.
-6. **The director's skill and the lead's side** (D9a). Depends on 1, 2, 3, 4 and 5.
+6. **The director's skill and the lead's side** (D9a), the registration step among it. Depends on
+   1, 2, 3, 4, 5 and 8.
 7. **`ccp init --director` and its templates** (D9b); §4.5. Depends on 1. `sign_off: brief`.
-8. **The board and the audit** (D10): the board's `director` blocker, defined in D10 alone, the
-   delegated marks, the commit list, and the session stamp if OQ9 is (a); §28.3. Depends on 1, 2,
-   3 and 5. `sign_off: brief`.
+8. **The hook and the registrations** (D10) [OQ9 (a+), answered; OQ11 (a), answered]: the
+   PreToolUse hook on Bash, Write and Edit, with its fast path and its exit 2 on error; its loose
+   and precise matching, with the precise parse's shell-aware split and its unwrapping; the bound
+   list, read only from the queue, with a bound run precise only for its (`session_id`, `agent_id`)
+   pair and the registered director's session always loose; the session ids ccp does not record
+   today: a headless child's, chosen and recorded before the launch (`ccp/headless.py`,
+   `ccp/architect.py`, `ccp/estimator.py`) if the CLI accepts `--session-id`, and a runner slot's
+   session or agent id, recorded at the runner bind as the teammate test decides; the refusal of a
+   lead-only record from another session or a subagent, and of a model's write of a ccp-only file,
+   the headless launch record among them; the stamp on the records and beside answer files; the
+   read at the integration tip; the lead's and the director's registrations, with the step `ccp
+   init --director` prints and the orientation's line; a test pinning the lead-only list to the
+   code, and one pinning the ccp-only files to §23.7, with the verify prompt naming its draft
+   path, `QUEUE_ROOT/progress/<task_id>/verdict.json`; the rotation hand-off in
+   `QUEUE_ROOT/progress/<task_id>/handoff.md`, removed once read, and the runner definition's tools
+   line naming the phase file, not `progress/` (D10); `headless` added to the queue's owned entries
+   (`QUEUE_OWNED` in `ccp/queue.py`, mirrored in `tests/test_plane_check.py`; §31.3), so `ccp
+   plane check` neither reports it unknown nor archives the live launch records; D10's untested
+   points as tests (`/clear`, resume, the `!` shell's environment, `!` and PreToolUse, the runner's
+   session id and `agent_id`, `--session-id`, and whether a hook may rewrite tool input), the
+   teammate test run before the runner bind is changed; and the SPEC text: §9.1, §23.2, §4.5's
+   step, the registered-address clause of §2.7 and §17.9, §10.2's rotation step, and §23.7's
+   first sentence and its rows for the hand-off, the verifier's draft and the headless launch
+   record. Depends on 1, 2, 3, 5 and 7. `sign_off: brief`.
+9. **The board** (D10): the board's `director` blocker, defined in D10 alone, the delegated
+   marks, the commit list, the flag on an unstamped lead-only record, the registrations and the
+   comparison of the gate files with the ledger; §28.3. Depends on 8. `sign_off: brief`.
 
 **Checked against `requires` under `adr.strict`,** task by task. A task passes when every
 prerequisite of each decision it cites is cited by the task itself or by a task in its
@@ -1171,9 +1666,11 @@ prerequisite of each decision it cites is cited by the task itself or by a task 
 - 3 cites D2, D6a. D2 needs D1 (task 1); D6a needs D2 (in the task) and D3 (task 1).
 - 4 cites D7. D7 needs D1 (task 1).
 - 5 cites D6b. D6b needs D3 (task 1).
-- 6 cites D9a. D9a needs D1, D2, D3, D4, D6a, D6b, D7 and D8: tasks 1, 3, 1, 2, 3, 5, 4 and 1.
+- 6 cites D9a. D9a needs D1, D2, D3, D4, D6a, D6b, D7, D8 and D10: tasks 1, 3, 1, 2, 3, 5, 4, 1
+  and 8.
 - 7 cites D9b. D9b needs D1 and D3 (task 1).
-- 8 cites D10. D10 needs D1, D2, D4, D6a and D6b: tasks 1, 3, 2, 3 and 5.
+- 8 cites D10. D10 needs D1, D2, D4, D5, D6a, D6b and D9b: tasks 1, 3, 2, 2, 3, 5 and 7.
+- 9 cites D10, as 8 does; its `depends_on` closure holds 8's, so the same tasks.
 
 ## Notes
 
