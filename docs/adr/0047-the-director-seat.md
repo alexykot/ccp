@@ -967,8 +967,8 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
   `agent_id` and `agent_type`, from its hook input, which the model cannot change (Spike report,
   4). It hands that input to ccp, as the `SubagentStart` binding of a run does (§9.1, §11.1).
   - **It stamps every ccp record** written by a call it matches with that session id and agent id
-    (no agent id on the session's own calls). How the stamp travels from the hook to the record is the
-    task's to fix and test; its values come only from the hook input. An id read from the
+    (no agent id on the session's own calls). How the stamp travels from the hook to the record is
+    the task's to fix and test; its values come only from the hook input. An id read from the
     environment (`CLAUDE_CODE_SESSION_ID`) is advisory, since subagents inherit it and any command
     can set it, and never stands in for the stamp.
   - **It refuses a lead-only record**, one on the lead's record path, when the session is not the
@@ -977,8 +977,9 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
     decision and hand-offs (`team.sh gate decide`, `ask-director`, `ask-operator`, D2, D6a); an
     ADR's moves (`ccp adr status`, `supersede`, `decide`, D6b); a spec answer file
     (`questions/<question_id>.answer.json`, §17.5), which the lead writes in its own session (D2,
-    D6a); and the lead's registration, which it refuses on any model's tool call [per OQ11 (a)]. So the director's session, the runner and every other subagent are refused them,
-    whatever `ACTOR` they set. Until a lead session is registered it refuses them all, and says
+    D6a); and the lead's registration, which it refuses on any model's tool call [per OQ11 (a)].
+    So the director's session, the runner and every other subagent are refused them, whatever
+    `ACTOR` they set. Until a lead session is registered it refuses them all, and says
     how to register.
   - **The lead's session** is registered as OQ11 decides [per OQ11 (a), by the operator's own
     command]. Two sessions in one checkout have different ids (Spike report, 4), so the director
