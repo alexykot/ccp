@@ -91,8 +91,9 @@ Four limits shape the mechanics:
 
 ## Lead rulings
 
-The lead ruled these points in review of this draft, within the operator's rulings above. Each
-decision cites the one it carries out.
+The lead ruled these points in review of this draft, within the operator's rulings above; L8
+and L9 on 2026-12-09, after the spike, within the operator's answer to OQ9. Each decision cites the
+one it carries out.
 
 - **L1. The operator records are a named list:** PROJECT, the SPEC, an ADR whose `deciders` is not
   `director (delegated)`, and a record made `--by operator` or with `operator_via_*` (D3). A named
@@ -126,6 +127,12 @@ decision cites the one it carries out.
   It has left the maintainer as an escalation to the operator has, so it reuses that state; the
   board and `process` still treat it as open, so the director's answer, or the lead's
   `needs_operator`, can follow.
+- **L8. The hook also guards Write and Edit of spec answer files** (D10). The lead writes an
+  answer file with Write and the runner applies it with `process` (§17.3), so a hook on Bash alone
+  would leave the director's delegated spec answers (D6a) unguarded.
+- **L9. The board's commit list includes the product's `.claude/settings.json`** (D10). The hook
+  is loaded through those settings, so removing it there must show as a commit, as the operator's
+  answer to OQ9 assumes.
 
 ## Options considered
 
@@ -963,7 +970,7 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
 - **The delegated marks:** a sign-off, gate decision, spec answer or ADR acceptance the director
   gave is marked as the director's, with its grant.
 - **The hook** [OQ9 (a+), answered]: in a product with a director, a PreToolUse hook on Bash,
-  Write and Edit, shipped in the plugin, gets the harness session id, and on a subagent's call its
+  Write and Edit (Lead ruling L8), shipped in the plugin, gets the harness session id, and on a subagent's call its
   `agent_id` and `agent_type`, from its hook input, which the model cannot change (Spike report,
   4). It hands that input to ccp, as the `SubagentStart` binding of a run does (§9.1, §11.1).
   - **It stamps every ccp record** written by a call it matches with that session id and agent id
@@ -995,8 +1002,12 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
     - a session the hook is not loaded in: the plugin disabled, hooks turned off, or other
       settings given at launch or in a local settings file. Removing the hook means editing
       settings. A change to the product's committed `.claude/settings.json` is in the commit list
-      below; a local or launch-time setting is not, and shows only as lead-only records without a
-      stamp.
+      below (Lead ruling L9); a local or launch-time setting is not, and shows only as lead-only
+      records without a stamp;
+    - a message sent straight to the messaging socket (D1, the residual): the hook guards records,
+      not messages. A hook rule refusing a subagent's Bash call that names
+      `CLAUDE_CODE_MESSAGING_*` is possible, with the same matching and its limits, and is left to
+      the operator if the residual is ever seen.
 - **The board's audit:**
   - It flags a lead-only record with no stamp, or stamped from a session other than the registered
     lead's or from a subagent: each is a call the hook did not see.
@@ -1004,7 +1015,7 @@ The board's `director` blocker is defined here and nowhere else; D2 only sets th
     existing ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points`; that added a
     `retired` entry to the `decisions` of, or set `superseded_by` on, an ADR whose `deciders` is not
     `director (delegated)`; that added an ADR whose `status` is not `proposed`; or that changed the
-    product's `.claude/settings.json`.
+    product's `.claude/settings.json` (Lead ruling L9).
 
 **SPEC changes.**
 
@@ -1117,7 +1128,7 @@ The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, and OQ8 and OQ9 on 2026-
 spike's report, each with the recommended option (OQ9's added after the spike). The SPEC text
 follows those answers; the passages are marked "[OQn (x), answered]". Every question but OQ11 is
 answered. OQ11 was added on 2026-12-09, with OQ9's answer; its passages are marked "[per OQ11
-(a)]" and follow the recommended option. The lead rulings L1–L7 are the operator's to accept or
+(a)]" and follow the recommended option. The lead rulings L1–L9 are the operator's to accept or
 change at acceptance.
 
 1. **The scope's shape.** (a) Per-authority switches only (`sign_off`, `adrs`, `spec_answers`,
