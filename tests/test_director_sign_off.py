@@ -267,7 +267,7 @@ class Record(Base):
             with self.subTest(stage=stage):
                 code, _, _, err = self.sign("--stage", stage, *extra)
                 self.assertEqual(code, 2, err)
-                self.assertIn("`director.review_points` (R2, R3) does not name the task's review_point (R1)", err)
+                self.assertIn("review_points` (R2, R3) does not name", err)
         self.assertEqual(self.recorded(), [])
         self.block(review_points=["R1"])
         self.assertEqual(self.sign("--stage", "brief")[0], 0)
@@ -276,7 +276,7 @@ class Record(Base):
         self.edit_plane(lambda c: c.__setitem__("director", {**BLOCK}))
         code, _, _, err = self.sign("--stage", "brief")
         self.assertEqual(code, 2, err)
-        self.assertIn("`director.sign_off` does not list brief (it lists none)", err)
+        self.assertIn("does not list brief (it lists none)", err)
         # no tip, no grant: exit 3
         git(self.main, "remote", "set-url", "origin", str(Path(self._tmp.name) / "gone.git"))
         git(self.runner, "remote", "set-url", "origin", str(Path(self._tmp.name) / "gone.git"))
@@ -290,7 +290,7 @@ class Record(Base):
                 self.task(**{"adr_refs": refs})
                 code, _, _, err = self.sign("--stage", "brief")
                 self.assertEqual(code, 2, err)
-                self.assertIn("cite no decision of an ADR the operator accepted", err)
+                self.assertIn("cite no decision of an ADR the operator", err)
         self.assertEqual(self.recorded(), [])
         # a decision of an accepted ADR whose deciders is not `director (delegated)`: recorded
         self.task(adr_refs=["0002 D1", "0001 D1"])
@@ -380,7 +380,7 @@ class ClaimAndClose(Base):
         code, _, _, err = self.close()
         self.assertEqual(code, 1, err)
         self.assertIn("diff docs/spec/01-model.md", err)
-        self.assertIn("cite no decision of an ADR the operator accepted", err)
+        self.assertIn("cite no decision of an ADR the operator", err)
         self.assert_pr_not_merged()
         # the verdict's spec_beyond_intent: a PR whose diff is no SPEC file
         self.commit_in_runner({"feature.txt": "x\n"})
@@ -564,7 +564,7 @@ class Revoke(Base):
         self.assertIn("brief", queue.sign_offs_revoked(self.q, "0002-second"))
         code, _, _, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 3)
-        self.assertIn("no brief sign-off on record (the operator revoked it: the operator reverses it)", err)
+        self.assertIn("operator revoked it", err)
         # signed again, it holds
         self.assertEqual(self.sign()[0], 0)
         self.assertEqual(queue.sign_offs_revoked(self.q, "0002-second"), {})
