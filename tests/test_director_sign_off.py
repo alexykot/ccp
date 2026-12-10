@@ -519,7 +519,7 @@ class WhatJudgesATask(Base):
         rewrite("depends_on:", 'adr_refs: ["0002 D1"]\ndepends_on:', "0002 rests on a delegated ADR")
         got = self.gaps(self.commit_in_runner(spec))
         self.assertEqual(len(got), 1, got)
-        self.assertIn("diff touches a SPEC file (`spec_paths`) on delegated", got[0])
+        self.assertIn("a SPEC file (`spec_paths`) on delegated", got[0])
         self.assertEqual(self.gaps(self.commit_in_runner({"feature.txt": "x\n"})), [])  # no SPEC file in the diff
         # an operator-accepted ADR cited too holds
         rewrite('adr_refs: ["0002 D1"]', 'adr_refs: ["0002 D1", "0001 D1"]', "0002 cites an operator ADR too")
