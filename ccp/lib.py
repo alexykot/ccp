@@ -116,6 +116,7 @@ EVENT_OPS = (
     "archived",
     "edited",
     "merged",
+    "revoked",
 )
 # §10.1's runtime waits: what set-waiting-on.sh accepts on `set`. WAIT_READ_ONLY is read from an older queue,
 # cleared like any wait, and never written (E9's alias).
@@ -223,6 +224,7 @@ REQUIRED_PAYLOAD = {
     ("lease", "set"): ("holder",),
     ("lease", "clear"): ("holder",),
     ("sign_off", "recorded"): ("stage", "by", "words", "head"),
+    ("sign_off", "revoked"): ("stage", "by", "words"),  # §3.5: `--follow-up` is carried when given
     ("ruling", "recorded"): ("id", "n", "words"),
     ("notify", "pending"): ("trigger", "project", "task", "id", "reason"),
     ("notify", "sent"): ("trigger", "project", "task", "id", "via", "by", "ok"),

@@ -22,6 +22,9 @@ OPTIONAL = ("deciders", "supersedes", "superseded_by", "amends", "requires", "re
 LIST_KEYS = ("supersedes", "superseded_by", "amends", "review_points", "spec_refs", "decisions")
 LINK_KEYS = ("supersedes", "superseded_by", "amends")
 STATES = ("not_built", "built", "live", "retired")
+# §3.7, ADR-0047 L1: the `deciders` value of an ADR accepted by the director within its delegation; the one place
+# the string is written. An ADR whose `deciders` is anything else is operator-accepted.
+DELEGATED_DECIDERS = "director (delegated)"
 DECISION_RE = re.compile(r"^D(\d+[a-z]?)[ \t]+([a-z_]+)(?:[ \t]+by[ \t]+(.+?))?(?:[ \t]+—[ \t]+(.*))?$")
 FENCES = ("```", "~~~")
 CANONICAL_RE = re.compile(r"^### D(\d+[a-z]?)\.(?: \S|$)")
@@ -137,6 +140,13 @@ def parse(fm: str) -> dict[str, Any]:
         else:
             out[k] = _scalar(v)
     return out
+
+
+def operator_accepted(fm: dict[str, Any]) -> bool:
+    """§3.7: whether an ADR's frontmatter (`parse`, or any mapping with its `deciders`) is the operator's: its
+    `deciders` is not `director (delegated)` (an absent one is not either). A check that needs the ADR
+    accepted as well reads its `status` too."""
+    return str(fm.get("deciders") or "").strip() != DELEGATED_DECIDERS
 
 
 def _quote(s: str) -> str:

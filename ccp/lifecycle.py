@@ -20,12 +20,12 @@ from pathlib import Path
 from typing import Any
 
 from ccp.envvars import envvar
-from ccp import config, notify, prhost, queue, refs, runs, tasklog
+from ccp import config, director, notify, prhost, queue, refs, runs, tasklog
 from ccp.queue import lib
 from ccp.config import Config
 from ccp.queue import (QueueError, actor, durable_statuses, emit, file_lock, git, heartbeat, integration_branch, integration_tip,
                        iso, lead_actor, load_task_state, load_work, now, phase_move, preferred_ids, progress_event, root,
-                       rulings, runner_slots, save_task_state, save_work, script_drift, sign_offs, task_meta,
+                       rulings, runner_slots, save_task_state, save_work, script_drift, sign_offs, sign_offs_revoked, task_meta,
                        task_state_path)
 
 VERIFY_PLACEHOLDER_RE = re.compile(r"^\*Append-only[^\r\n]*\*[ \t]*\r?$", re.M)
@@ -189,7 +189,8 @@ def claim(cfg: Config, task: str, holder: str = "runner") -> dict[str, Any]:
         raise QueueError(f"{left['slot']} is being rotated: it takes no new task until the lead binds its fresh "
                          f"runner. The step left is the lead's {left['step']} (`{left['cmd']}`); nothing is taken "
                          "(SPEC §10.2)", parallel.EXIT_SLOTS)
-    if not resumed and (gaps := sign_off_gaps(q, meta, ["brief"], text_in=cfg)):  # §3.5: brief text is signed first
+    if not resumed and (gaps := sign_off_gaps(q, meta, ["brief"], text_in=cfg)  # §3.5: brief text is signed first
+                        or director_gaps(cfg, q, meta, ["brief"])):  # §3.7: a delegated one, within today's grant
         raise QueueError("claim refused, nothing taken: " + "; ".join(gaps), 3)
     from ccp import parallel, usage  # noqa: PLC0415
     if not resumed and (cfg.auth_check or {}).get("probes"):  # §30: the auth probes, before each task
@@ -769,19 +770,62 @@ def signed_at(at: str) -> str:
     return iso(dt.astimezone(timezone.utc))
 
 
+def _changed_files(cfg: Config, tid: str, base: str, head: str, pr: str | None = None) -> list[str] | None:
+    """The paths the commits `head` has and `base` lacks change (`git diff base...head`, no renames), the head
+    fetched first when it is not here; None when it cannot be read."""
+    if not prhost.fetch_commit(cfg, cfg.root, head, pr, f"task/{tid}"):
+        return None
+    r = git(cfg.root, "diff", "--name-only", "--no-renames", f"{base}...{head}")
+    return r.stdout.splitlines() if r.returncode == 0 else None
+
+
+def _delegated_record(cfg: Config, q: Path, tid: str, stage: str, head: str) -> dict[str, Any]:
+    """§3.5, §3.7: the extra payload of a sign-off recorded `--by director` (`delegated_from`, `grant`), or the refusal
+    (exit 2, naming the key; exit 3 with no integration tip) when the grant at the tip does not cover it."""
+    from ccp import verify  # noqa: PLC0415
+    if cfg.director is None:
+        raise QueueError("--by director: this product has no `director` block in plane.json, so there is no "
+                         "director to sign for the operator (SPEC §3.7)", 2)
+    tip = director.at_tip(cfg)
+    if tip.director is None:
+        raise QueueError("--by director: plane.json has no `director` block at the integration tip, so there is no "
+                         "grant to sign within (SPEC §3.7)", 2)
+    files: list[str] = []
+    if stage == "build":
+        got = _changed_files(cfg, tid, tip.sha, head)
+        if got is None:
+            raise QueueError(f"--by director: the head {head[:12]} could not be read against the integration tip, so "
+                             "the SPEC rule cannot be checked (SPEC §3.5); fetch it and run this again", 3)
+        files = got
+    if why := director.grant_gap(tip, tid, stage, files, stage == "build" and bool(verify.beyond_intent(q, tid))):
+        raise QueueError(f"--by director: the grant at the integration tip does not cover a {stage} sign-off on {tid}: "
+                         f"{why} (SPEC §3.5, §3.7)", 2)
+    return {"delegated_from": "operator", "grant": tip.director["grant"]}
+
+
 def sign_off(cfg: Config, task: str, stage: str | None, by: str, words: str, head: str | None,
-             at: str | None = None) -> dict[str, Any]:
+             at: str | None = None, revoke: bool = False, follow_up: str | None = None) -> dict[str, Any]:
     """§3.5 `ccp tasks sign-off`: the lead records the operator's sign-off on a task's text in the
     ledger (a `sign_off` `recorded` event: stage, who, the words and the head it covers; the event's
     `at` is when). A `brief` sign-off covers the commit that last changed the task file, a `build` one
     the verified head (verification/<id>.json). One given before it could be recorded carries its date,
     `at`, as `signed_at`. A later record of a stage replaces the earlier. A `brief` one given no head prints,
     on stderr, the task's stale-Context warning (`tasklog.stale_context`, §21.1) and is recorded all the same.
-    Only the lead records it (`queue.lead_actor`)."""
+    `--by director` records the director's, as delegated and within the grant at the integration tip
+    (`_delegated_record`); any other spelling of the director is refused. `revoke` records the operator's reversal
+    of a delegated one (`_revoke`). Only the lead records it (`queue.lead_actor`)."""
     who = lead_actor("ccp tasks sign-off")
     q = root()
     meta = task_meta(cfg, task)
     tid = str(meta["task_id"])
+    if not by.strip() or not words.strip():
+        raise QueueError("give --by (who signed) and --words (what they said)", 2)
+    if "director" in by.strip().lower() and by.strip() != "director":
+        raise QueueError(f"--by {by.strip()!r}: the director's sign-off has one spelling, `--by director` (SPEC §3.5)", 2)
+    if revoke:
+        return _revoke(cfg, q, meta, stage, by, words, head, at, follow_up, who)
+    if follow_up is not None:
+        raise QueueError("--follow-up belongs to --revoke (SPEC §3.5)", 2)
     stages, _ = due_stages(q, meta)
     if not stages:
         raise QueueError(f"{tid} declares no sign_off in its task file, and its verdict lists no "
@@ -794,8 +838,6 @@ def sign_off(cfg: Config, task: str, stage: str | None, by: str, words: str, hea
         raise QueueError(f"{tid} has no {stage} sign-off due, only {', '.join(stages)}: it declares sign_off "
                          f"{', '.join(tasklog.sign_off_stages(meta)) or 'none'}, and a build sign-off is due only "
                          "when its verdict lists spec_beyond_intent (SPEC §3.5)", 2)
-    if not by.strip() or not words.strip():
-        raise QueueError("give --by (who signed) and --words (what they said)", 2)
     when = signed_at(at) if at is not None else None
     if head:
         head = head.strip().lower()
@@ -815,10 +857,50 @@ def sign_off(cfg: Config, task: str, stage: str | None, by: str, words: str, hea
             raise QueueError(f"{cfg.rel(meta['_file'])} has no commit to sign: commit it, or give --head (SPEC §3.5)", 2)
         for line in tasklog.stale_context(cfg, meta, cfg.rel(meta["_file"])):  # §3.5, §21.1: seen, not refused
             print(f"warning: {line}", file=sys.stderr)
+    delegated = _delegated_record(cfg, q, tid, stage, head) if by.strip() == "director" else {}  # §3.5, §3.7
     payload = {"stage": stage, "by": by.strip(), "words": words.strip(), "head": head,
-               **({"signed_at": when} if when else {})}
+               **({"signed_at": when} if when else {}), **delegated}
     ev = emit(q, cfg, tid, "sign_off", "recorded", payload, who)
     return {"ok": True, "task_id": tid, "sign_off": {**payload, "at": ev.get("at")}}
+
+
+def _revoke(cfg: Config, q: Path, meta: dict[str, Any], stage: str | None, by: str, words: str, head: str | None,
+            at: str | None, follow_up: str | None, who: str) -> dict[str, Any]:
+    """§3.5 `ccp tasks sign-off --revoke`: the operator's reversal of a delegated sign-off, as a `sign_off` `revoked`
+    event (stage, by, words, `follow_up`). Refused (exit 2) for a `--by` other than `operator`, a stage with no
+    delegated sign-off on record, a `--head` or `--at`, and, for a task already `done` (nothing reverts), a missing
+    `--follow-up` or one that names no `pending` task in the task log at the integration tip."""
+    tid = str(meta["task_id"])
+    if stage is None:
+        raise QueueError("--revoke names the stage it reverses: give --stage brief|build", 2)
+    if by.strip().lower() != "operator":
+        raise QueueError(f"--revoke is the operator's: give --by operator, not {by.strip()!r} (SPEC §3.5)", 2)
+    if head or at:
+        raise QueueError("--head, --from and --at record a sign-off; a revocation has none (SPEC §3.5)", 2)
+    got = sign_offs(q, tid).get(stage)
+    if got is None or not director.delegated(got):
+        raise QueueError(f"{tid} has no delegated {stage} sign-off on record to revoke: the operator's own sign-off is "
+                         "changed by amending the task (SPEC §3.5)", 2)
+    done = tasklog.canonical_status(meta.get("status")) == "done" or load_task_state(q, tid).get("status") == "done"
+    if done and follow_up is None:
+        raise QueueError(f"{tid} is done: nothing is reverted by a revocation alone. Give --follow-up, a pending task "
+                         "in the task log at the integration tip that changes what the revoked text allowed "
+                         "(SPEC §3.5)", 2)
+    payload: dict[str, Any] = {"stage": stage, "by": "operator", "words": words.strip()}
+    if follow_up is not None:
+        from ccp import followups  # noqa: PLC0415
+        integ = integration_branch(q)
+        tip = integration_tip(cfg, integ, fetch=True)
+        if not tip:
+            raise QueueError(f"no integration tip: origin/{integ} {'could not be fetched' if tip is None else 'does not resolve'}, "
+                             "so --follow-up cannot be checked; fetch it and run this again", 3)
+        fid = followups.resolve_task(follow_up, tasklog.task_ids_at(cfg, tip), refs.ids(cfg))
+        if fid is None or tasklog.statuses_at(cfg, tip, [fid]).get(fid) != "pending":
+            raise QueueError(f"--follow-up {follow_up!r} names no pending task in the task log at origin/{integ}: write "
+                             "and push the task that changes what the revoked text allowed (SPEC §3.5)", 2)
+        payload["follow_up"] = fid
+    ev = emit(q, cfg, tid, "sign_off", "revoked", payload, who)
+    return {"ok": True, "task_id": tid, "revoked": {**payload, "at": ev.get("at")}}
 
 
 def ruling(cfg: Config, task: str, words: str, check: str | None = None) -> dict[str, Any]:
@@ -873,7 +955,10 @@ def sign_off_gaps(q: Path, meta: dict[str, Any], stages: list[str], head: str | 
             continue
         got = have.get(stage)
         if got is None:
-            out.append(f"{tid} has no {stage} sign-off on record: the lead records the operator's with "
+            gone = sign_offs_revoked(q, tid).get(stage)
+            out.append(f"{tid} has no {stage} sign-off on record"
+                       + (f" (the operator revoked it: {gone.get('words')})" if gone else "")
+                       + f": the lead records the operator's with "
                        f"`ACTOR={lib.LEAD} ccp tasks sign-off {tid} --stage {stage}` (SPEC §3.5)"
                        + (passages if stage == "build" else ""))
         elif stage == "build" and head is not None:
@@ -885,6 +970,57 @@ def sign_off_gaps(q: Path, meta: dict[str, Any], stages: list[str], head: str | 
                            f"sign-off {tid} --stage build`, SPEC §3.5)" + passages)
         elif stage == "brief" and text_in is not None:
             out += brief_stale(text_in, meta, str(got.get("head") or ""))
+    return out
+
+
+def director_gaps(cfg: Config, q: Path, meta: dict[str, Any], stages: list[str],
+                  close: tuple[str, str] | None = None) -> list[str]:
+    """§3.5, §3.7: why a delegated sign-off among the task's due `stages` no longer holds, each naming the key that
+    does not cover it at the integration tip (`director.grant_gap`), and, at close (`close`: the PR and its
+    head), what the PR changes of what judges it (`director.close_refusals`; the SPEC rule read against its diff
+    and the verdict's `spec_beyond_intent` too). [] when they hold, and for a task with no delegated sign-off in a
+    product with no director block here or at the tip. No integration tip is an error (exit 3) when either may
+    hold one."""
+    from ccp import verify  # noqa: PLC0415
+    tid = str(meta["task_id"])
+    have = sign_offs(q, tid)
+    mine = {st: have[st] for st in due_stages(q, meta)[0] if st in stages and st in have and director.delegated(have[st])}
+    if not mine and close is None:
+        return []
+    try:
+        tip = director.at_tip(cfg)
+    except QueueError:
+        if mine or cfg.director is not None:
+            raise
+        return []
+    again = "the operator signs it, or the grant is restored (SPEC §3.5, §3.7)"
+    if tip.director is None:
+        return [f"{tid}'s {st} sign-off is the director's, and plane.json has no `director` block at the integration "
+                f"tip: it no longer holds; {again}" for st in mine]
+    files: list[str] = []
+    base = ""
+    if close is not None:
+        pr, head = close
+        got = _changed_files(cfg, tid, tip.sha, head, pr)
+        mb = git(cfg.root, "merge-base", tip.sha, head)
+        base = mb.stdout.strip() if mb.returncode == 0 else ""
+        if got is None or not base:
+            return [f"{tid}: the PR head {head[:12]} could not be read against the integration tip, so what it "
+                    "changes of what judges a task cannot be checked (SPEC §3.7); fetch it and close again"]
+        files = got
+    out = []
+    beyond = close is not None and bool(verify.beyond_intent(q, tid))
+    for st in mine:
+        if why := director.grant_gap(tip, tid, st, files, beyond):
+            out.append(f"{tid}'s {st} sign-off is the director's, and the grant at the integration tip no longer covers "
+                       f"it: {why}; {again}")
+    if close is not None:
+        try:
+            old = tip if base == tip.sha else director.at_rev(cfg, base)
+            new = director.at_rev(cfg, close[1])
+        except config.ConfigError as e:
+            return out + [f"plane.json does not load at the PR head or the revision it branched from: {e}"]
+        out += [f"{tid}: {why} (SPEC §3.5, §3.7)" for why in director.close_refusals(old, new, tip, tid, have, files)]
     return out
 
 
@@ -1162,7 +1298,10 @@ def close(cfg: Config, task: str, pr: str, summary: str) -> dict[str, Any]:
     caught: dict[str, Any] | None = None  # §16.5 rule 4: close's own catch-up, when it made one
     if not already:
         head = body["match_head_commit"]
-    if gaps := sign_off_gaps(q, meta, list(tasklog.SIGN_OFF_STAGES), head):  # §3.5, before the merge
+    gaps = sign_off_gaps(q, meta, list(tasklog.SIGN_OFF_STAGES), head)  # §3.5, before the merge
+    if not gaps and not already:  # §3.7: a delegated sign-off within today's grant, and what the PR changes of it
+        gaps = director_gaps(cfg, q, meta, list(tasklog.SIGN_OFF_STAGES), (pr, head))
+    if gaps:
         raise QueueError(("merge refused, nothing merged" if not already else "close refused") + " (SPEC §3.5):\n  "
                          + "\n  ".join(gaps), 1)
     if not already:

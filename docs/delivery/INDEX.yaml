@@ -1898,7 +1898,7 @@ tasks:
     depends_on: [0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor, 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision]
     path: tasks/0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types.md
   - id: 0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it
-    status: pending
+    status: done
     title: A director sign-off is recorded as delegated, in one spelling and only within the grant at the integration tip; claim and close re-check it there, close refuses a task PR that changes what judges it, and the operator revokes a delegated sign-off, after a merge only with a follow-up task, with §3.5 signed
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types]
     path: tasks/0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it.md

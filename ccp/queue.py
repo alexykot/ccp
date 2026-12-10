@@ -314,17 +314,38 @@ def events_path(q: Path) -> Path:
     return lib.events_path(q)
 
 
-def sign_offs(q: Path, task_id: str) -> dict[str, dict[str, Any]]:
-    """§3.5: the task's latest recorded sign-off per stage (`brief`, `build`), from the ledger's
-    `sign_off` `recorded` events the lead recorded: the payload (`stage`, `by`, `words`, `head`) with the event's
-    `at`. One another actor recorded is no sign-off and is left out."""
-    out: dict[str, dict[str, Any]] = {}
+def _sign_off_records(q: Path, task_id: str) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The task's sign-offs by stage after replaying the lead's `sign_off` events in order: those that hold, and the
+    stages whose latest record is a revocation (its payload with `at`). A later `recorded` replaces an earlier one
+    and a later `recorded` replaces a revocation; a `revoked` ends what was recorded."""
+    have: dict[str, dict[str, Any]] = {}
+    revoked: dict[str, dict[str, Any]] = {}
     for ev in lib.load_events(events_path(q)):
         p = ev.get("payload") or {}
-        if ev.get("task_id") == task_id and ev.get("type") == "sign_off" and ev.get("op") == "recorded" \
+        if ev.get("task_id") == task_id and ev.get("type") == "sign_off" and ev.get("op") in ("recorded", "revoked") \
                 and ev.get("actor") == lib.LEAD and isinstance(p, dict) and p.get("stage"):
-            out[str(p["stage"])] = {**p, "at": ev.get("at")}
-    return out
+            stage = str(p["stage"])
+            if ev["op"] == "recorded":
+                have[stage] = {**p, "at": ev.get("at")}
+                revoked.pop(stage, None)
+            else:
+                have.pop(stage, None)
+                revoked[stage] = {**p, "at": ev.get("at")}
+    return have, revoked
+
+
+def sign_offs(q: Path, task_id: str) -> dict[str, dict[str, Any]]:
+    """§3.5: the task's latest recorded sign-off per stage (`brief`, `build`) that holds, from the ledger's
+    `sign_off` events the lead recorded: the payload (`stage`, `by`, `words`, `head`, and for the director's
+    `delegated_from` and `grant`) with the event's `at`. One another actor recorded is no sign-off and is left
+    out; so is a stage whose latest record is a revocation (`sign_offs_revoked`)."""
+    return _sign_off_records(q, task_id)[0]
+
+
+def sign_offs_revoked(q: Path, task_id: str) -> dict[str, dict[str, Any]]:
+    """§3.5: the stages whose latest `sign_off` record is a revocation (`revoked`: `stage`, `by`, `words`,
+    `follow_up?`, with the event's `at`); a later `recorded` of the stage clears it."""
+    return _sign_off_records(q, task_id)[1]
 
 
 def rulings(q: Path, task_id: str, lead_only: bool = True) -> list[dict[str, Any]]:

@@ -267,7 +267,27 @@ text needs it, and the lead records it as any other `build` sign-off.
 
 The lead records each sign-off with `ccp tasks sign-off <id> --by <who> --words "…"
 [--stage brief|build] [--head <sha>] [--at <date>]`: a `sign_off` `recorded` event in the ledger (§23.2)
-with `stage`, `by`, `words` and `head`; the event's `at` is when. A `build` sign-off's head defaults to the
+with `stage`, `by`, `words` and `head`; the event's `at` is when. `--by director` records the director's
+sign-off, given within its delegation (§3.7), as delegated: the event also carries `delegated_from: operator` and
+`grant`, read from the `director` block at the integration tip. Any other spelling of the director (a `--by` value
+that contains `director` in any case but is not exactly `director`) is refused (exit 2). The command refuses
+(exit 2), naming the key, a stage `director.sign_off` does not list, a task whose review point
+`director.review_points`, when set, does not name, and SPEC-changing text whose task's `adr_refs` cite no decision
+of an ADR the operator accepted (one whose `deciders` is not `director (delegated)`): at `brief`, a task whose
+`paths` name a `spec_paths` entry; at `build`, also one whose head's diff touches one or whose latest verdict lists
+`spec_beyond_intent`. The `director` block, `spec_paths`, `adr.dir`, the ADRs' frontmatter and the task's
+`review_point`, `paths` and `adr_refs` are read at the integration tip. Claim and close accept a delegated sign-off
+as the operator's while the grant at the integration tip still covers it, and name the key when it does not; close
+re-checks the SPEC rule against the PR's diff and the verdict's `spec_beyond_intent`. In a product with a director,
+close refuses a task whose PR changes the `director` block, `spec_paths` or `adr.dir` unless the operator, not the
+director, signed its brief, any task whose PR changes an existing ADR's `status`, `deciders`, `amends`,
+`supersedes` or `review_points` or adds an ADR whose `status` is not `proposed`, which happen only on the lead's
+record path (§6.6), any task whose PR adds a `retired` entry to the `decisions` of, or sets `superseded_by` on, an
+ADR whose `deciders` is not `director (delegated)` (recording a decision `built` stays allowed), and a task whose
+PR's diff touches a `spec_paths` entry when its authority is delegated (it carries a delegated sign-off, or its
+`adr_refs` cite only ADRs accepted by delegation) and it has neither a sign-off the operator gave nor an
+operator-accepted ADR cited; a task resting on §31.1's other approvals (an operator ruling, an accepted proposal,
+a plan the operator approved, or corrections) is unaffected. A `build` sign-off's head defaults to the
 verified head (`verification/<id>.json`); without one the command refuses unless `--head` is given.
 A sign-off the operator gave before it could be recorded (in git, before the product adopted the
 plane) is recorded with `--at`, the date it was given (`YYYY-MM-DD`, a UTC date, or an RFC 3339 time
@@ -279,6 +299,12 @@ A later record of a stage replaces the earlier. A `brief` sign-off recorded with
 The command refuses (exit 2) a task with no sign-off
 due (it declares no `sign_off`, and its verdict lists no `spec_beyond_intent`), a stage not due, and,
 when both are due, a call without `--stage`.
+
+The operator reverses a delegated sign-off with `ccp tasks sign-off <id> --revoke --stage <stage> --by operator
+--words "…" [--follow-up <task_id>]`, which the lead runs on the operator's own word (§17.9): a `sign_off`
+`revoked` event. It refuses (exit 2) a stage with no delegated sign-off on record. A revoked sign-off no longer
+holds for claim or close. For a task already `done` nothing is reverted: the command requires `--follow-up`,
+naming a `pending` task at the integration tip that changes what the revoked text allowed.
 
 `ccp tasks claim` refuses a task whose `brief` sign-off is missing, or whose head does not contain
 the commit that last changed the task file in the checkout it claims from (stale: the text changed

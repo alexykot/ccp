@@ -1,7 +1,7 @@
 ---
 task_id: 0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it
 title: A director sign-off is recorded as delegated, in one spelling and only within the grant at the integration tip; claim and close re-check it there, close refuses a task PR that changes what judges it, and the operator revokes a delegated sign-off, after a merge only with a follow-up task, with §3.5 signed
-status: pending
+status: done
 kind: feature
 depends_on: ["0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types"]
 spec_refs: ["S3", "S6", "S10", "S15", "S31"]
@@ -143,4 +143,14 @@ release and touches neither sign-off nor close; recorded as a clash, so the two 
 
 ## Implementation notes
 
+- `ccp/adr.py`: `DELEGATED_DECIDERS` and `operator_accepted(fm)`, the only place the string is written.
+- `ccp/director.py`: `judging_changes(old, new)`, plus `grant_gap` (why the grant at a revision does not cover a delegated sign-off, naming the key), `close_refusals` (what a PR changes of what judges it), `spec_changing`, `operator_adr_cited`, `cited_adrs`, `delegated`. `ScopeInputs` gained an `ids` field (the ADR number parser) with a default.
+- `ccp/lifecycle.py`: `sign_off` refuses any other spelling of the director, records `--by director` with `delegated_from` and `grant` (`_delegated_record`), and `--revoke` (`_revoke`). `director_gaps` is what claim and close ask after `sign_off_gaps`.
+- `ccp/queue.py`: `sign_offs` replays `recorded` and `revoked`; `sign_offs_revoked` names a revoked stage (the claim message says so).
+- `ccp/lib.py`, the event contract, `docs/cli/02-delivery.md`, §3.5, ADR-0047 D4 and D5 recorded `built`.
+- Narrowest readings, flagged: the ADR cited must be `accepted` exactly, and the ref must cite a decision (`0047 D4`), not the ADR whole. The PR's changes to what judges it are read from the merge base of the tip and the head (the tip itself once the head holds it), so a head that is only behind the tip is not charged with the tip's changes. A merged PR's reconcile (`close` re-run) does not re-check the grant or the PR's changes: the merge stands.
+- Not covered by the task's list: an ADR file deleted by a PR is not named by `judging_changes`; `tasks next` does not apply the grant re-check (claim does).
+
 ## Verification notes
+- 2026-12-10 — verifier, PR #474 head `a788283` (squash `ecddfa5`): APPROVE. Passed: spec-01, code-01, code-02, code-03, code-04, code-05. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it.json.
+
