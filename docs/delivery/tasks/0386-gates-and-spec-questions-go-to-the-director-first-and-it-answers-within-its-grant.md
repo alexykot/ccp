@@ -1,14 +1,14 @@
 ---
 task_id: 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant
-title: In a product with a director, the lead forwards a gate (gate ask-director) or a spec question (needs_director) to the director first, records its decision or answer within the grant at the integration tip, and escalates to the operator what it cannot resolve; director is a wait reason, with §17.1-§17.10 and §23.2's reasons signed
+title: In a product with a director, the lead forwards a gate (gate ask-director) or a spec question (needs_director) to the director first, records its decision or answer within the grant at the integration tip, and escalates to the operator what it cannot resolve; director is a wait reason, with §10.1's waits, §17.1-§17.10 and §23.2's reasons signed
 status: pending
 kind: feature
 depends_on: ["0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types", "0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract"]
-spec_refs: ["S17", "S23"]
+spec_refs: ["S10", "S17", "S23"]
 adr_refs: ["0047 D2", "0047 D6a"]
 rule_refs: ["E7", "E12"]
 review_point: R45
-paths: ["scripts/observability/team.py", "scripts/team.sh", "scripts/observability/spec_maintainer.py", "ccp/gateledger.py", "ccp/lib.py", "ccp/queue.py", "ccp/director.py", "contracts/escalation.schema.json", "contracts/question.schema.json", "contracts/question_answer.schema.json", "contracts/observability_event.schema.json", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "docs/cli/02-delivery.md", "plugin/skills/spec-maintainer/SKILL.md", "tests/test_director_escalation.py", "tests/test_question_state.py", "tests/test_team_hosting.py", "tests/test_gate_ledger.py", "tests/test_wait_reasons.py"]
+paths: ["scripts/observability/team.py", "scripts/team.sh", "scripts/observability/spec_maintainer.py", "ccp/gateledger.py", "ccp/lib.py", "ccp/queue.py", "ccp/director.py", "contracts/escalation.schema.json", "contracts/task.schema.json", "contracts/question.schema.json", "contracts/question_answer.schema.json", "contracts/observability_event.schema.json", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "docs/cli/02-delivery.md", "plugin/skills/spec-maintainer/SKILL.md", "tests/test_director_escalation.py", "tests/test_question_state.py", "tests/test_team_hosting.py", "tests/test_gate_ledger.py", "tests/test_wait_reasons.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
@@ -31,7 +31,10 @@ director block, nothing changes.
 
 ADR-0047 task 3 (D2, D6a). The ADR is 127 KB: read only these parts of `docs/adr/0047-the-director-seat.md`:
 `### D2` and `### D6a` with their SPEC changes; in `### D3`, **What the operator keeps**; Lead ruling L7. The passages
-below are copied from the ADR verbatim.
+below are copied from the ADR verbatim, but for §10.1's: D2 makes `director` a wait reason and §10.1 lists every one
+("Only these names are read"), but the ADR drafted no §10.1 text, so that passage is the lead's (the review of the
+shape's PR, 2026-12-10), signed with this brief. Its gloss cites §17.5, whose `needs_director` row sets the wait,
+and §17.9, whose `gate ask-director` row sets it.
 
 0384 gives `director.at_tip` and the block; 0380 gives `lib.question_fold`, `ANSWER_CLEARS`,
 `OPEN_QUESTION_STATUSES` and `lib.held_tasks`, so each status and wait below is added in one place; 0379 gives
@@ -65,8 +68,14 @@ below are copied from the ADR verbatim.
   - `contracts/question.schema.json` gains `escalated_to` (`director`, `operator`);
     `contracts/question_answer.schema.json` gains the verdict, `question_for_director`, the `answered_by` value and
     `grant`; `lib.py`'s event registry and the event contract gain the two ops.
-- **The wait:** `lib.WAIT_REASONS` gains `director`; `ANSWER_CLEARS` gains it, so an answer clears it. It is not a
-  §3.6 trigger. The board's blocker kind for it is task 9's.
+  - `lib.py`'s question event fold (the `answered`, `escalated` and `resolved_by_operator` branches at
+    `f2afab62`): `answered` applies `question_fold`; `escalated` sets `status: escalated`, `escalated_to: operator`
+    (and the verdict `needs_operator` when none is set, as today); `forwarded_to_director` (new) sets `status:
+    escalated`, `escalated_to: director` (D2); `resolved_by_director` (new) sets `status: answered`, verdict
+    `resolved`, as `resolved_by_operator` does.
+- **The wait:** `lib.WAIT_REASONS` gains `director`; `ANSWER_CLEARS` gains it, so an answer clears it;
+  `contracts/task.schema.json`'s `waiting_on` enum gains it (`tests.test_wait_reasons` holds that enum equal to
+  lib's table). §10.1 lists it, with its gloss. It is not a §3.6 trigger. The board's blocker kind for it is task 9's.
 - The spec-maintainer skill names `needs_director` and when to use it (§17.2).
 - Tests in `tests/test_director_escalation.py` (new).
 
@@ -154,19 +163,27 @@ release and touches neither gates nor questions; recorded as a clash, so the two
   PROPOSED:
   > `reason` (`quota`, `reauth`, `operator_decision`, `runner`, `spec_maintainer`, `design_seat`, `director`, `null-class`, `operator_step`; `steerer` only in older ledgers)
 
-  The rest of §17 and §23.2 is unchanged.
+- **For the operator to sign** (the lead's text, not the ADR's; D2):
+
+  CURRENT (`docs/spec/02-delivery.md` at `f2afab62`), §10.1, the runtime waits and their glosses:
+  > **Runtime waits** (`waiting_on`): `null` | `runner` | `steerer` | `spec_maintainer` | `quota` | `reauth` | `operator_decision` | `operator_step` | `design_seat`. `spec_maintainer`: an open spec question lists the task (§17.3). `operator_decision`: something waits on the operator. `operator_step`: a step only the operator's machine can run (§15.8). `design_seat`: an open gate (§17.9). `steerer` is read for older queues.
+
+  PROPOSED:
+  > **Runtime waits** (`waiting_on`): `null` | `runner` | `steerer` | `spec_maintainer` | `quota` | `reauth` | `operator_decision` | `operator_step` | `design_seat` | `director`. `spec_maintainer`: an open spec question lists the task (§17.3). `operator_decision`: something waits on the operator. `operator_step`: a step only the operator's machine can run (§15.8). `design_seat`: an open gate (§17.9). `director`: a gate or spec question forwarded to the director (§17.5, §17.9). `steerer` is read for older queues.
+
+  The rest of §10.1, §17 and §23.2 is unchanged.
 - **Out:** who dispatches the `decision` notice (0387); the board's `director` blocker kind and marks (task 9);
   delegated ADR acceptance (task 5).
 
 ## dod_checks
 
 - id: `spec-01`
-  story: As the operator, §17 and §23.2 say what I signed: blockers go to the director first, and it decides only within its grant.
+  story: As the operator, §10.1, §17 and §23.2 say what I signed: blockers go to the director first, it decides only within its grant, and its wait is listed.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp verify spec-text 0386`.
   expect: exit 0, every PROPOSED passage found.
-  dry run (`f2afab62`, with this brief): exit 1, none of the 13 PROPOSED passages found.
+  dry run (`f2afab62`, with this brief): exit 1, none of the 14 PROPOSED passages found.
 - id: `code-01`
   story: As the lead, I forward a gate to the director and record its decision within the grant, and a class the operator keeps never goes to it.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).

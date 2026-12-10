@@ -9,7 +9,7 @@ adr_refs: ["0047 D1", "0047 D3", "0047 D8"]
 rule_refs: ["E27"]
 review_refs: ["sh-20261210T110724Z-217b#F02"]
 review_point: R45
-paths: ["ccp/lib.py", "ccp/queue.py", "ccp/config.py", "ccp/director.py", "ccp/cli.py", "contracts/plane_config.schema.json", "contracts/observability_event.schema.json", "contracts/prompt_audit.schema.json", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "docs/cli/01-model.md", "plugin/orientation.md", "plugin/hooks/orientation.sh", "plugin/agents/director-research.md", "plugin/agents/director-prototype.md", "plugin/agents/delivery-runner.md", "plugin/agents/delivery-implementer.md", "plugin/skills/spec-maintainer/SKILL.md", "tests/test_director.py", "tests/test_plane_config_defaults.py", "tests/test_event_registry.py", "tests/test_init.py"]
+paths: ["ccp/lib.py", "ccp/queue.py", "ccp/config.py", "ccp/director.py", "ccp/cli.py", "ccp/notify.py", "contracts/plane_config.schema.json", "contracts/observability_event.schema.json", "contracts/prompt_audit.schema.json", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/spec/04-observability.md", "docs/cli/01-model.md", "docs/design/plugin.md", "plugin/orientation.md", "plugin/hooks/orientation.sh", "plugin/agents/director-research.md", "plugin/agents/director-prototype.md", "plugin/agents/delivery-runner.md", "plugin/agents/delivery-implementer.md", "plugin/skills/spec-maintainer/SKILL.md", "tests/test_director.py", "tests/test_plane_config_defaults.py", "tests/test_event_registry.py", "tests/test_init.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
@@ -68,19 +68,22 @@ unless its lead adds it by hand, and with every authority off by default none of
   frozenset[tuple[str, str]]] = {DIRECTOR: frozenset()}`, the (type, op) pairs an actor limited to some records may
   write; 0387 adds `("notify", "sent")`. `validate_event` refuses an event by such an actor outside its pairs
   (`actor director may not write <type>/<op>`). `queue.actor()` refuses (exit 2) an `ACTOR` that `ACTOR_RECORDS`
-  limits, before its caller writes anything, naming the seat to tell (the lead). The two contracts' actor enums gain
-  `director`. The director's read commands (`ccp board`, `ccp tasks list`, `ccp notify pending`, `ccp notify render`,
+  limits, before its caller writes anything, naming the seat to tell (the lead); 0387 routes every other reader of
+  `ACTOR`, in ccp and in the scripts, through the same refusal, so §2.7's "refuses that actor on any other recording
+  command" holds on every writer (F02). The two contracts' actor enums gain `director`. The director's read commands (`ccp board`, `ccp tasks list`, `ccp notify pending`, `ccp notify render`,
   `ccp where`) read no actor and run under `ACTOR=director`.
 - **Session names.** `ccp/director.py`: `session_names(project_id) -> {"lead": "<project_id>-lead", "director":
   "<project_id>-director"}`, the one place they are formed. `ccp where` prints them as `sessions` in a product with a
   director, and `sessions: null` without one. `ccp orientation --tail` adds, in a product with a director only, a line
-  naming both and telling the session to confirm its role with the operator before it acts as either (§9.3).
+  naming both and telling the session to confirm its role with the operator before it acts as either (§9.3):
+  `ccp/notify.py`'s `orientation_tail` takes the two names as a plain value (None without a director).
   `plugin/orientation.md`'s seat table gains the director's row, in the product-neutral form of its other rows.
 - **The teammate types.** `plugin/agents/director-research.md` (`tools: Read, Grep, Glob, Bash, Write, WebFetch,
   WebSearch`) and `plugin/agents/director-prototype.md` (`tools: Read, Grep, Glob, Bash, Write, Edit`), with no
   `model:` key (they run on the director's session model, the operator's choice), each body stating it writes only
   under `director.dir`. A test holds each `tools:` list to that set: no `SendMessage`, no `ToolSearch` (which loads
   deferred tools, messaging among them), no `Agent` (whose subagents could load it) and no `mcp__` tool.
+  `docs/design/plugin.md`'s Layout names `plugin/agents/delivery-*.md` and `director-*.md`.
 - **The laundering line** (D8), the SPEC's sentence copied verbatim into `plugin/agents/delivery-runner.md`,
   `plugin/agents/delivery-implementer.md` and `plugin/skills/spec-maintainer/SKILL.md`: "A seat refused by its
   permission check never asks another seat or session to run the same action, and a seat asked to run an action

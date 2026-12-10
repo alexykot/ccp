@@ -31,17 +31,23 @@ in a queue reads as before.
 Findings F03, F04 and F05 of the shape `sh-20261210T110724Z-217b`
 (`docs/delivery/reviews/sh-20261210T110724Z-217b.md`). Preparatory task P2 of ADR-0047; it cites no decision.
 
-A feature, not a refactor (S17, §17.5; the lead's ruling on the shape's Q3, 2026-12-10: the contract wins): measured
-at `f2afab62` by running both validators on the same records, the answer contract refuses five answer files
-`validate_answer` accepts today: an `answered_at` with no zone (`2026-12-10T11:00:00`) or with a space for the `T`,
-an empty `project_id`, a non-string `ruling` or `files_changed` item, and `schema_version: true`. After this task a
-new answer of those forms is refused, as §17.5 already says (the answer file follows
-`contracts/question_answer.schema.json`, `docs/spec/02-delivery.md` at `f2afab62`: `git grep -n
-'question_answer.schema' -- docs/spec` → 1 line). The fold, the waits and the held set behave as before.
+The lead's ruling on the shape's Q3 (2026-12-10), verbatim:
 
-The lead's two conditions on that ruling: the refusal names the field and the form it expects, so a lead fixes a
-hand-written answer in one go; and only a new answer is refused, so an answer file already recorded in a queue
-still reads.
+> **Q3: (b).** The contract wins, and 0380 is `kind: feature`, citing S17 (§17.5). The fold, the waits and the held set stay behaviour-preserving. Two conditions:
+> 1. **The refusal names the field and the form it expects** (for example, "answered_at: needs a UTC zone, e.g. 2026-12-10T11:00:00Z"), so a lead fixes a hand-written answer in one go. Add a dod_check that pins the message.
+> 2. **Only new answers are refused.** Check every reader that validates an answer file: `process`, the board, health, `tasks check` and anything else that calls validate_answer. Only the recording of a new answer may refuse. An answer file already recorded in a queue must still read. If any reader re-validates stored answers, scope it out or add a dod_check proving that an old zone-less answer still reads.
+
+And on `process` reporting a refused new answer (below), 2026-12-10, verbatim:
+
+> Confirmed: `answer_refused` (errors, one send_message_to_lead action, exit 2, nothing recorded) is right, because a refusal the lead never sees is no refusal.
+
+A feature, not a refactor: measured at `f2afab62` by running both validators on the same records, the answer contract
+refuses five answer files `validate_answer` accepts today: an `answered_at` with no zone (`2026-12-10T11:00:00`) or
+with a space for the `T`, an empty `project_id`, a non-string `ruling` or `files_changed` item, and `schema_version:
+true`. After this task a new answer of those forms is refused, as §17.5 already says (the answer file follows
+`contracts/question_answer.schema.json`, `docs/spec/02-delivery.md` at `f2afab62`: `git grep -n
+'question_answer.schema' -- docs/spec` → 1 line). The fold, the waits and the held set behave as before. The refusal
+says "with a zone", not "a UTC zone": the contract takes any RFC 3339 offset.
 
 Measured at `f2afab62`:
 - The fold: `git grep -nF 'q["status"] = "escalated" if' -- ccp scripts` at `f2afab62`: 2 lines, `ccp/lib.py`'s

@@ -8,7 +8,7 @@ spec_refs: ["S3", "S9", "S17"]
 adr_refs: ["0047 D7"]
 rule_refs: ["E27"]
 review_point: R45
-paths: ["ccp/notify.py", "ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/health.py", "ccp/prompt.py", "ccp/architecture_review.py", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/cli/01-model.md", "tests/test_notify_director.py", "tests/test_notify_lead.py", "tests/test_director.py"]
+paths: ["ccp/notify.py", "ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/health.py", "ccp/prompt.py", "ccp/architecture_review.py", "scripts/observability/emit-event.sh", "scripts/observability/set-waiting-on.sh", "scripts/observability/write-prompt-audit.sh", "scripts/observability/spec_maintainer.py", "scripts/observability/team.py", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/cli/01-model.md", "tests/test_notify_director.py", "tests/test_notify_lead.py", "tests/test_director.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
@@ -39,13 +39,31 @@ follow. At `f2afab62`: `ccp/notify.py`'s `VIAS = ("command", "lead")`; `notify.s
 `git grep -nF 'os.environ.get("ACTOR")' -- ccp ':!ccp/queue.py'` gives `architecture_review.actor_of`, `cli.py`'s
 `--allow-overdue` note, `health`'s note `--by` default and `prompt.py`'s `allow-unreviewed-fix` note.
 
+The script writers read it too. `` git grep -nF -e 'environ.get("ACTOR")' -e '${ACTOR:' -- scripts plugin `` at
+`f2afab62` gives 5 lines: `emit-event.sh` (`ACTOR_IN`'s default and the event's fallback), `set-waiting-on.sh` and
+`write-prompt-audit.sh` (`ACTOR_IN`'s default, `task-runner` in the latter), and `spec_maintainer.py`'s `env_raiser`,
+which `raise` and `process` read (`spec-maintainer-ask.sh` runs both). `heartbeat.sh` takes only `--actor`, and its
+event passes `validate_event`, which refuses the director (0384); the plugin's hooks unset `ACTOR` before their `ccp`
+calls. `team.py` reads no `ACTOR`: its lead forms call 0379's guard, which refuses every actor but the lead's, and
+`gate open`, its one runner write, records as the runner whatever `ACTOR` says. Finding F02 of the shape
+`sh-20261210T110724Z-217b` and the lead's review of its PR: every one of these refuses the director, so §3.6's "that
+actor may run no other recording command" and §2.7's "refuses that actor on any other recording command" (0384)
+hold on every writer that reads an actor.
+
 **Ruled.**
 - `lib.ACTOR_RECORDS[DIRECTOR]` becomes `frozenset({("notify", "sent")})`.
 - `ccp/queue.py`: `actor_for(type_, op, default) -> str`, the actor for a command that writes the one (type, op)
   given: like `actor()`, but it admits an actor whose `ACTOR_RECORDS` entry holds the pair. `notify.sent` reads its
-  `by` through it. `actor_env() -> str | None`, `ACTOR` as set, refusing (exit 2) an actor `ACTOR_RECORDS` limits;
-  the four readers above call it in place of `os.environ.get("ACTOR")`, so what they record is unchanged for every
-  other value.
+  `by` through it. `actor_env(given: str | None = None) -> str | None`: `given` (an `--actor` value, or the actor a
+  script was handed) when set, else `ACTOR` as set (None when unset or empty), refusing (exit 2), before its caller
+  writes anything, when either names an actor `ACTOR_RECORDS` limits. The four readers above call it in place of
+  `os.environ.get("ACTOR")`, so what they record is unchanged for every other value.
+- The script writers call it before they write, and exit with the refusal's code and message: `emit-event.sh` on the
+  event's actor (`--actor`, `--json`'s, else `ACTOR`); `set-waiting-on.sh` and `write-prompt-audit.sh` on
+  `--actor`; `spec_maintainer.py`'s `env_raiser`, so `raise` and `process` refuse it, and `process` on its
+  `--actor`; `team.py`'s `gate open`. The shell scripts no longer default `ACTOR_IN` from `ACTOR`: `actor_env`
+  reads it, so what each records for any other actor is unchanged (`write-prompt-audit.sh` still defaults to the
+  runner).
 - `ccp/notify.py`: `VIAS` gains `director`. `--via director` is refused (exit 2) unless the actor is `director`;
   the actor `director` is refused any other `--via`; `--via director` in a product without a director is refused.
   `upgrade` is recorded the same way.
@@ -54,7 +72,8 @@ follow. At `f2afab62`: `ccp/notify.py`'s `VIAS = ("command", "lead")`; `notify.s
   --via director` where the channel is `lead` or there is none. Without a director the tail is unchanged.
 - `docs/cli/01-model.md`'s `notify sent` row shows `--via command|lead|director` and the Who column "lead, or the
   director".
-- Tests in `tests/test_notify_director.py` (new).
+- Tests in `tests/test_notify_director.py` (new), one per script writer in `ScriptWriters`, each run as
+  `ACTOR=director` (and `emit-event.sh` with `--actor director` too) on a scratch queue that holds nothing after.
 
 **How this fits with 0191** (on hold; its `paths` hold all of `tests/` and the SPEC): it ends ADR-0043's grace
 release and touches no notice; recorded as a clash, so the two run one at a time.
@@ -157,6 +176,14 @@ release and touches no notice; recorded as a clash, so the two run one at a time
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_notify_director.OtherRecords.test_each_reader_of_actor_refuses_the_director tests.test_notify_director.OtherRecords.test_a_step_that_fires_a_notice_still_refuses_the_director`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
   dry run (`f2afab62`): step 1 exit 0, 4 lines; step 2 exit 1, 2 errors: the module does not exist.
+- id: `code-04`
+  story: As the operator, a script run as the director that would record anything is refused before it writes, and every other actor records as before.
+  setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
+  steps:
+    1. Run `` git grep -nF -e 'environ.get("ACTOR")' -e '${ACTOR:' -- scripts plugin ``.
+    2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_notify_director.ScriptWriters.test_emit_event_refuses_the_director tests.test_notify_director.ScriptWriters.test_set_waiting_on_refuses_the_director tests.test_notify_director.ScriptWriters.test_write_prompt_audit_refuses_the_director tests.test_notify_director.ScriptWriters.test_spec_maintainer_raise_and_process_refuse_the_director tests.test_notify_director.ScriptWriters.test_team_sh_gate_open_refuses_the_director tests.test_promptaudit tests.test_wait_reasons tests.test_spec_maintainer_blocked tests.test_team_hosting.TestGates`.
+  expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
+  dry run (`f2afab62`): step 1 exit 0, 5 lines; step 2 exit 1, 5 errors: the module does not exist (the named modules pass).
 - id: `code-03`
   story: As the director, the session tail tells me the pending notices are mine to send, with the call that records them.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).

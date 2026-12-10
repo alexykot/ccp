@@ -51,7 +51,10 @@ Measured at `f2afab62`:
 **Ruled.**
 - `ccp/queue.py`, beside `integration_branch`: `integration_tip(cfg, integ, *, fetch: bool) -> str | None`. With
   `fetch`, `git fetch -q origin <integ>` in `cfg.root` first, and None when it fails. Then the full sha of
-  `origin/<integ>`, or "" when it does not resolve. Without `fetch` nothing is fetched.
+  `origin/<integ>`, or "" when it does not resolve. Without `fetch` nothing is fetched. The fetch and its failure
+  are the one line `if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode != 0:` (then `return
+  None`), which `code-04`'s mutant targets: the task changes no behaviour, so a fault planted in the new code must
+  fail the tests that hold the old.
 - Thin callers, each keeping its behaviour: `wt.tip` (with `fetch`; on None it reads again without, as it ignored a
   failed fetch; "" stays exit 3 with its message); `health.integration_tip` (without `fetch`: the ref name when the
   resolver gives a sha, else the local branch). `verify.fetched_tip` goes: its two callers call the resolver with
@@ -97,6 +100,15 @@ it ends ADR-0043's grace release and changes neither reader; recorded as a clash
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_integration_tip.ConfigAtARevision.test_load_at_reads_plane_json_as_committed tests.test_integration_tip.ConfigAtARevision.test_load_at_gives_none_without_the_file tests.test_integration_tip.ConfigAtARevision.test_load_at_raises_when_it_does_not_load tests.test_review_skip_provers tests.test_suite_stages`.
   expect: exit 0.
   dry run (`f2afab62`): exit 1, 3 errors: the module does not exist (the two named modules pass).
+- id: `code-04`
+  story: As a maintainer, a resolver that gives no tip after a good fetch fails close's tests and the review-reuse tests, so the move is held by the tests that held the old readers.
+  setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
+  steps:
+    1. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_behind_tip_catch_up --mutant 'ccp/queue.py:if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode != 0:=>if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode == 0:'`.
+    2. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_review_tip_gate --mutant 'ccp/queue.py:if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode != 0:=>if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode == 0:'`.
+    3. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_review_skip --mutant 'ccp/queue.py:if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode != 0:=>if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode == 0:'`.
+  expect: each step prints its mutant `killed` (a good fetch gives None: close refuses the merge as unjudged, and the reuse and skip reads find no tip).
+  dry run (`f2afab62`): steps not run (they hold `<your run>`, and the line they mutate is this task's); run by hand on the two readers the resolver replaces, each fault applied to a scratch clone at `f2afab62`: `behind_tip`'s fetch read as failed after a good fetch fails `tests.test_behind_tip_catch_up` (11 failures, 1 error), `tests.test_review_tip_gate` (8 failures) and `tests.test_parallel_merging` (11 failures, 2 errors); `verify.fetched_tip` giving None after a good fetch fails `tests.test_review_skip` (17 failures), `tests.test_review_skip_provers` (15) and `tests.test_review_skip_clean` (2), and passes `tests.test_behind_tip_catch_up` and `tests.test_review_tip_gate`. `tests.test_catch_up_decision` and `tests.test_run_abandon` pass under both faults, so neither is named.
 
 ## Implementation notes
 

@@ -90,7 +90,7 @@ restates `queue.QUEUE_OWNED` as the literal `OWNED` (29 names).
 release and touches neither the headless launches nor §23.7; recorded as a clash, so the two run one at a time.
 **With 0382:** both add rows to §23.7's table; recorded as a clash. Whichever lands second places its rows so that
 the table reads hand-off, draft verdict, headless launch record, after the `progress/<id>/<phase>-report.md` row. The
-row names §9.1 for the session id's use, which task 8a's §9.1 text supplies.
+row names §9.1 for the session id's use, which task 8b's §9.1 text (the hook's) supplies.
 
 ## Scope
 
@@ -139,7 +139,7 @@ row names §9.1 for the session id's use, which task 8a's §9.1 text supplies.
     2. Run `` grep -cE '^\| `(session-id|session-id-unpersisted|resume|rewrite|bash-env|clear|interactive-resume|bang-env|bang-pretooluse|teammate-ids)` \|' docs/design/harness-probes.md ``.
     3. Run `` grep -cE '^\| `(session-id|session-id-unpersisted|resume|rewrite|bash-env)` \|.*\| open \|$' docs/design/harness-probes.md ``.
     4. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_harness_probes`.
-  expect: step 1 prints the five headless probe names and exits 0; step 2 prints 10; step 3 prints 0 (every headless row has a result); step 4 exits 0.
+  expect: step 1 prints the five headless probe names and exits 0; step 2 prints 10; step 3 prints 0 (exit 1: every headless row has a result); step 4 exits 0.
   dry run (`f2afab62`): step 1 exit 2 (no such file); step 2 exit 2 (no such file); step 3 exit 2 (no such file); step 4 exit 1, 1 error: the module does not exist.
 
 ## Implementation notes

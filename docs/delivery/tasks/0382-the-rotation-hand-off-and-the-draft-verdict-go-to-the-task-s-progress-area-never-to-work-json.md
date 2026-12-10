@@ -32,7 +32,10 @@ preparatory task P4 of ADR-0047, carved out of its task 8. It cites the ADR by a
 applies and no decision's `requires` closure is pulled in. Read only these parts of
 `docs/adr/0047-the-director-seat.md`: D10's paragraph **The rotation hand-off** and its SPEC changes after it (the
 §10.2, runner definition and §23.7 passages), and Lead ruling L13. The passages below are copied from the ADR
-verbatim.
+verbatim, but for §23.7's PROPOSED, of which this task carries the first two sentences. The lead's ruling on the
+shape's Q2 (2026-12-10), verbatim:
+
+> **Q2: the split, as you recommend.** 0382 lands the first two sentences verbatim, and 8b adds the third along with the hook. Record it in the shaping record's task graph, so that 8b's text, written at RP2, includes it.
 
 The contradiction predates the ADR, in every product: §10.2 item 4 and the runner definition's "Your rotation is
 due" tell a runner being rotated to write `work.json`, while the definition's tools line says it never edits
