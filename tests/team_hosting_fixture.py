@@ -9,10 +9,19 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from ccp import lib
 from tests.helpers import binding, PLANE_ROOT, Product
 
 
 TEAM = PLANE_ROOT / "scripts" / "team.sh"
+
+
+def team_actor(argv) -> dict[str, str]:
+    """`ACTOR` as the seat that runs `team.sh <argv>` sets it: the lead's for a lead-only form (`lib.LEAD_ONLY`,
+    a spawn's dry run aside), none for the runner's forms and the reads."""
+    words = [str(a) for a in argv]
+    command = " ".join(["team.sh", *words[:2]])
+    return {"ACTOR": lib.LEAD} if command in lib.LEAD_ONLY_COMMANDS and "--dry-run" not in words else {}
 
 
 class TeamCase(unittest.TestCase):
@@ -50,11 +59,17 @@ class TeamCase(unittest.TestCase):
             f"config.{table}[{key!r}] = {value!r}\n")
         self.env["PYTHONPATH"] = os.pathsep.join(p for p in (d.name, os.environ.get("PYTHONPATH")) if p)
 
-    def run_cmd(self, *argv, stdin=None):
-        return subprocess.run([str(a) for a in argv], capture_output=True, text=True, env=self.env, input=stdin)
+    def run_cmd(self, *argv, stdin=None, env=None):
+        return subprocess.run([str(a) for a in argv], capture_output=True, text=True, env=env or self.env, input=stdin)
 
     def team(self, *argv):
-        r = self.run_cmd("bash", TEAM, *argv)
+        """`team.sh <argv>` as its seat runs it (`team_actor`)."""
+        return self.team_as(team_actor(argv).get("ACTOR"), *argv)
+
+    def team_as(self, actor: str | None, *argv):
+        """`team.sh <argv>` with `ACTOR` at `actor` (None: unset)."""
+        env = {k: v for k, v in self.env.items() if k != "ACTOR"} | ({} if actor is None else {"ACTOR": actor})
+        r = self.run_cmd("bash", TEAM, *argv, env=env)
         return r.returncode, (json.loads(r.stdout) if r.stdout.strip().startswith("{") else r.stdout), r.stderr
 
     def events(self):

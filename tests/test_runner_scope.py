@@ -5,7 +5,7 @@ from __future__ import annotations
 import unittest
 
 from ccp import runnerscope as rs
-from ccp.queue import QueueError
+from ccp.queue import QueueError, lib
 
 
 def task(tid, status="pending", rp=None, kind=None):
@@ -255,7 +255,7 @@ class Orphans(Refusal):
         msg = self.refused(rs.orphans, ["0001-a", "0002-b", "0003-c", "0004-d", "0005-e", "0006-f", "0007-unread"],
                            self.STATES, ["runner-1"], ["runner-2"])
         self.assertTrue(msg.startswith("0001-a (held by runner): held by no runner slot. Drain or stop the single "
-                                       "runner first (`team.sh runner stop --drain`)"), msg)
+                                       f"runner first (`ACTOR={lib.LEAD} team.sh runner stop --drain`)"), msg)
 
     def test_several_are_named_in_order(self):
         states = {"0001-a": {"lease_holder": "x", "status": "in_progress"},

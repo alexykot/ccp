@@ -9,7 +9,7 @@ import json
 import time
 import unittest
 
-from ccp import config
+from ccp import config, lib
 from tests.parallel_claims_fixture import ParallelFixture
 from tests.team_hosting_fixture import TeamCase
 from tests.git_helpers import git
@@ -55,7 +55,7 @@ class LeadSlots(TeamCase):
         (d / "implement.json").write_text(json.dumps({"run_id": "0002-b/implement", "agent_id": "a1"}))
         self.assertEqual(self.team("runner", "rotate", "--slot", "runner-2")[0], 3)
         code, res, _ = self.team("runner", "rotate", "--slot", "runner-1")  # runner-1 holds nothing open
-        self.assertEqual((code, res["actions"][1]["cmd"]), (0, "team.sh runner spawn --slot runner-1"))
+        self.assertEqual((code, res["actions"][1]["cmd"]), (0, f"ACTOR={lib.LEAD} team.sh runner spawn --slot runner-1"))
         _, res, _ = self.team("runner", "status")
         self.assertEqual(res["runners"]["runner-2"]["tasks"], {"0002-b": None})
         self.assertIn("open_gates", res)

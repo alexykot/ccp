@@ -21,6 +21,7 @@ from ccp.schema import schema_errors
 from tests.helpers import Product, binding, PLANE_ROOT
 from tests.architect_fixture import FINDING, Harness
 from tests.git_helpers import git
+from tests.team_hosting_fixture import team_actor
 from tests.toolkit_fixture import ToolkitFixture
 from tests.wt_fixture import WtFixture
 
@@ -111,7 +112,8 @@ class QueueWriters(unittest.TestCase):
         self.env.pop("PROJECT_YAML", None)
 
     def script(self, name: str, *argv: str) -> dict:
-        r = subprocess.run(["bash", str(PLANE_ROOT / "scripts" / name), *argv], capture_output=True, text=True, env=self.env)
+        env = {**self.env, **(team_actor(argv) if name == "team.sh" else {})}  # the lead's forms as the lead runs them
+        r = subprocess.run(["bash", str(PLANE_ROOT / "scripts" / name), *argv], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
         return json.loads(r.stdout)
 

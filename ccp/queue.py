@@ -178,14 +178,17 @@ def actor(default: str = lib.RUNNER) -> str:
     return a if a in lib.ACTORS else default
 
 
-def lead_actor(what: str) -> str:
-    """§3.5, §13.4, §17.5: the lead's actor id, for a record only the lead makes (`what`, as the refusal names it):
-    given only when `ACTOR` is exactly the lead's. Unset, empty, unknown or another seat's id is refused (exit 2),
-    before the caller reads or writes anything."""
+def lead_actor(command: str) -> str:
+    """E27, the one guard of the lead's write forms: the lead's actor id, for `command`, one of `lib.LEAD_ONLY`'s (any
+    other is a programming error, ValueError), given only when `ACTOR` is exactly the lead's. Unset, empty, unknown or
+    another seat's id is refused (exit 2), before the caller reads or writes anything; the refusal names the command
+    and how the lead runs it."""
+    if command not in lib.LEAD_ONLY_COMMANDS:
+        raise ValueError(f"{command!r} is no lead-only command (lib.LEAD_ONLY)")
     a = os.environ.get("ACTOR")
     if a != lib.LEAD:
-        raise QueueError(f"only the lead records {what} (ACTOR is {a or 'unset'}): the lead runs it as "
-                         f"ACTOR={lib.LEAD} ccp …; any other seat tells the lead", 2)
+        raise QueueError(f"only the lead records `{command}` (ACTOR is {a or 'unset'}): the lead runs it as "
+                         f"{lib.lead_command(command)} …; any other seat tells the lead", 2)
     return a
 
 

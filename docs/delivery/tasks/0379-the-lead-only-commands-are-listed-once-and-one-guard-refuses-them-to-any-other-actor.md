@@ -1,7 +1,7 @@
 ---
 task_id: 0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor
 title: The write forms the SPEC gives the lead alone are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands, allowance continue and upgrade take and decline included, to any ACTOR but the lead's, and every command ccp prints for the lead to run carries the lead's ACTOR
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S10", "S17", "S25", "S29"]
@@ -188,4 +188,25 @@ release and touches no guard; recorded as a clash, so the two run one at a time.
 
 ## Implementation notes
 
+- 2026-12-10 (implementer): `ccp/lib.py` holds `LEAD_ONLY` (the fifteen (command, form) pairs the Ruled list names),
+  `LEAD_ONLY_COMMANDS` (its commands) and `lead_command(line)`, which writes a command line for the lead as
+  `ACTOR=design-seat <line>` and raises ValueError for a line that starts with no listed command, so every printed
+  command is tied to the list. `queue.lead_actor(command)` takes a listed command (else ValueError) and refuses every
+  other `ACTOR` (exit 2) with "only the lead records `<command>` (ACTOR is …): the lead runs it as ACTOR=design-seat
+  <command> …; any other seat tells the lead"; the five old callers pass their command, `usage.continue_` and
+  `upgrade._record` call it first and `continue_` records the actor it returns.
+- `team.py`'s `main` calls the guard once, after parsing and before any read, for `team.sh <cmd> <op>` when that is in
+  `LEAD_ONLY_COMMANDS` and the call is no `--dry-run`: one place covers the single-runner and the slots paths.
+- The printed commands go through `lib.lead_command`: the Measured sites, plus team.py's slot stop refusal, which now
+  names the full `ACTOR=design-seat team.sh runner stop --slot S --drain` (it named `stop --slot S --drain`).
+  `ccp health`'s rotation line reads `rotation_due`'s `rotate`, so it carries the prefix too. The runner's scope
+  message ("Scope change from the lead (team.sh runner scope)") names the form as context and is unchanged.
+- Tests that ran a lead form as another actor now run it as the lead: the two team fixtures' `team()` set the lead's
+  `ACTOR` for a lead form through `team_hosting_fixture.team_actor`, which `test_contract_writers`, `test_notify` and
+  `test_notify_lead` also use; `tests/upgrade_fixture.py`'s `ccp()` (outside `paths`, a fixture this change breaks)
+  runs `upgrade take` and `decline` as the lead; the allowance tests wrap `continue` in `as_lead()`. Tests that pinned
+  a printed command now pin it with the prefix.
+
 ## Verification notes
+- 2026-12-10 — verifier, PR #469 head `43a3662` (close's catch-up of the approved `76f6ec2`, gate run st-20261210T144152Z-be0fd5) (squash `2c7afcf`): APPROVE. Passed: code-01, code-02, code-03, code-04, code-05, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.json.
+

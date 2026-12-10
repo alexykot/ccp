@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ccp import config, estimate, estimator, forecast, usage
 from ccp.queue import QueueError
-from tests.helpers import Product
+from tests.helpers import Product, as_lead
 
 LEGACY = {"five_hour": {"utilization": 40, "resets_at": "2026-11-05T20:00:00+00:00"},
           "seven_day": {"utilization": 55, "resets_at": "2026-11-09T08:00:00+00:00"}}
@@ -105,7 +105,8 @@ class Windows(unittest.TestCase):
         (self.q / "board" / "allowance.jsonl").write_text(json.dumps(
             {"at": "2026-11-05T09:00:00Z", "seven_day": 61.0, "resets_at": "2026-11-09T08:00:00Z",
              "weekly_window": "week", "windows": [{"name": "week", "pct": 61.0, "resets_at": "2026-11-09T08:00:00Z"}]}) + "\n")
-        rec = usage.continue_(p.cfg, self.q, 75, "operator: carry on")
+        with as_lead():
+            rec = usage.continue_(p.cfg, self.q, 75, "operator: carry on")
         self.assertEqual(rec["window"], "week")
         self.assertEqual(usage.checkpoint(p.cfg, self.q, "2026-11-09T08:00:00Z", "week"), 75.0)
         self.assertEqual(usage.checkpoint(p.cfg, self.q, "2026-11-09T08:00:00Z", "seven_day"), 80.0)

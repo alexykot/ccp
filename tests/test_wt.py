@@ -14,7 +14,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from ccp import cli, config, lifecycle, wt
+from ccp import cli, config, lib, lifecycle, wt
 from tests.helpers import binding, GIT_ENV, PLANE_ROOT
 from tests.git_helpers import git
 from tests.wt_fixture import WtFixture
@@ -605,7 +605,7 @@ class SingleRunnerWorktree(WtFixture, unittest.TestCase):
 
     def spawn(self, *extra: str):
         r = subprocess.run(["bash", str(PLANE_ROOT / "scripts" / "team.sh"), "runner", "spawn", "--scope", "0002-second", *extra],
-                           capture_output=True, text=True, env=dict(os.environ))
+                           capture_output=True, text=True, env={**os.environ, "ACTOR": lib.LEAD})
         return r.returncode, (json.loads(r.stdout) if r.stdout.strip().startswith("{") else None), r.stderr
 
     def detached(self, path: Path) -> bool:

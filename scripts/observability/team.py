@@ -8,6 +8,10 @@ it prints what the calling seat (the team lead or the runner) must do.
 
   runner prompt|spawn|bind|scope|rotate|stop|status   the lead's bookkeeping for the runner teammate (§10.2)
   gate open|decide|ask-operator|status|list    gates the runner raises and the design seat decides (§17.9)
+
+The lead's forms (`lib.LEAD_ONLY`: runner spawn without --dry-run, bind, scope, rotate, stop; gate decide,
+ask-operator) run only with `ACTOR` naming the lead; `queue.lead_actor` refuses any other (exit 2) before anything
+is read or written (house rule E27).
 """
 
 from __future__ import annotations
@@ -24,10 +28,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package the ledger library lives in
 
-from ccp.lib import (LEAD, OPEN_GATE_STATUSES, RUNNER, RUNNER_NAME, die, fmt_dt, looks_like_secret,  # noqa: E402
-                 read_json, runner_worktree, utcnow, work_lock, write_json)
+from ccp.lib import (LEAD, LEAD_ONLY_COMMANDS, OPEN_GATE_STATUSES, RUNNER, RUNNER_NAME, die, fmt_dt,  # noqa: E402
+                     lead_command, looks_like_secret, read_json, runner_worktree, utcnow, work_lock,
+                     write_json)
 from ccp import gateledger, promptaudit, runnerscope  # noqa: E402
-from ccp.queue import QueueError  # noqa: E402
+from ccp.queue import QueueError, lead_actor  # noqa: E402
 from ccp.runnerscope import slots_of  # noqa: E402
 import spec_maintainer as sm  # noqa: E402
 
@@ -534,7 +539,8 @@ def cmd_slots(args: argparse.Namespace, root: Path, rc: dict[str, str], w: dict[
                            "worktree": was.get("worktree") or (f"{base}-{slot}" if base else None)}
             actions.append({"action": "spawn_teammate", "name": slot, "subagent_type": rc["agent_type"], **model_arg(root, rc), "prompt": prompt,
                             **no_rp_detail(rp, "Spawn it now with the Agent tool: exactly this name, agent type, prompt "
-                                               "and model, when the action carries one. Then `team.sh runner bind --name <the name the Agent result "
+                                               "and model, when the action carries one. Then "
+                                               f"`{lead_command('team.sh runner bind')} --name <the name the Agent result "
                                                f"gave> --as {slot}`, whatever the name.")})
         save_work(root, {"status": "running", "scope": scope, "review_point": rp,
                          "review_point_refactors": rp_refactors, "runners": slots})
@@ -571,16 +577,17 @@ def cmd_slots(args: argparse.Namespace, root: Path, rc: dict[str, str], w: dict[
         return out({"outcome": "rotate_recorded", "slot": slot, "actions": [
             {"action": "shutdown_teammate", "name": name,
              "detail": "Send the shutdown_request and wait for its acknowledgement; without one, stop it (TaskStop)."},
-            {"action": "respawn", "cmd": f"team.sh runner spawn --slot {slot}",
-             "detail": f"Once {name} is gone; then `team.sh runner bind --name <the Agent result's name> --as {slot}`. "
-                       f"Until that spawn runs, {slot} holds no runner and takes no task: to run fewer runners, "
-                       f"`team.sh runner stop --slot {slot}` instead."}]})
+            {"action": "respawn", "cmd": lead_command(f"team.sh runner spawn --slot {slot}"),
+             "detail": f"Once {name} is gone; then `{lead_command('team.sh runner bind')} --name <the Agent result's name> "
+                       f"--as {slot}`. Until that spawn runs, {slot} holds no runner and takes no task: to run fewer "
+                       f"runners, `{lead_command(f'team.sh runner stop --slot {slot}')}` instead."}]})
     if args.op == "stop":
         if args.slot and args.slot not in slots:
             die(f"--slot {args.slot}: no such slot ({', '.join(sorted(slots))})", 2)
         which = [args.slot] if args.slot else sorted(slots)
         if args.slot and not args.drain and (mine := slot_tasks(root, w, args.slot)):
-            die(f"--slot {args.slot} holds {', '.join(mine)}: `stop --slot {args.slot} --drain` lets it finish, or "
+            die(f"--slot {args.slot} holds {', '.join(mine)}: `{lead_command(f'team.sh runner stop --slot {args.slot} --drain')}` "
+                "lets it finish, or "
                 f"`ccp tasks release` it first (SPEC §16.5)", 2)
         acts, held = [], []
         for slot in which:
@@ -596,7 +603,7 @@ def cmd_slots(args: argparse.Namespace, root: Path, rc: dict[str, str], w: dict[
         if not args.slot:
             upd["status"] = "draining" if args.drain else "idle"
         save_work(root, upd)
-        warn = [f"{', '.join(held)} still held by the stopped runners: `team.sh runner spawn --slot <slot>` "
+        warn = [f"{', '.join(held)} still held by the stopped runners: `{lead_command('team.sh runner spawn --slot <slot>')}` "
                  "resumes each, or `ccp tasks release` it"] if held and not args.drain else []
         return out({"outcome": "stop_recorded", "actions": acts, **({"warnings": warn} if warn else {})})
     die(f"runner {args.op}: not with runner slots (SPEC §16.5)", 2)
@@ -674,13 +681,14 @@ def cmd_runner(args: argparse.Namespace) -> int:
         detail = ("Spawn it now with the Agent tool: exactly this name, agent type, prompt and model, when the "
                   "action carries one. If the Agent result "
                   f"names the teammate otherwise (such as `{rc['name']}-2`, while the old one holds the name), run "
-                  "`team.sh runner bind --name <that name>` at once, so the hook and the workers' prompts follow it.")
+                  f"`{lead_command('team.sh runner bind --name <that name>')}` at once, so the hook and the workers' prompts "
+                  "follow it.")
         if pending:
             detail += (" After a rotation the bind is required, whatever the name: until it runs, the idle hook "
                        "keeps no teammate working.")
         if added:
             detail += (f" The scope starts with the refactors waiting from earlier cycles ({', '.join(added)}, "
-                       "SPEC §20), and `ccp tasks next` takes them first; `team.sh runner scope --remove` "
+                       f"SPEC §20), and `ccp tasks next` takes them first; `{lead_command('team.sh runner scope --remove')}` "
                        "takes one out.")
         if not rp:
             detail += " " + NO_REVIEW_POINT
@@ -709,7 +717,7 @@ def cmd_runner(args: argparse.Namespace) -> int:
         if not name or any(c.isspace() for c in name):
             die("runner bind needs --name NAME, the teammate name the Agent result gave the runner", 2)
         if w.get("status") not in ("running", "draining"):
-            die(f"no running runner (work.json status: {w.get('status')}); `team.sh runner spawn` first", 2)
+            die(f"no running runner (work.json status: {w.get('status')}); `{lead_command('team.sh runner spawn')}` first", 2)
         was = live_name(rc, w)
         emit(root, "", LEAD, "runner", "bound", {"name": name, "previous": was})
         save_work(root, {"runner": name, "runner_bind_pending": False})
@@ -734,9 +742,9 @@ def cmd_runner(args: argparse.Namespace) -> int:
              "detail": "Send the shutdown_request and wait for its acknowledgement; without one, stop it "
                        f"(TaskStop). Spawn only once {name} is gone: while it holds the name, the fresh one gets "
                        "a suffixed name."},
-            {"action": "respawn", "cmd": "team.sh runner spawn",
+            {"action": "respawn", "cmd": lead_command("team.sh runner spawn"),
              "detail": "Once the old runner has shut down: same scope, from work.json. If the Agent result still "
-                       "names it otherwise, `team.sh runner bind --name <that name>`."}]})
+                       f"names it otherwise, `{lead_command('team.sh runner bind --name <that name>')}`."}]})
 
     if args.op == "stop":
         name = live_name(rc, w)
@@ -818,7 +826,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
             "action": "send_message_to_lead", "to": "team-lead",
             "message": (f"Gate {eid} ({args.cls}) for task {args.task_id}: {args.brief}"
                         + (f" Ask: {args.ask}" if args.ask else "")
-                        + f" Decide with: team.sh gate decide {eid} --decision approved|refused "
+                        + f" Decide with: {lead_command('team.sh gate decide')} {eid} --decision approved|refused "
                           "--resolution TEXT --authority TEXT"),
             "detail": f"Do not do the step until `team.sh gate status {eid}` exits 0. Skip ahead meanwhile."}]})
 
@@ -836,8 +844,9 @@ def cmd_gate(args: argparse.Namespace) -> int:
             sm.set_wait(root, "set", g["task_id"], "operator_decision", LEAD, pid, eid)
             warn = sm.notify_operator(root, "decision", str(g["task_id"]), eid, LEAD)  # §3.6
             return out({"escalation_id": eid, "outcome": "waiting_operator", **({"warnings": warn} if warn else {}), "actions": [
-                {"action": "ask_operator_in_session", "detail": "Ask the operator here; then team.sh gate decide "
-                                                                f"{eid} --by operator_via_design_seat ..."}]})
+                {"action": "ask_operator_in_session", "detail": "Ask the operator here; then "
+                                                                f"{lead_command('team.sh gate decide')} {eid} "
+                                                                "--by operator_via_design_seat ..."}]})
         g.update({**refusing(gateledger.decision, g, args.decision, args.resolution, args.authority, args.by),
                   "decided_at": now_s, "updated_at": now_s})
         if looks_like_secret(json.dumps(g)):
@@ -907,6 +916,9 @@ def main(argv: list[str] | None = None) -> int:
             ap.error("gate open needs --task-id, --class and --brief")
         if args.op in ("decide", "ask-operator", "status") and not args.escalation_id:
             ap.error(f"gate {args.op} needs an escalation id")
+    command = f"team.sh {args.cmd} {args.op}"
+    if command in LEAD_ONLY_COMMANDS and not getattr(args, "dry_run", False):  # E27: the lead's forms, before anything is read
+        refusing(lead_actor, command)
     return args.fn(args)
 
 

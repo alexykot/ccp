@@ -96,7 +96,7 @@ class TestRunner(TeamCase):
         act = res["actions"][0]
         self.assertIn("Scope: 0003-waiting, 0006-blocked, 0001-a, 0002-b (review point R8)", act["prompt"])
         self.assertIn("placed first in the scope (SPEC §20.4): 0003-waiting, 0006-blocked", act["prompt"])
-        self.assertIn("runner scope --remove", act["detail"])
+        self.assertIn(f"ACTOR={lib.LEAD} team.sh runner scope --remove", act["detail"])
         self.assertEqual(json.loads((self.q / "work.json").read_text())["scope"][:2], ["0003-waiting", "0006-blocked"])
         ev = [e for e in self.events() if e["type"] == "runner"][-1]
         self.assertEqual((ev["op"], ev["payload"]["refactors_added"]), ("spawn", ["0003-waiting", "0006-blocked"]))

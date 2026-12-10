@@ -58,7 +58,7 @@ class Prefer(ToolkitFixture, unittest.TestCase):
 
     def test_prefer_refuses_unknown_done_dropped_and_out_of_scope(self):
         for tid, want in (("0099", "no task 0099"), ("0001", "0001-first is done"), ("0005", "0005-gone is dropped"),
-                          ("0006", "team.sh runner scope --add 0006-other")):
+                          ("0006", f"ACTOR={lib.LEAD} team.sh runner scope --add 0006-other")):
             code, _, _, err = self.prefer(tid)
             self.assertEqual(code, 2, tid)
             self.assertIn(want, err)
@@ -67,7 +67,7 @@ class Prefer(ToolkitFixture, unittest.TestCase):
 
     def test_one_bad_entry_refuses_the_whole_list_and_a_new_list_replaces_the_old(self):
         self.assertEqual(self.prefer("0004", "0002")[0], 0)
-        for args, want in ((("0002", "0099"), "no task 0099"), (("0002", "0006"), "team.sh runner scope --add 0006-other"),
+        for args, want in ((("0002", "0099"), "no task 0099"), (("0002", "0006"), f"ACTOR={lib.LEAD} team.sh runner scope --add 0006-other"),
                            (("0002", "0004", "0002"), "0002-second is named twice")):
             code, _, _, err = self.prefer(*args)
             self.assertEqual(code, 2, args)

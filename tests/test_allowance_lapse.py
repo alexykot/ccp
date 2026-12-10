@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 from ccp import board, usage
 from ccp.queue import lib
+from tests.helpers import as_lead
 from tests.render_helpers import BoardPage
 from tests.board_drill_fixture import Fixture
 
@@ -86,7 +87,9 @@ class Lapse(unittest.TestCase):
         self.samples(("2026-10-21T20:30:00Z", 80.0, W))
         self.decide("2026-10-21T20:35:57Z", 95.0)
         self.samples(("2026-10-22T07:56:02Z", 97.0, W), ("2026-10-22T08:09:57Z", 0.0, W), ("2026-10-22T19:00:00Z", 81.0, W))
-        rec = usage.continue_(SimpleNamespace(telemetry={"allowance_stop_weekly": 80}, project_id="p"), self.q, 90.0, "operator: to 90")
+        with as_lead():
+            rec = usage.continue_(SimpleNamespace(telemetry={"allowance_stop_weekly": 80}, project_id="p"), self.q, 90.0,
+                                  "operator: to 90")
         self.assertEqual(rec["to"], 90.0)  # 90 raises the 80% in force, though 95% was recorded earlier
         self.assertEqual(usage.checkpoint(self.cfg, self.q, W), 90.0)
 

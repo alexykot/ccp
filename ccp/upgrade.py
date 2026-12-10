@@ -49,7 +49,7 @@ from typing import Any
 
 from ccp import config, jsonedit, refs, tasklog
 from ccp.config import Config
-from ccp.queue import QueueError, lib
+from ccp.queue import QueueError, lead_actor, lib
 
 TAKEN, NOT_TAKEN, BY_HAND = "taken", "not taken", "check by hand"
 KEY_RE = re.compile(r"^[A-Za-z_$][\w$-]*(?:\.[A-Za-z_$][\w$-]*)*$")
@@ -314,9 +314,10 @@ def status(cfg: Config, _a: Any) -> dict[str, Any]:
 
 def _record(cfg: Config, a: Any, key: str, other: str) -> dict[str, Any]:
     """Set plane.json `upgrade.<key>.<task id>` to the reason and remove the id from `upgrade.<other>`.
-    Refused (exit 2, nothing written): a blank reason, a task that is not a merged plane task or whose step
+    Refused (exit 2, nothing written): any `ACTOR` but the lead's (`queue.lead_actor`), a blank reason, a task that is not a merged plane task or whose step
     asks nothing, a plane.json that does not load before or would not load after the change, and one the
     editor cannot change in place (`jsonedit` raises). Every byte of the file outside the entry is kept."""
+    lead_actor(f"ccp upgrade {a.cmd}")  # E27: before anything is read or written
     reason = a.reason or ""
     if not reason.strip():
         raise QueueError(f"{a.cmd}: give the reason with --reason", 2)
