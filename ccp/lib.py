@@ -34,6 +34,7 @@ LEAD_ONLY = (
     ("ccp tasks prefer", "<id>… | --clear"),
     ("ccp tasks hold", "<id> | --clear <id>"),
     ("team.sh gate decide", ""),
+    ("team.sh gate ask-director", ""),
     ("team.sh gate ask-operator", ""),
     ("team.sh runner spawn", "without --dry-run"),
     ("team.sh runner bind", ""),
@@ -86,6 +87,8 @@ EVENT_OPS = (
     "answered",
     "escalated",
     "resolved_by_operator",
+    "forwarded_to_director",
+    "resolved_by_director",
     "rebound",
     "opened",
     "decided",
@@ -116,20 +119,43 @@ EVENT_OPS = (
 )
 # §10.1's runtime waits: what set-waiting-on.sh accepts on `set`. WAIT_READ_ONLY is read from an older queue,
 # cleared like any wait, and never written (E9's alias).
-WAIT_REASONS = ("quota", "reauth", "operator_decision", "runner", "spec_maintainer", "design_seat", "null-class",
-                "operator_step")
+WAIT_REASONS = ("quota", "reauth", "operator_decision", "runner", "spec_maintainer", "design_seat", "director",
+                "null-class", "operator_step")
 WAIT_READ_ONLY = ("steerer",)
 
-OPEN_GATE_STATUSES = ("open", "waiting_operator")
-# §17.3: the spec question statuses that still hold the tasks a question blocks (`escalated`: to the operator).
+OPEN_GATE_STATUSES = ("open", "waiting_director", "waiting_operator")
+# §3.7, §17.9: the gate classes no delegation covers, which the lead takes to the operator and never forwards to the
+# director (`gate ask-director` and `gate decide --by director` refuse them).
+OPERATOR_GATE_CLASSES = ("spend", "credential", "reauth")
+# §17.3: the spec question statuses that still hold the tasks a question blocks (`escalated`: to the director or the
+# operator, `escalated_to`).
 OPEN_QUESTION_STATUSES = ("open", "escalated")
 # §17.5: the waits an answer clears on the tasks its question blocks (`steerer`: WAIT_READ_ONLY's old route).
-ANSWER_CLEARS = ("spec_maintainer", "operator_decision", "steerer")
+ANSWER_CLEARS = ("spec_maintainer", "operator_decision", "director", "steerer")
+# §17.3: who an escalated question waits on, by the verdict that escalated it.
+ESCALATING_VERDICTS = {"needs_director": "director", "needs_operator": "operator"}
 
 
 def question_fold(verdict: Any) -> dict[str, str]:
-    """§17.5: the keys an answer's verdict sets on its question, for the ledger's fold and `process` alike."""
-    return {"status": "escalated" if verdict == "needs_operator" else "answered"}
+    """§17.5: the keys an answer's verdict sets on its question, for the ledger's fold and `process` alike: an
+    escalating verdict (`ESCALATING_VERDICTS`) sets `status: escalated` and `escalated_to`, any other `answered`."""
+    if verdict in ESCALATING_VERDICTS:
+        return {"status": "escalated", "escalated_to": ESCALATING_VERDICTS[verdict]}
+    return {"status": "answered"}
+
+
+def fold_question(q: dict[str, Any], verdict: Any) -> None:
+    """Applies `question_fold(verdict)` to the question record `q`: a question no longer escalated holds no `escalated_to`."""
+    q.pop("escalated_to", None)
+    q.update(question_fold(verdict))
+
+
+def escalated_to(q: dict[str, Any]) -> str | None:
+    """§17.3: who an `escalated` question waits on, `director` or `operator`; an escalated one with no `escalated_to`
+    (an older file or ledger) reads as `operator`. None for a question that is not escalated."""
+    if q.get("status") != "escalated":
+        return None
+    return "director" if q.get("escalated_to") == "director" else "operator"
 
 
 def held_tasks(questions: Any, gates: Any) -> set[str]:
@@ -211,6 +237,8 @@ REQUIRED_PAYLOAD = {
     ("question", "answered"): ("question_id", "verdict", "answered_by"),
     ("question", "escalated"): ("question_id", "blocks", "email_sent"),
     ("question", "resolved_by_operator"): ("question_id", "commit_sha"),
+    ("question", "forwarded_to_director"): ("question_id", "blocks"),  # §17.8
+    ("question", "resolved_by_director"): ("question_id", "commit_sha", "grant"),
     ("spec_maintainer", "set"): ("holder", "reason"),
     ("spec_maintainer", "clear"): ("holder", "reason"),
     ("spec_maintainer", "rebound"): ("old_session_id", "new_session_id", "alias"),
@@ -698,11 +726,16 @@ def apply_spec_maintainer_event(extra: dict[str, Any], ev: dict[str, Any]) -> No
         q["task_id"] = ev.get("task_id") or q.get("task_id")
     elif op == "answered":
         q["verdict"] = payload.get("verdict")
-        q.update(question_fold(payload.get("verdict")))
+        fold_question(q, payload.get("verdict"))
     elif op == "escalated":
         q["status"] = "escalated"
+        q["escalated_to"] = "operator"
         q["verdict"] = q.get("verdict") or "needs_operator"
-    elif op == "resolved_by_operator":
+    elif op == "forwarded_to_director":
+        q["status"] = "escalated"
+        q["escalated_to"] = "director"
+    elif op in ("resolved_by_operator", "resolved_by_director"):
+        q.pop("escalated_to", None)
         q["status"] = "answered"
         q["verdict"] = "resolved"
 

@@ -28,10 +28,10 @@ phase <id> <phase>` moves it for a step with no run of its own (an operator step
 merge). `MID_FLIGHT` is every phase from `leased` to `merging`.
 
 **Runtime waits** (`waiting_on`): `null` | `runner` | `steerer` | `spec_maintainer` | `quota` |
-`reauth` | `operator_decision` | `operator_step` | `design_seat`. `spec_maintainer`: an open spec
+`reauth` | `operator_decision` | `operator_step` | `design_seat` | `director`. `spec_maintainer`: an open spec
 question lists the task (§17.3). `operator_decision`: something waits on the operator.
 `operator_step`: a step only the operator's machine can run (§15.8). `design_seat`: an open gate
-(§17.9). `steerer` is read for older queues. Only these names are read; a queue holding values from
+(§17.9). `director`: a gate or spec question forwarded to the director (§17.5, §17.9). `steerer` is read for older queues. Only these names are read; a queue holding values from
 before the operator rename is rewritten by its product before upgrading. A wait is set and cleared
 only through its single writer (`ccp tasks wait|resume`, which call `set-waiting-on.sh`).
 
@@ -1462,7 +1462,7 @@ and outlasts its caller's command limit is waited on by its suite id with `ccp s
 Every worker question is classified `implementation` or `spec` (`spec` when unsure); `/review`
 decisions use the same split. An **implementation** question is answered by the runner (no source
 edits by it) and the worker resumes. A **spec** question goes to the spec maintainer, which is the
-team lead (ADR-0005), through the question channel (§17.3). Whatever needs the operator is raised in the lead's session (§17.10), and on a trigger of §3.6 reaches the product's notify channel too. None of
+team lead (ADR-0005), through the question channel (§17.3). Whatever needs the operator is raised in the lead's session (§17.10), and on a trigger of §3.6 reaches the product's notify channel too. In a product with a director (§2.7), the lead forwards it to the director first; what the director cannot resolve within its delegation (§3.7) it tells the lead, which records the escalation to the operator, and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once. None of
 this relaxes the rules on keys and wallets (§30), quota (§18.4), operator gates (§3.2) or the ledger
 and observability (§23).
 
@@ -1477,8 +1477,8 @@ and observability (§23).
 | A task's `dod_checks` or cited SPEC inconsistent with each other | Spec maintainer |
 
 The runner raises spec questions, including ones its implementer, reviewer or verifier classifies as
-`spec`. Only the spec maintainer may return `needs_operator`; seats never contact the operator about
-spec questions. The operator gates (§3) are not spec questions and keep their route (§17.9). No
+`spec`. Only the spec maintainer may return `needs_operator` or, in a product with a director, `needs_director`; seats never contact the operator about
+spec questions. With a director, the spec maintainer returns `needs_director` for what it would have returned `needs_operator`, except a question in a class §3.7 keeps for the operator; when the director tells it it cannot resolve a question, it rewrites the answer as `needs_operator`. The director's one contact with the operator about a spec question is the `decision` notice it dispatches (§3.6). The operator gates (§3) are not spec questions and keep their route (§17.9). No
 binding is needed for the lead to be the maintainer. The lead's protocol is the
 plugin's `spec-maintainer` skill.
 
@@ -1488,7 +1488,7 @@ plugin's `spec-maintainer` skill.
 `QUEUE_ROOT/questions/<question_id>.json` (`contracts/question.schema.json`), `question_id`
 `sm-<UTC yyyymmddThhmmssZ>-<4 hex>`: `task_id`, `project_id`, `question_id`, `class` (`spec`),
 `text`, `inconsistency`, `spec_refs`, `tried`, `blocks` (the task ids that cannot proceed; at least
-`task_id`), `raised_by`, `route` (`spec_maintainer`), `status` (`open`, `answered`, `escalated`),
+`task_id`), `raised_by`, `route` (`spec_maintainer`), `status` (`open`, `answered`, `escalated`), `escalated_to` (with `escalated`: `director` after `needs_director`, `operator` after `needs_operator`; absent reads as `operator`),
 `dispatch`, `lead_messaged_at`, `answer_ref`, `asked_at`, `updated_at`. `--task-id` and every
 `--blocks` entry must be a task id (an existing task when the log is reachable); anything else is
 refused before any write. Older files carrying `route: steerer` or a removed `dispatch` value
@@ -1558,8 +1558,9 @@ The lead writes `QUEUE_ROOT/questions/<question_id>.answer.json`
 | `resolved` | `ruling`, `reasoning`, `commit_sha`, `files_changed` | Clears `waiting_on` on the blocked tasks (`spec_resolved`) and prints the actions: a durable note on each blocked task, pull the worktrees, pass the ruling and sha into the next implementer prompt |
 | `needs_operator` | `reasoning`, `question_for_operator` | Moves the blocked tasks to `waiting_on=operator_decision` (§17.6) and prints `wait_for_lead` |
 | `not_a_spec_question` | `reasoning`, optional `guidance` | Clears `waiting_on`; the runner decides it as an implementation choice and notes the decision |
+| `needs_director` | `reasoning`, `question_for_director` | Moves the blocked tasks to `waiting_on=director`, sets the question `escalated` with `escalated_to: director`, and prints `wait_for_lead`; `process` accepts a later answer to it, as to an open question |
 
-`answered_by` is `spec_maintainer`, or `operator_via_maintainer` after the operator rules. A
+`answered_by` is `spec_maintainer`, `director_via_maintainer` after the director rules within its delegation (§3.7; the answer also carries `grant`, and `process` refuses it when `director.spec_answers` is off), or `operator_via_maintainer` after the operator rules. A
 rewritten answer keeps the previous verdict object under `supersedes`.
 
 A ruling the lead gives a runner by message, outside a spec question, is recorded with `ccp tasks ruling <task_id> --words "…" [--check <dod_check_id>]`: a `ruling` `recorded` event in the ledger (§23.2) with the check and the words, its id `<task_id>-r<n>`, `n` counting from 1 per task. A verdict may cite that id wherever it cites a ruling (§15.4); the runner passes it on with the ruling.
@@ -1570,7 +1571,7 @@ The lead asks the operator in its own session. When the operator rules, the lead
 as a `resolved` ruling: commits the change and rewrites the answer file with `verdict: resolved`,
 `answered_by: operator_via_maintainer`, the `commit_sha`, and the previous `needs_operator` object
 under `supersedes`. It then tells the runner, which runs `process` again (`question`/`resolved_by_operator`,
-waits cleared).
+waits cleared). A `needs_director` question the director resolves is recorded the same way, with `answered_by: director_via_maintainer` and `question`/`resolved_by_director`.
 
 ### 17.7 Skip-ahead
 
@@ -1587,10 +1588,12 @@ gate's "no open spec escalation" applies to a task only while an open question l
 | `question` | `answered` | `question_id`, `verdict`, `answered_by`, `commit_sha?` |
 | `question` | `escalated` | `question_id`, `blocks`, `email_sent` (bool; historical) |
 | `question` | `resolved_by_operator` | `question_id`, `commit_sha` |
+| `question` | `forwarded_to_director` | `question_id`, `blocks` |
+| `question` | `resolved_by_director` | `question_id`, `commit_sha`, `grant` |
 
 `spec_maintainer` (`set`, `clear`, `rebound`) rows and `claude` events with `phase: spec-maintainer`
 in older ledgers are read past; nothing writes them. `waiting_on` is `spec_maintainer` while a
-question is open and `operator_decision` once escalated, `detail` naming the `question_id`; both are
+question is open, `director` once forwarded to the director, and `operator_decision` once escalated, `detail` naming the `question_id`; all three are
 blocker kinds.
 
 ### 17.9 Gate decisions
@@ -1616,9 +1619,10 @@ The lead must still bring a gate to the operator when:
 |---|---|---|
 | `gate open --task-id … --class … --brief … [--ask …]` | runner | file `open`; `waiting_on=design_seat` (detail = id); `gate`/`opened`; prints the message for the lead |
 | `gate open … --standing <ref>` | runner | file `closed`, `approved`, `decided_by: standing`, `authority: <ref>`; no wait |
-| `gate decide <id> --decision approved\|refused --resolution … --authority … [--by …]` | lead | file `closed` with `decision`, `decided_by` (`design_seat`, or `operator_via_design_seat` after `ask-operator`), `authority`, `decided_at`; `gate`/`decided`; clears the wait |
+| `gate decide <id> --decision approved\|refused --resolution … --authority … [--by …]` | lead | file `closed` with `decision`, `decided_by` (`design_seat`, `director_via_design_seat` with `--by director` after `ask-director`, or `operator_via_design_seat` after `ask-operator`), `authority`, `decided_at`; `gate`/`decided`; clears the wait |
+| `gate ask-director <id>` | lead | file `waiting_director`; `waiting_on=director`; `gate`/`escalated` with `to: director` |
 | `gate ask-operator <id>` | lead | file `waiting_operator`; `waiting_on=operator_decision`; `gate`/`escalated` |
-| `gate status <id>` | runner | exit 0 approved, 3 open or waiting on the operator, 4 refused |
+| `gate status <id>` | runner | exit 0 approved, 3 open or waiting on the director or the operator, 4 refused |
 
 The runner acts only when `gate status` exits 0. The mailbox notifies; it does not record.
 
@@ -1649,7 +1653,7 @@ operator records it themselves, in their own words in the lead's session or by r
 ### 17.10 Route to the operator
 
 Whatever needs the operator is raised in the lead's session: the runner's question or gate reaches
-the lead through the mailbox, and the lead asks the operator or decides it (§17.9). On the triggers
+the lead through the mailbox, and the lead asks the operator or decides it (§17.9). In a product with a director, the lead forwards it to the director first and records the hand-off (`gate ask-director`, `needs_director`); the director decides within its delegation (§3.7), or tells the lead it cannot, and the lead records the escalation (`gate ask-operator`, `needs_operator`) and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once. On the triggers
 of §3.6 (`blocker`, `decision`, `review_point_done`, `allowance_checkpoint`) the plane renders and
 records the notice, and of the seats only the lead sends it, over a configured channel: `ccp` runs
 the product's notify command, if it names one; with a `notify.lead` tool the lead sends each pending

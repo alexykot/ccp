@@ -7,10 +7,10 @@ touches product git, except that the single runner's spawn makes its worktree wh
 it prints what the calling seat (the team lead or the runner) must do.
 
   runner prompt|spawn|bind|scope|rotate|stop|status   the lead's bookkeeping for the runner teammate (§10.2)
-  gate open|decide|ask-operator|status|list    gates the runner raises and the design seat decides (§17.9)
+  gate open|decide|ask-director|ask-operator|status|list    gates the runner raises and the design seat decides (§17.9)
 
 The lead's forms (`lib.LEAD_ONLY`: runner spawn without --dry-run, bind, scope, rotate, stop; gate decide,
-ask-operator) run only with `ACTOR` naming the lead; `queue.lead_actor` refuses any other (exit 2) before anything
+ask-director, ask-operator) run only with `ACTOR` naming the lead; `queue.lead_actor` refuses any other (exit 2) before anything
 is read or written (house rule E27).
 """
 
@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package
 from ccp.lib import (LEAD, LEAD_ONLY_COMMANDS, OPEN_GATE_STATUSES, RUNNER, RUNNER_NAME, die, fmt_dt,  # noqa: E402
                      lead_command, looks_like_secret, read_json, runner_worktree, utcnow, work_lock,
                      write_json)
-from ccp import gateledger, promptaudit, runnerscope  # noqa: E402
+from ccp import director, gateledger, promptaudit, runnerscope  # noqa: E402
 from ccp.queue import QueueError, lead_actor  # noqa: E402
 from ccp.runnerscope import slots_of  # noqa: E402
 import spec_maintainer as sm  # noqa: E402
@@ -830,13 +830,27 @@ def cmd_gate(args: argparse.Namespace) -> int:
                           "--resolution TEXT --authority TEXT"),
             "detail": f"Do not do the step until `team.sh gate status {eid}` exits 0. Skip ahead meanwhile."}]})
 
-    if args.op in ("decide", "ask-operator", "status"):
+    if args.op in ("decide", "ask-director", "ask-operator", "status"):
         p, g = find_gate(root, args.escalation_id)
         eid = g["escalation_id"]
         if args.op == "status":
             return out({k: g.get(k) for k in ("escalation_id", "task_id", "class", "status", "decision",
                                               "decided_by", "authority", "resolution")}, gateledger.status_code(g))
         refusing(gateledger.closed, g)
+        if args.op == "ask-director":  # §17.9, D2: the lead forwards the gate to the director first
+            g.update({**refusing(gateledger.ask_director, g, refusing(director.has_director, root)),
+                      "updated_at": now_s})
+            write_json(p, g)
+            emit(root, g["task_id"], LEAD, "gate", "escalated", {"escalation_id": eid, "to": "director"})
+            sm.set_wait(root, "set", g["task_id"], "director", LEAD, pid, eid)  # not a §3.6 trigger: no notice
+            names = director.session_names(pid)
+            return out({"escalation_id": eid, "outcome": "waiting_director", "actions": [
+                {"action": "forward_to_director", "to": names["director"], "detail":
+                    f"Tell the director (session {names['director']}) the gate {eid} ({g.get('class')}) for task "
+                    f"{g['task_id']}: {g.get('brief')}. When it decides within its delegation, "
+                    f"{lead_command('team.sh gate decide')} {eid} --by director --decision approved|refused "
+                    "--resolution TEXT; when it cannot, "
+                    f"{lead_command('team.sh gate ask-operator')} {eid}"}]})
         if args.op == "ask-operator":
             g.update({"status": "waiting_operator", "updated_at": now_s})
             write_json(p, g)
@@ -847,7 +861,11 @@ def cmd_gate(args: argparse.Namespace) -> int:
                 {"action": "ask_operator_in_session", "detail": "Ask the operator here; then "
                                                                 f"{lead_command('team.sh gate decide')} {eid} "
                                                                 "--by operator_via_design_seat ..."}]})
-        g.update({**refusing(gateledger.decision, g, args.decision, args.resolution, args.authority, args.by),
+        grant = None
+        if args.by == "director":  # D6a: only after ask-director, never a kept class, and only if the grant at the tip allows
+            refusing(gateledger.by_director, g)
+            grant = refusing(director.grant_for, root, "gates")
+        g.update({**refusing(gateledger.decision, g, args.decision, args.resolution, args.authority, args.by, grant),
                   "decided_at": now_s, "updated_at": now_s})
         if looks_like_secret(json.dumps(g)):
             die("refusing secret-like value in gate")
@@ -894,7 +912,7 @@ def main(argv: list[str] | None = None) -> int:
                         "check fails (SPEC §16.5)")
     r.set_defaults(fn=cmd_runner)
     g = sub.add_parser("gate")
-    g.add_argument("op", choices=("open", "decide", "ask-operator", "status", "list"))
+    g.add_argument("op", choices=("open", "decide", "ask-director", "ask-operator", "status", "list"))
     g.add_argument("escalation_id", nargs="?")
     g.add_argument("--task-id")
     g.add_argument("--class", dest="cls")
@@ -914,7 +932,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "gate":
         if args.op == "open" and not (args.task_id and args.cls and args.brief):
             ap.error("gate open needs --task-id, --class and --brief")
-        if args.op in ("decide", "ask-operator", "status") and not args.escalation_id:
+        if args.op in ("decide", "ask-director", "ask-operator", "status") and not args.escalation_id:
             ap.error(f"gate {args.op} needs an escalation id")
     command = f"team.sh {args.cmd} {args.op}"
     if command in LEAD_ONLY_COMMANDS and not getattr(args, "dry_run", False):  # E27: the lead's forms, before anything is read

@@ -19,6 +19,8 @@ Reasons (set): the runtime waits of SPEC §10.1 (lib.py WAIT_REASONS). A wait §
   (lib.py WAIT_READ_ONLY) is refused on set and cleared like any other.
   design_seat = (SPEC §17.9): blocked on a gate the design seat
                 has not decided yet; pass --detail <escalation_id>.
+  director = blocked on a gate or spec question forwarded to the director (SPEC §17.5,
+             §17.9); pass --detail <escalation_id or question_id>.
   spec_maintainer = blocked on an open spec-maintainer question (SPEC §17);
                     pass --detail <question_id>. A question escalated to the operator
                     uses reason operator_decision with --detail <question_id>.
