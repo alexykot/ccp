@@ -68,8 +68,9 @@ unless its lead adds it by hand, and with every authority off by default none of
   frozenset[tuple[str, str]]] = {DIRECTOR: frozenset()}`, the (type, op) pairs an actor limited to some records may
   write; 0387 adds `("notify", "sent")`. `validate_event` refuses an event by such an actor outside its pairs
   (`actor director may not write <type>/<op>`). `queue.actor()` refuses (exit 2) an `ACTOR` that `ACTOR_RECORDS`
-  limits, before its caller writes anything, naming the seat to tell (the lead); 0387 routes every other reader of
-  `ACTOR`, in ccp and in the scripts, through the same refusal, so §2.7's "refuses that actor on any other recording
+  limits, before its caller writes anything, naming the seat to tell (the lead). 0387 routes every other reader of
+  `ACTOR`, in ccp and in the scripts, through the same refusal, and refuses a limited actor at ccp's entry every
+  command but a short list of reads and its own write forms, so §2.7's "refuses that actor on any other recording
   command" holds on every writer (F02). The two contracts' actor enums gain `director`. The director's read commands (`ccp board`, `ccp tasks list`, `ccp notify pending`, `ccp notify render`,
   `ccp where`) read no actor and run under `ACTOR=director`.
 - **Session names.** `ccp/director.py`: `session_names(project_id) -> {"lead": "<project_id>-lead", "director":

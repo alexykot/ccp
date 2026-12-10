@@ -8,7 +8,7 @@ spec_refs: ["S3", "S9", "S17"]
 adr_refs: ["0047 D7"]
 rule_refs: ["E27"]
 review_point: R45
-paths: ["ccp/notify.py", "ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/health.py", "ccp/prompt.py", "ccp/architecture_review.py", "scripts/observability/emit-event.sh", "scripts/observability/set-waiting-on.sh", "scripts/observability/write-prompt-audit.sh", "scripts/observability/spec_maintainer.py", "scripts/observability/team.py", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/cli/01-model.md", "tests/test_notify_director.py", "tests/test_notify_lead.py", "tests/test_director.py"]
+paths: ["ccp/notify.py", "ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/health.py", "ccp/prompt.py", "ccp/architecture_review.py", "scripts/observability/emit-event.sh", "scripts/observability/set-waiting-on.sh", "scripts/observability/write-prompt-audit.sh", "scripts/observability/heartbeat.sh", "scripts/observability/spec_maintainer.py", "scripts/observability/team.py", "docs/spec/01-model.md", "docs/spec/02-delivery.md", "docs/cli/01-model.md", "tests/test_notify_director.py", "tests/test_notify_lead.py", "tests/test_director.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
@@ -23,8 +23,8 @@ updated: 2026-12-10
 In a product with a director, the director renders and sends each pending notice from its own session and records
 it as `ccp notify sent … --via director` under its own actor, which is the one record ccp lets that actor make; the
 lead sends only while the director's session is not running. A notice stays pending until either seat records it
-sent. A command run as the director that would record anything else is refused before it writes. Without a director
-block, nothing changes.
+sent. Run as the director, ccp runs only a short list of reads and that one write, and refuses every other command
+before it writes; a script that records refuses the director too. Without a director block, nothing changes.
 
 ## Context (not checked)
 
@@ -50,6 +50,20 @@ calls. `team.py` reads no `ACTOR`: its lead forms call 0379's guard, which refus
 actor may run no other recording command" and §2.7's "refuses that actor on any other recording command" (0384)
 hold on every writer that reads an actor.
 
+Some ccp commands record a fixed actor and read none, so the readers above do not cover them. `git grep -n
+'seat_actor(' -- ccp` at `f2afab62` gives 5 lines: `ccp report` records as the run's seat (`ccp/report.py`, 3) and the
+suite's run as its seat (`ccp/suite.py`, 1), whatever `ACTOR` says. And `runs.open_run`, which `ccp prompt <phase>
+<id>` runs, saves the run record before its event reads the actor, so 0384's refusal in `queue.actor()` comes after a
+write. The lead's ruling (2026-12-10), verbatim:
+
+> My ruling: a deny-by-default chokepoint at ccp's CLI entry.
+> - When `ACTOR`, or a command's `--actor`, names a limited actor (today only `director`), ccp refuses with exit 2, before any write, every subcommand form except two:
+>   - a read-only allowlist;
+>   - that actor's allowed write forms, which for the director is only `notify sent --via director`.
+> - The allowlist is one table in ccp beside the actor allowance. List it at (command, subcommand/form) granularity: board, where, `tasks show/list/check`, `spec show`, `adr check`, `notify pending/render`, and whatever else the ADR's D1/D7 and the director skill say the director reads. Enumerate from the ADR, and keep it short. The refusal message tells the director what it may run and points to the lead for everything else.
+> - A form not on the list is refused, so a missed read costs only a rephrase or a message to the lead.
+> - The scripts already go through `actor_env()`; this covers the ccp commands that record a fixed actor.
+
 **Ruled.**
 - `lib.ACTOR_RECORDS[DIRECTOR]` becomes `frozenset({("notify", "sent")})`.
 - `ccp/queue.py`: `actor_for(type_, op, default) -> str`, the actor for a command that writes the one (type, op)
@@ -63,7 +77,30 @@ hold on every writer that reads an actor.
   `--actor`; `spec_maintainer.py`'s `env_raiser`, so `raise` and `process` refuse it, and `process` on its
   `--actor`; `team.py`'s `gate open`. The shell scripts no longer default `ACTOR_IN` from `ACTOR`: `actor_env`
   reads it, so what each records for any other actor is unchanged (`write-prompt-audit.sh` still defaults to the
-  runner).
+  runner). `heartbeat.sh` calls it on `--actor` too: it reads no `ACTOR`, but run under `ACTOR=director` it would
+  record as the seat it is given.
+- **The entry** (deny by default). `ccp/lib.py`, beside `ACTOR_RECORDS`:
+  - `LIMITED_READS`, one tuple of the read forms an actor `ACTOR_RECORDS` limits may run, each a (command, form)
+    pair written as `LEAD_ONLY` writes them: `ccp board status`, `ccp board task`, `ccp where` (`"without --register,
+    --register-director"`), `ccp orientation`, `ccp tasks list`, `ccp tasks check`, `ccp spec show`, `ccp adr
+    check`, `ccp notify pending`, `ccp notify render`. They come from D1 (the board, `tasks list`, `notify pending`
+    and `render`, `where`, and the orientation every session gets), D7, and the lead's list (`tasks check`, `spec
+    show`, `adr check`; there is no `tasks show`).
+  - `ACTOR_FORMS: dict[str, tuple[tuple[str, str], ...]]`, each limited actor's write forms, the command-line side
+    of its `ACTOR_RECORDS`: `{DIRECTOR: (("ccp notify sent", "--via director"),)}`.
+- `ccp/queue.py`: `entry_refusal(words: list[str], actors: tuple[str | None, ...]) -> str | None`, on plain values:
+  when any of `actors` (`ACTOR`, and the command's `--actor` value) is one `ACTOR_RECORDS` limits, the refusal unless
+  `words` (the command as typed after the program, its flags included) is a `LIMITED_READS` form or one of that
+  actor's `ACTOR_FORMS`; else None. A form is `""` (any flags), a flag and its value (`"--via director"`, as `--via
+  director` or `--via=director`), or `"without F, G"` (neither flag given). The refusal names the actor and the
+  command, lists what the actor may run, and says to tell the lead for anything else.
+- `ccp/cli.py`'s `main` calls it first, on its words (after `--root`) with `ACTOR` and any `--actor` among them, and
+  exits 2 with the refusal before anything else runs: the `otel` and `usage --system` shortcuts (on no list), the
+  parse, the sandbox seal, the config load and every handler. A form on no list is refused, so a read the list misses
+  costs a rephrase or a message to the lead. 0384's refusal in `queue.actor()`, `actor_env` and `actor_for` stay: they
+  hold for a direct call and for the scripts, which do not pass through ccp's entry.
+- `docs/cli/01-model.md`, beside the `notify sent` row: run as `director`, ccp runs only the listed reads and
+  `notify sent --via director`, and refuses every other command (exit 2).
 - `ccp/notify.py`: `VIAS` gains `director`. `--via director` is refused (exit 2) unless the actor is `director`;
   the actor `director` is refused any other `--via`; `--via director` in a product without a director is refused.
   `upgrade` is recorded the same way.
@@ -73,7 +110,8 @@ hold on every writer that reads an actor.
 - `docs/cli/01-model.md`'s `notify sent` row shows `--via command|lead|director` and the Who column "lead, or the
   director".
 - Tests in `tests/test_notify_director.py` (new), one per script writer in `ScriptWriters`, each run as
-  `ACTOR=director` (and `emit-event.sh` with `--actor director` too) on a scratch queue that holds nothing after.
+  `ACTOR=director` (and `emit-event.sh` with `--actor director` too) on a scratch queue that holds nothing after;
+  `TheEntry` runs `ccp` itself under `ACTOR=director` on a scratch product and compares the queue before and after.
 
 **How this fits with 0191** (on hold; its `paths` hold all of `tests/` and the SPEC): it ends ADR-0043's grace
 release and touches no notice; recorded as a clash, so the two run one at a time.
@@ -149,8 +187,9 @@ release and touches no notice; recorded as a clash, so the two run one at a time
   > of the seats only the lead, or the director in a product with one (§3.6), sends it
 
   The rest of §3.6 and §17.10 is unchanged.
-- **Out:** the director's skill, which tells it how to render and send (task 6); the hook (8a, 8b); telling whether
-  the director's session is running (the lead's judgement, D7).
+- **Out:** the director's skill, which tells it how to render and send (task 6); the hook (8a, 8b); `ccp where
+  --register-director`, which task 8a adds to the director's forms with the command; telling whether the director's
+  session is running (the lead's judgement, D7).
 
 ## dod_checks
 
@@ -181,9 +220,16 @@ release and touches no notice; recorded as a clash, so the two run one at a time
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `` git grep -nF -e 'environ.get("ACTOR")' -e '${ACTOR:' -- scripts plugin ``.
-    2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_notify_director.ScriptWriters.test_emit_event_refuses_the_director tests.test_notify_director.ScriptWriters.test_set_waiting_on_refuses_the_director tests.test_notify_director.ScriptWriters.test_write_prompt_audit_refuses_the_director tests.test_notify_director.ScriptWriters.test_spec_maintainer_raise_and_process_refuse_the_director tests.test_notify_director.ScriptWriters.test_team_sh_gate_open_refuses_the_director tests.test_promptaudit tests.test_wait_reasons tests.test_spec_maintainer_blocked tests.test_team_hosting.TestGates`.
+    2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_notify_director.ScriptWriters.test_emit_event_refuses_the_director tests.test_notify_director.ScriptWriters.test_set_waiting_on_refuses_the_director tests.test_notify_director.ScriptWriters.test_write_prompt_audit_refuses_the_director tests.test_notify_director.ScriptWriters.test_heartbeat_refuses_the_director tests.test_notify_director.ScriptWriters.test_spec_maintainer_raise_and_process_refuse_the_director tests.test_notify_director.ScriptWriters.test_team_sh_gate_open_refuses_the_director tests.test_promptaudit tests.test_wait_reasons tests.test_spec_maintainer_blocked tests.test_team_hosting.TestGates`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
-  dry run (`f2afab62`): step 1 exit 0, 5 lines; step 2 exit 1, 5 errors: the module does not exist (the named modules pass).
+  dry run (`f2afab62`): step 1 exit 0, 5 lines; step 2 exit 1, 6 errors: the module does not exist (the named modules pass).
+- id: `code-05`
+  story: As the operator, ccp refuses the director every command but its reads and its one write, before anything is written, so a command that records a fixed actor cannot record as another seat.
+  setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
+  steps:
+    1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_notify_director.TheEntry.test_report_as_the_director_is_refused_with_no_queue_change tests.test_notify_director.TheEntry.test_prompt_as_the_director_is_refused_with_no_queue_change tests.test_notify_director.TheEntry.test_an_actor_flag_naming_the_director_is_refused tests.test_notify_director.TheEntry.test_board_status_runs_as_the_director tests.test_notify_director.TheEntry.test_notify_sent_via_director_runs_as_the_director tests.test_notify_director.TheEntry.test_every_listed_form_is_a_ccp_command tests.test_cli_reference`.
+  expect: exit 0.
+  dry run (`f2afab62`): exit 1, 6 errors: the module does not exist (`tests.test_cli_reference` passes).
 - id: `code-03`
   story: As the director, the session tail tells me the pending notices are mine to send, with the call that records them.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
