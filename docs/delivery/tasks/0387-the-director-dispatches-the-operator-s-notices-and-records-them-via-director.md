@@ -262,7 +262,8 @@ release and touches no notice; recorded as a clash, so the two run one at a time
 - `lib.ACTOR_RECORDS[DIRECTOR]` holds `("notify", "sent")`; `lib.LIMITED_READS` and `lib.ACTOR_FORMS` sit beside it.
   `queue.actor_for`, `queue.actor_env`, `queue.flag_values` and `queue.entry_refusal` are as ruled; `cli.main` calls
   the entry first, on its words before any `--` (the words after it are another program's, or a ccp of their own,
-  whose entry reads them), with `ACTOR` and every `--actor` value.
+  whose entry reads them), with `ACTOR` and every `--actor` value (`queue.entry_actors`, so ccp's one reader of
+  `ACTOR` stays `ccp/queue.py`, as code-02's grep holds).
 - A flag-and-value form (`--via director`) matches only when every word argparse could read as `--via` is
   `--via director` or `--via=director`, so `--via director --vi lead` is refused too.
 - `notify.via_refusal` holds the three refusals on plain values; `record_sent` reads its actor through

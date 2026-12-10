@@ -271,6 +271,8 @@ class TheEntry(DirectorProduct, unittest.TestCase):
         self.assertEqual(queue.flag_values(["tasks", "estimate", "0002", "--act", lib.DIRECTOR], "--actor"),
                          [lib.DIRECTOR])
         self.assertEqual(queue.flag_values(["x", f"--a={lib.DIRECTOR}"], "--actor"), [lib.DIRECTOR])
+        with as_actor(lib.RUNNER):
+            self.assertEqual(queue.entry_actors(["tasks", "estimate", "--act", lib.DIRECTOR]), (lib.RUNNER, lib.DIRECTOR))
         self.refused("tasks", "estimate", "0002", "--baseline", "--act", lib.DIRECTOR, actor=None)
         with as_actor(None):
             self.assertEqual(self.ccp("tasks", "estimate", "0002", "--baseline", root=self.main)[0], 0)

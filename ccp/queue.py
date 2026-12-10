@@ -225,6 +225,11 @@ def flag_values(words: list[str], flag: str) -> list[str]:
     return out
 
 
+def entry_actors(words: list[str]) -> tuple[str | None, ...]:
+    """The actors ccp's entry judges a command by (§2.7): `ACTOR`, and each value `words` give `--actor`."""
+    return (os.environ.get("ACTOR"), *flag_values(words, "--actor"))
+
+
 def _form_matches(words: list[str], command: str, form: str) -> bool:
     """Whether `words` (a ccp command as typed after the program) is `command` (as `lib.LEAD_ONLY` writes one) in
     `form`: "" (any flags), a flag and its value, matched only as written, whole or with `=` (an abbreviation is not

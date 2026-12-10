@@ -2157,7 +2157,7 @@ def main(argv: list[str] | None = None) -> int:
     # §2.7, E27: run as an actor ccp limits, every command but its reads and its own write forms is refused here,
     # before anything else runs (the words after `--` are another program's, or a ccp of their own)
     own = _words(raw[:raw.index("--")] if "--" in raw else raw)
-    if refusal := queue.entry_refusal(own, (os.environ.get("ACTOR"), *queue.flag_values(own, "--actor"))):
+    if refusal := queue.entry_refusal(own, queue.entry_actors(own)):
         print(refusal, file=sys.stderr)
         return 2
     if raw[:1] == ["otel"]:  # §24.2: the receiver serves every project; it needs no product checkout
