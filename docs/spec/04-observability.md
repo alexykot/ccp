@@ -125,6 +125,7 @@ runner's and the verifier's drafts, the rotation hand-off and the draft verdict 
 | `progress/<id>/<phase>-report.md` (`progress/<task_id>/<phase>-report.md`) | each worker submits its full report with `ccp report <run_id> FILE`, then tells the runner by `SendMessage` |
 | `progress/<task_id>/handoff.md`, the rotation hand-off (§10.2) | the runner being rotated, with Write; the fresh runner reads it and removes it |
 | `progress/<task_id>/verdict.json`, the verifier's draft verdict | the verifier, with Write, before `ccp verify record` reads it into `verification/<id>.json` |
+| `headless/<session_id>.json`, the headless launch record | `ccp`, before it launches a headless child (§24.3), with the session id it chose for it (§9.1) |
 | `verification/<id>.json` | the verifier subagent, through `ccp verify record` |
 | `verification/<id>.later.jsonl` | the lead or the runner, through `ccp verify later`, after the task closed (§15.4) |
 | `review/<id>.json`, the task's review record (§15.1) | the reviewer, through `ccp report`, when its review reports clean |

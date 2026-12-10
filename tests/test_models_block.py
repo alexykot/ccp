@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import unittest
+import uuid
 from pathlib import Path
 
 from ccp import architect, config, estimator, models, seats
@@ -158,7 +159,7 @@ class Pinned(unittest.TestCase):
     def test_the_estimator_and_the_architect_take_their_models_from_the_product(self):
         p = Product({"models": {"architect": "sonnet", "estimator": "opus"}})
         self.addCleanup(p.cleanup)
-        argv = estimator.argv_for("PROMPT", p.cfg)
+        argv = estimator.argv_for("PROMPT", p.cfg, session_id=str(uuid.uuid4()))
         self.assertEqual(argv[argv.index("--model") + 1], OPUS_ID)
         self.assertEqual(estimator.pins(p.cfg)["model"], OPUS_ID)
         self.assertEqual(estimator.pins()["model"], SONNET_ID)

@@ -681,9 +681,13 @@ def _run_one(cfg: Config, q: Path, a: argparse.Namespace, actor: str, mode: str,
                             info["reason"] if info["due"] else "", last.get("started_at"), own_worktree=bool(own))
         tools = ar.BASE_READ_TOOLS + [f"Bash({p}:*)" for p in s["probes"]]
         deny = [ar.DENY_TOOLS] + deny_rules(list(s["private_dirs"]), _abs_roots(cwd, pr))
+        try:  # §23.7: the child's session id, recorded before it starts
+            sid = headless.record_launch(q, seat=f"architect-{mode}", project_id=pid, ref=rid)
+        except QueueError as exc:
+            raise RuntimeError(str(exc)) from exc
         argv = headless.claude_argv("CCP_ARCHITECT_CLAUDE_BIN", prompt, [
             *ar.headless_flags(cfg), *ar.plugin_args(), "--output-format", "json", "--allowedTools", ",".join(tools),
-            "--disallowedTools", ",".join(deny)])
+            "--disallowedTools", ",".join(deny)], session_id=sid)
         try:
             prompt_ref = promptaudit.write(q, task_id=ar.AUDIT_TASK, phase=f"architect-{mode}", argv=argv, prompt=prompt,
                                            actor=actor, project_id=pid, worktree=cwd, git_head=head, notes=f"review_id={rid}")

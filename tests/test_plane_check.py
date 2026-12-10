@@ -13,18 +13,10 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ccp import queue
+from ccp import headless, queue
 from tests.helpers import PLANE_ROOT
 
 CCP = PLANE_ROOT / "bin" / "ccp"
-
-
-# Every top-level name the plane writes or still reads in a queue, as a file or a directory.
-OWNED = ("_legacy", "architect.json", "architect.json.lock", "architect.lock", "auth", "board", "docs-audit.json",
-         "docs-audit.lock", "durable", "escalations", "estimates", "estimator", "estimator.lock", "health", "locks",
-         "observability", "plane", "progress", "project.yaml", "prompts", "questions",
-         "review", "reviews", "runs", "tasks", "verification", "work.json", "work.json.lock",
-         "worktrees")
 
 
 def utc_day() -> str:
@@ -66,15 +58,24 @@ class SandboxCase(unittest.TestCase):
             self.put(rel, text)
         return files
 
+    def own_entries(self) -> list[Path]:
+        """Every top-level entry the plane keeps (`queue.QUEUE_OWNED`): a name with a dot as a file, any other as a
+        directory holding one. `scripts/` is made empty: a file there is checked against the plane's copy (§31.3)."""
+        made = []
+        for name in sorted(queue.QUEUE_OWNED):
+            if "." in name:
+                made.append(self.put(name, "{}\n"))
+            elif name == "scripts":
+                (self.q / name).mkdir(parents=True, exist_ok=True)
+            else:
+                made.append(self.put(f"{name}/x.json", "{}\n"))
+        return made
+
 
 class Listing(SandboxCase):
     def test_every_leftover_is_named_and_no_plane_entry_is(self):
         self.leftovers()
-        for name in OWNED:
-            if "." in name:
-                self.put(name, "{}\n")
-            else:
-                self.put(f"{name}/x.json", "{}\n")
+        self.own_entries()
         code, body, err = self.ccp("plane", "check")
         self.assertEqual(code, 1, err)
         self.assertEqual(body["root"], ["unknown: old-briefs/", "unknown: run-task.sh"])
@@ -166,6 +167,22 @@ class Archive(SandboxCase):
             self.assertEqual((self.q / "_legacy" / day / rel).read_text(), text, rel)
         code, body, _ = self.ccp("plane", "check")
         self.assertEqual((code, body["scripts"], body["root"]), (0, [], []))
+
+    def test_the_plane_s_own_entries_stay_where_they_are(self):
+        self.leftovers()
+        own = self.own_entries()
+        sid = headless.record_launch(self.q, seat="estimator", project_id="demo", ref="r1")  # a live launch record
+        launch = (self.q / headless.LAUNCH_DIR / f"{sid}.json").read_text()
+        code, body, err = self.ccp("plane", "check", "--archive")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(sorted(r["path"] for r in body["archived"]),
+                         ["old-briefs/", "run-task.sh", "scripts/gate.sh", "scripts/queue/claim.sh"])
+        for f in own:
+            self.assertEqual(f.read_text(), "{}\n", f)
+        self.assertEqual((self.q / headless.LAUNCH_DIR / f"{sid}.json").read_text(), launch)
+        self.assertTrue(all((self.q / name).exists() for name in queue.QUEUE_OWNED))
+        self.assertEqual(sorted(p.name for p in (self.q / "_legacy" / utc_day()).iterdir()),
+                         ["old-briefs", "run-task.sh", "scripts"])
 
     def test_an_archive_never_overwrites_an_earlier_one(self):
         self.leftovers()

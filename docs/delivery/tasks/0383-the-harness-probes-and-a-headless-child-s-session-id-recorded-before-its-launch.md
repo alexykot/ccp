@@ -1,7 +1,7 @@
 ---
 task_id: 0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch
 title: The harness questions ADR-0047's hook rests on are probed (headless by a plane script, the interactive ones as an operator checklist), and ccp chooses and records a headless child's session id before it launches it, with headless/ kept by the plane check and its §23.7 row signed
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S23", "S24", "S31"]
@@ -144,4 +144,27 @@ row names §9.1 for the session id's use, which task 8b's §9.1 text (the hook's
 
 ## Implementation notes
 
+- **Re-measured at `0874b8ac`:** the premises hold. The headless children are still the architect's and the
+  estimator's, neither passing a session id; `OWNED` in `tests/test_plane_check.py` still held 29 names
+  (`QUEUE_OWNED` 30, `scripts` the one it left out). 0382 has landed its two §23.7 rows; the new row follows them.
+- **The launch record:** `ccp/headless.py`'s `record_launch` and `launch_record` (the plain-value record),
+  `LAUNCH_DIR` and `LAUNCH_SCHEMA`; `claude_argv` takes the required keyword `session_id`. The architect and
+  `estimator.call` record before argv is built; a refused or failed record raises `RuntimeError` as a failed prompt
+  audit does (the pass fails, the estimator call raises). `estimator.argv_for` takes the same required keyword. Each
+  estimator attempt (a retry included) is its own launch and record. No ledger event is added: the record is the
+  queue's own (narrowest reading; the architect's existing `launch` event is unchanged).
+- **The plane check:** `QUEUE_OWNED` gains `headless`. `OWNED` is gone; both tests build the plane's entries from
+  `queue.QUEUE_OWNED` (`own_entries`), with `scripts/` made empty, since a file there is checked against the plane's
+  copy. As a test iterating `QUEUE_OWNED` cannot see an entry dropped from it, the new Archive test also writes a live
+  launch record with `record_launch` and checks it stays.
+- **The probes:** `scripts/harness-probes.py`; its PreToolUse hook is the script itself (`--hook <log>`, with
+  `--rewrite-to` for the `rewrite` probe), so the interactive checklist reuses it. It imports `STRIP_KEYS` and
+  `parse_claude_json` from `ccp.headless`. `ok` is whether the probe got its answer; for the two session-id probes, also
+  whether both ids equal the one passed. Exit 1 when a probe is not ok or `claude --version` fails.
+- **The run (2026-12-10, CLI 2.1.341, haiku):** all five ok; the hook and the result carry the id passed with
+  `--session-id`, with and without `--no-session-persistence`, so nothing contradicts the launch record. Results in
+  `docs/design/harness-probes.md`; the five interactive rows read `open`.
+
 ## Verification notes
+- 2026-12-10 — verifier, PR #471 head `b61f21f` (squash `a165335`): APPROVE. Passed: spec-01, code-01, code-02, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch.json.
+
