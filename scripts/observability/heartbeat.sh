@@ -82,6 +82,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PYTHONPATH", ".").split(":")[0])
 from ccp.lib import append_event, die, fmt_dt, validate_event, write_json
+from ccp.queue import QueueError, actor_env
 
 root = Path(os.environ["QUEUE_ROOT"]).expanduser()
 seat_id = os.environ["SEAT_ID"]
@@ -106,6 +107,10 @@ project_id = (
     or os.environ.get("PROJECT_ID")
     or root.name
 )
+try:  # SPEC §2.7: run as an actor ccp limits (--actor or ACTOR), nothing is written
+    actor_env(os.environ.get("ACTOR_IN") or None)
+except QueueError as exc:
+    die(str(exc), exc.code)
 actor = os.environ.get("ACTOR_IN") or seat_id
 
 event = {

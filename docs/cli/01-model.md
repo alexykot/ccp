@@ -19,7 +19,7 @@ Call syntax and flags for the commands of SPEC part `docs/spec/01-model.md`. The
 | `ccp init --rules-doc PATH [--adopt]` | operator | §4.5, §20.1, §20.5 (each house rule with no `check:` line) |
 | `ccp init --permissions` | operator | §4.5, §18.5 (the runner's and workers' permissions as a JSON `permissions` block) |
 | `ccp notify render <trigger> [--task ID] [--id ID] [--reason R] [--json]` | any seat | §3.6 (the notice for a trigger) |
-| `ccp notify sent <trigger> [--task ID] [--id ID] --via command\|lead [--note T]` | lead | §3.6 (record a notice sent) |
+| `ccp notify sent <trigger> [--task ID] [--id ID] --via command\|lead\|director [--note T]` | lead, or the director | §3.6, §2.7 (record a notice sent; run as `director`, ccp runs only its reads and `--via director`, and refuses every other command) |
 | `ccp notify fire <trigger> [--task ID] [--id ID] [--reason R]` | plane developers | §3.6, §29.3 (a test notice, in a sandbox) |
 | `ccp notify pending` | lead | §3.6 (the notices fired and not yet sent) |
 | `ccp notify upgrade [--since COMMIT]` | `scripts/run-checkout.sh update` | §3.6, §29.3 (record this product's `upgrade` notice) |

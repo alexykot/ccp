@@ -171,15 +171,99 @@ def root() -> Path:
     return Path(q)
 
 
+def _limited(a: str) -> QueueError:
+    """The refusal of an actor `lib.ACTOR_RECORDS` limits, on a command that records something else (exit 2)."""
+    return QueueError(f"ACTOR={a} may not run this command: the {a} records only what ccp allows it (SPEC "
+                      f"§2.7); tell the lead ({lib.LEAD}), who records it", 2)
+
+
 def actor(default: str = lib.RUNNER) -> str:
     """The ACTOR a write records: `ACTOR` when it names an actor ccp writes as, else `default`. The retired
     watchdog (`lib.LEGACY_ACTORS`, read in old rows) is not one. An actor `lib.ACTOR_RECORDS` limits (the
     director, §2.7) is refused (exit 2), before the caller writes anything, naming the seat to tell (E27)."""
     a = os.environ.get("ACTOR") or default
     if a in lib.ACTOR_RECORDS:
-        raise QueueError(f"ACTOR={a} may not run this command: the {a} records only what ccp allows it (SPEC "
-                         f"§2.7); tell the lead ({lib.LEAD}), who records it", 2)
+        raise _limited(a)
     return a if a in lib.ACTORS else default
+
+
+def actor_for(type_: str, op: str, default: str = lib.RUNNER) -> str:
+    """`actor`, for a command that writes the one (`type_`, `op`) record: it admits an actor `lib.ACTOR_RECORDS`
+    limits when that actor's entry holds the pair, and refuses it (exit 2) otherwise (§2.7, E27)."""
+    a = os.environ.get("ACTOR") or default
+    if a in lib.ACTOR_RECORDS and (type_, op) not in lib.ACTOR_RECORDS[a]:
+        raise _limited(a)
+    return a if a in lib.ACTORS else default
+
+
+def actor_env(given: str | None = None) -> str | None:
+    """The actor a reader of `ACTOR` records, for a command or script that takes no default from `actor`: `given`
+    (an `--actor` value, or the actor a script was handed) when set, else `ACTOR` as set, None when both are unset or
+    empty. Either one naming an actor `lib.ACTOR_RECORDS` limits is refused (exit 2), before the caller writes
+    anything (§2.7, E27)."""
+    env = os.environ.get("ACTOR") or None
+    for a in (given, env):
+        if a and a in lib.ACTOR_RECORDS:
+            raise _limited(a)
+    return given or env
+
+
+def _reads_as(word: str, flag: str) -> bool:
+    """Whether argparse could read `word` as the long `flag`: the part before any `=` is longer than two characters
+    and a prefix of it (every subcommand's parser takes a prefix; `cli._words` reads `--root` alike)."""
+    name = word.split("=", 1)[0]
+    return len(name) > 2 and flag.startswith(name)
+
+
+def flag_values(words: list[str], flag: str) -> list[str]:
+    """Every value `words` give the long `flag`, as argparse could read it (`_reads_as`): the part after `=`, else the
+    next word."""
+    out = []
+    for i, w in enumerate(words):
+        if _reads_as(w, flag):
+            out.append(w.split("=", 1)[1] if "=" in w else (words[i + 1] if i + 1 < len(words) else ""))
+    return out
+
+
+def entry_actors(words: list[str]) -> tuple[str | None, ...]:
+    """The actors ccp's entry judges a command by (§2.7): `ACTOR`, and each value `words` give `--actor`."""
+    return (os.environ.get("ACTOR"), *flag_values(words, "--actor"))
+
+
+def _form_matches(words: list[str], command: str, form: str) -> bool:
+    """Whether `words` (a ccp command as typed after the program) is `command` (as `lib.LEAD_ONLY` writes one) in
+    `form`: "" (any flags), a flag and its value, matched only as written, whole or with `=` (an abbreviation is not
+    it), or "without F, G" (no word argparse could read as either flag)."""
+    program, *cmd = command.split()
+    if program != "ccp" or words[:len(cmd)] != cmd:
+        return False
+    rest = words[len(cmd):]
+    if not form:
+        return True
+    if form.startswith("without "):
+        flags = [f.strip() for f in form[len("without "):].split(",")]
+        return not any(_reads_as(w, f) for w in rest for f in flags)
+    flag, value = form.split(" ", 1)
+    hits = [i for i, w in enumerate(rest) if _reads_as(w, flag)]
+    return bool(hits) and all(rest[i] == f"{flag}={value}" or (rest[i] == flag and rest[i + 1:i + 2] == [value])
+                              for i in hits)
+
+
+def entry_refusal(words: list[str], actors: tuple[str | None, ...]) -> str | None:
+    """ccp's entry, deny by default (§2.7, E27): when one of `actors` (`ACTOR`, and each `--actor` value the command
+    gives) is an actor `lib.ACTOR_RECORDS` limits, the refusal of `words` (the command as typed after the program,
+    its flags included) unless they are a `lib.LIMITED_READS` form or one of that actor's `lib.ACTOR_FORMS`; else
+    None. The refusal names the actor and the command, lists what it may run, and points to the lead."""
+    for a in dict.fromkeys(x for x in actors if x and x in lib.ACTOR_RECORDS):
+        forms = (*lib.LIMITED_READS, *lib.ACTOR_FORMS.get(a, ()))
+        if any(_form_matches(words, c, f) for c, f in forms):
+            continue
+        lead = next((i for i, w in enumerate(words) if w.startswith("-")), len(words))
+        cmd = " ".join(["ccp", *words[:min(lead, 3)]])
+        may = "; ".join(f"`{c}`" + (f" {f}" if f.startswith("without ") else (f" `{f}`" if f else "")) for c, f in forms)
+        return (f"ccp: the actor {a} may not run `{cmd}`, so nothing ran: run as {a}, ccp runs only {may} (SPEC "
+                f"§2.7); tell the lead ({lib.LEAD}) for anything else")
+    return None
 
 
 def lead_actor(command: str) -> str:

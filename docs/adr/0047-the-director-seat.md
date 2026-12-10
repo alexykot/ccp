@@ -27,7 +27,7 @@ decisions:
   - "D5 built"
   - "D6a built"
   - "D6b not_built"
-  - "D7 not_built"
+  - "D7 built"
   - "D8 built"
   - "D9a not_built"
   - "D9b not_built"

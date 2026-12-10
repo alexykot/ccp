@@ -51,7 +51,7 @@ command -v python3 >/dev/null || { echo "emit-event: python3 required" >&2; exit
 TYPE=""
 OP=""
 TASK_ID=""
-ACTOR_IN="${ACTOR:-}"
+ACTOR_IN=""  # --actor; else queue.actor_env reads ACTOR
 PROJECT_IN="${PROJECT_ID:-}"
 PAYLOAD="{}"
 AT=""
@@ -86,6 +86,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PYTHONPATH", ".").split(":")[0])
 from ccp.lib import append_event, die, events_path, fmt_dt, looks_like_secret
+from ccp.queue import QueueError, actor_env
 
 raw = os.environ.get("JSON_IN") or ""
 if raw:
@@ -107,7 +108,7 @@ else:
         "at": os.environ.get("AT") or fmt_dt(datetime.now(timezone.utc)),
         "project_id": os.environ.get("PROJECT_IN") or "",
         "task_id": os.environ.get("TASK_ID") or "",
-        "actor": os.environ.get("ACTOR_IN") or "system",
+        "actor": os.environ.get("ACTOR_IN") or "",
         "type": os.environ.get("TYPE") or "",
         "op": os.environ.get("OP") or "",
         "payload": payload,
@@ -122,8 +123,11 @@ if not ev.get("project_id"):
     ev["project_id"] = os.environ.get("PROJECT_IN") or os.environ.get("PROJECT_ID") or ""
 if "task_id" not in ev:
     ev["task_id"] = os.environ.get("TASK_ID") or ""
-if not ev.get("actor"):
-    ev["actor"] = os.environ.get("ACTOR_IN") or os.environ.get("ACTOR") or "system"
+# SPEC §2.7: the event's actor (--json's, else --actor, else ACTOR); an actor ccp limits is refused before the write
+try:
+    ev["actor"] = actor_env(ev.get("actor") or os.environ.get("ACTOR_IN") or None) or "system"
+except QueueError as exc:
+    die(str(exc), exc.code)
 ev.setdefault("payload", {})
 
 root = Path(os.environ["QUEUE_ROOT"]).expanduser()

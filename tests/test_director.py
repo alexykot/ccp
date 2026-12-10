@@ -10,7 +10,6 @@ import json
 import re
 import unittest
 from pathlib import Path
-from unittest import mock
 
 from ccp import config, director, lib, notify, queue, runs
 from ccp.queue import QueueError
@@ -185,16 +184,14 @@ class TheActor(ToolkitFixture, unittest.TestCase):
     def test_an_event_by_the_director_outside_its_records_is_refused(self):
         self.assertIn(lib.DIRECTOR, lib.ACTORS)
         self.assertNotIn(lib.DIRECTOR, lib.SEAT_IDS)  # no heartbeat (§18.3)
-        self.assertEqual(lib.ACTOR_RECORDS, {lib.DIRECTOR: frozenset()})
-        for typ, op in (("notify", "sent"), ("sign_off", "set"), ("gate", "decided"), ("note", "set")):
+        self.assertEqual(lib.ACTOR_RECORDS, {lib.DIRECTOR: frozenset({("notify", "sent")})})
+        for typ, op in (("notify", "pending"), ("sign_off", "set"), ("gate", "decided"), ("note", "set")):
             with self.subTest(typ=typ, op=op):
                 self.assertIn(f"actor director may not write {typ}/{op}",
                               lib.validate_event(self.event(lib.DIRECTOR, typ, op), require_payload=False))
                 self.assertFalse([e for e in lib.validate_event(self.event(lib.LEAD, typ, op), require_payload=False)
                                   if "actor" in e])
-        with mock.patch.dict(lib.ACTOR_RECORDS, {lib.DIRECTOR: frozenset({("notify", "sent")})}):
-            self.assertEqual(lib.validate_event(self.event(lib.DIRECTOR), require_payload=False), [])
-            self.assertTrue(lib.validate_event(self.event(lib.DIRECTOR, "note", "set"), require_payload=False))
+        self.assertEqual(lib.validate_event(self.event(lib.DIRECTOR), require_payload=False), [])
         cfg = config.load(self.main)
         with self.assertRaisesRegex(QueueError, "actor director may not write note/set"):
             queue.emit(self.q, cfg, "", "note", "set", {"message": "x"}, who=lib.DIRECTOR)
@@ -213,7 +210,7 @@ class TheActor(ToolkitFixture, unittest.TestCase):
             code, _, _, err = self.ccp("plane", "propose", "--need", "a step ccp lacks",
                                        "--generic", "any product would need it")
         self.assertEqual(code, 2, err)
-        self.assertIn("ACTOR=director may not run this command", err)
+        self.assertIn(f"actor {lib.DIRECTOR} may not run `ccp plane propose`", err)
         self.assertIn(f"tell the lead ({lib.LEAD})", err)
         self.assertEqual(file_tree(self.q), before)  # nothing written: no proposal, no event
         with as_actor(lib.RUNNER):

@@ -257,4 +257,24 @@ release and touches no notice; recorded as a clash, so the two run one at a time
 
 ## Implementation notes
 
+- Premises re-measured at `e9b8dbc6`: the four `os.environ.get("ACTOR")` readers in ccp, the five script lines and the
+  five `seat_actor(` lines are as the Context states.
+- `lib.ACTOR_RECORDS[DIRECTOR]` holds `("notify", "sent")`; `lib.LIMITED_READS` and `lib.ACTOR_FORMS` sit beside it.
+  `queue.actor_for`, `queue.actor_env`, `queue.flag_values` and `queue.entry_refusal` are as ruled; `cli.main` calls
+  the entry first, on its words before any `--` (the words after it are another program's, or a ccp of their own,
+  whose entry reads them), with `ACTOR` and every `--actor` value (`queue.entry_actors`, so ccp's one reader of
+  `ACTOR` stays `ccp/queue.py`, as code-02's grep holds).
+- A flag-and-value form (`--via director`) matches only when every word argparse could read as `--via` is
+  `--via director` or `--via=director`, so `--via director --vi lead` is refused too.
+- `notify.via_refusal` holds the three refusals on plain values; `record_sent` reads its actor through
+  `actor_for("notify", "sent", LEAD)` and refuses what `via_refusal` names (exit 2 through `toolkit`). "A product
+  with a director" is the loaded plane.json's `director` block, as the orientation tail reads it.
+- The tail, with a director, shows the director's call for every pending row, not only where the channel is `lead`
+  or none: a pending row under a `command` channel is one whose command failed, which §3.6 leaves pending "for the
+  lead, or the director", and the director can record no other `--via`.
+- `docs/cli/01-model.md`'s row carries the entry's clause without "(exit 2)": house rule E25's check refuses an exit
+  code in docs/cli.
+- `tasks next --allow-overdue` now catches the reader's refusal (exit 2) rather than raising; `prompt.py`'s reader is
+  reached only after `audit`'s `queue.actor()`, which refuses the director first, so no test reaches it.
+
 ## Verification notes

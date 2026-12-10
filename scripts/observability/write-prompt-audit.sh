@@ -60,7 +60,7 @@ PROMPT_FILE=""
 SESSION_ID=""
 RESUME="false"
 ARGV='["claude","-p"]'
-ACTOR_IN="${ACTOR:-task-runner}"
+ACTOR_IN=""  # --actor; else queue.actor_env reads ACTOR, else the runner
 PROJECT_IN="${PROJECT_ID:-}"
 GIT_HEAD=""
 WORKTREE=""
@@ -118,8 +118,12 @@ from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PYTHONPATH", ".").split(":")[0])
 from ccp.lib import ACTORS, RUNNER, die, fmt_dt, looks_like_secret, write_json
+from ccp.queue import QueueError, actor_env
 
-actor = os.environ.get("ACTOR_IN") or RUNNER
+try:  # SPEC §2.7: an actor ccp limits is refused before anything is written
+    actor = actor_env(os.environ.get("ACTOR_IN") or None) or RUNNER
+except QueueError as exc:
+    die(str(exc), exc.code)
 if actor not in ACTORS:
     die(f"invalid actor {actor!r}")
 

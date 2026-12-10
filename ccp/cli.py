@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 from ccp.envvars import envvar
-from ccp import baseline, config, pkgdocs, refs, rules, runs, tasklog
+from ccp import baseline, config, pkgdocs, queue, refs, rules, runs, tasklog
 from ccp.queue import QueueError
 
 
@@ -98,9 +98,9 @@ def _architect_gate(cfg: config.Config, a: argparse.Namespace, scope: list[str] 
             return 2
         try:
             health.add_note(q, f"allow-overdue: {a.allow_overdue.strip()} (was: {g['blocked']})",
-                            str(t.get("task_id")) if t else None, os.environ.get("ACTOR") or lib.RUNNER,
+                            str(t.get("task_id")) if t else None, queue.actor_env() or lib.RUNNER,
                             "allow-overdue")
-        except ValueError as e:
+        except (ValueError, QueueError) as e:  # §2.7: an actor ccp limits is refused before the note
             print(f"ccp tasks next: --allow-overdue: {e}", file=sys.stderr)
             return 2
         print(f"architect: overridden once ({g['blocked']}); recorded as a friction note", file=sys.stderr)
@@ -2154,6 +2154,12 @@ def _words(raw: list[str]) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
+    # §2.7, E27: run as an actor ccp limits, every command but its reads and its own write forms is refused here,
+    # before anything else runs (the words after `--` are another program's, or a ccp of their own)
+    own = _words(raw[:raw.index("--")] if "--" in raw else raw)
+    if refusal := queue.entry_refusal(own, queue.entry_actors(own)):
+        print(refusal, file=sys.stderr)
+        return 2
     if raw[:1] == ["otel"]:  # §24.2: the receiver serves every project; it needs no product checkout
         from ccp import otel  # noqa: PLC0415
         return otel.main(raw[1:])

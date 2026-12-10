@@ -1,5 +1,5 @@
-"""Notifying the operator (SPEC §3.6, §17.10): the plane owns the trigger, the content and the record;
-the lead dispatches; the channel is the product's `notify` block.
+"""Notifying the operator (SPEC §3.6, §17.10): the plane owns the trigger, the content and the record; the lead
+dispatches, or in a product with a director (§2.7) the director; the channel is the product's `notify` block.
 
 The plane names five triggers on which the operator must hear: a `blocker` (a wait only the operator
 clears: `reauth`, `operator_step`; or a claim refused by a failed auth probe, reason `reauth`, §30.1), a
@@ -19,11 +19,11 @@ in its environment (`CCP_NOTIFY_TRIGGER`, `CCP_PROJECT_ID`, `CCP_TASK_ID`, `CCP_
 a failure is a warning on the step, never a refusal, and the step itself has already happened.
 `notify.lead` (`{tool, to}`) declares that the lead sends with that tool from its own session: it
 renders the notice (`render`), sends it and records it (`record_sent`, `via: lead`). With neither,
-the lead's session is the route. `pending` lists every fired notice no successful `sent` matches.
-
-`upgrade` is recorded, never sent: `record_upgrade`, which `scripts/run-checkout.sh update` runs in each
-bound product after its checks, writes the `pending` event (the release's commit as its id, the steps
-as its reason) and runs no command; the lead dispatches it like any other pending notice.
+the lead's session is the route. With a director, the director sends and records `via: director`, as the actor
+`director`; the lead, only while the director's session is not running. `pending` lists every fired notice no
+successful `sent` matches. `upgrade` is recorded, never sent: `record_upgrade`, which `scripts/run-checkout.sh
+update` runs in each bound product, writes the `pending` event (the release's commit as its id, the steps as its
+reason) and runs no command; it is dispatched like any other pending notice.
 
 `ccp notify fire` fires a test notice as a step would (`fire`), in a sandbox only (§29.3): firing a
 made-up notice in a real product would reach the operator. It needs `--task` or `--id`, as every step
@@ -37,6 +37,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ccp import lib
 from ccp.config import NOTIFY_DEFAULTS, Config
 
 TRIGGERS = ("blocker", "decision", "review_point_done", "allowance_checkpoint", "upgrade")
@@ -44,7 +45,7 @@ TRIGGERS = ("blocker", "decision", "review_point_done", "allowance_checkpoint", 
 RECORD_ONLY = ("upgrade",)
 # `other`: a notice the lead sends on its own judgment; never fired by the plane
 RENDER_TRIGGERS = TRIGGERS + ("other",)
-VIAS = ("command", "lead")
+VIAS = ("command", "lead", "director")
 # §3.6: the waits that are the operator's to clear; every other wait is the lead's or the plane's
 BLOCKER_WAITS = ("reauth", "operator_step")
 DECISION_WAITS = ("operator_decision",)
@@ -108,10 +109,27 @@ def render(project_id: str, trigger: str, task_id: str = "", ident: str = "", re
     return {"subject": subject, "body": "\n".join(f"{k}: {v}" for k, v in fields.items()), **fields}
 
 
-def record_command(trigger: str, task_id: str = "", ident: str = "") -> str:
-    """The `ccp notify sent` call that records a lead's send of this notice."""
-    return " ".join(["ccp notify sent", trigger, *([f"--task {task_id}"] if task_id else []),
-                     *([f"--id {ident}"] if ident else []), "--via lead"])
+def record_command(trigger: str, task_id: str = "", ident: str = "", via: str = "lead") -> str:
+    """The `ccp notify sent` call that records a seat's send of this notice: the lead's (`via` lead), or the
+    director's (`via` director), run as the actor `director`."""
+    return " ".join([*([f"ACTOR={lib.DIRECTOR}"] if via == "director" else []), "ccp notify sent",
+                     *([trigger] if trigger else []), *([f"--task {task_id}"] if task_id else []),
+                     *([f"--id {ident}"] if ident else []), f"--via {via}"])
+
+
+def via_refusal(via: str, by: str, has_director: bool) -> str | None:
+    """§3.6, §2.7: why a send recorded over `via` by the actor `by` is refused, in a product that has a director or
+    not; None when it is not. `--via director` is the director's alone, and only where there is one; the director
+    records no other `via`."""
+    if via == "director" and by != lib.DIRECTOR:
+        return (f"--via director is recorded only as the actor {lib.DIRECTOR} (ACTOR={lib.DIRECTOR}); this is "
+                f"{by}: record your send with --via lead (SPEC §3.6)")
+    if by == lib.DIRECTOR and via != "director":
+        return f"run as {lib.DIRECTOR}, `ccp notify sent` records only --via director, not --via {via} (SPEC §3.6)"
+    if via == "director" and not has_director:
+        return ("--via director needs a director, and this product has none (no `director` block in plane.json, "
+                "SPEC §2.7): the lead sends and records --via lead")
+    return None
 
 
 def send(cfg: Config, trigger: str, task_id: str = "", ident: str = "", reason: str = "") -> dict[str, Any] | None:
@@ -156,8 +174,8 @@ def record_pending(q: Path, cfg: Config, trigger: str, task_id: str = "", ident:
 def record_sent(q: Path, cfg: Config, trigger: str, task_id: str = "", ident: str = "", *, via: str, ok: bool = True,
                 note: str = "", who: str | None = None) -> dict[str, Any]:
     """The `notify` `sent` event: a notice sent over `via`, by the seat that ran it (`by`), `ok` false
-    for a command that failed or timed out. A notice on the lead's own judgment (`other`) carries a
-    one-line note; every other field is an id."""
+    for a command that failed or timed out. A notice on a seat's own judgment (`other`) carries a
+    one-line note; every other field is an id. A `via` the seat may not record (`via_refusal`) is refused."""
     from ccp import queue  # noqa: PLC0415
     if trigger not in RENDER_TRIGGERS:
         raise ValueError(f"unknown notify trigger {trigger!r}")
@@ -167,7 +185,9 @@ def record_sent(q: Path, cfg: Config, trigger: str, task_id: str = "", ident: st
     if trigger == "other" and not note:
         raise ValueError("a notice on the lead's own judgment (other) needs --note: ids and a short reason, one line")
     task_id, ident = _one_line("--task", (task_id or "").strip()), _one_line("--id", (ident or "").strip())
-    by = who or queue.actor(queue.lib.LEAD)
+    by = who or queue.actor_for("notify", "sent", lib.LEAD)
+    if refusal := via_refusal(via, by, cfg.director is not None):
+        raise ValueError(refusal)
     payload = {"trigger": trigger, "project": cfg.project_id, "task": task_id, "id": ident, "via": via, "by": by,
                "ok": bool(ok), **({"note": note} if note else {})}
     return _emit(q, cfg, "sent", task_id, payload, by)
@@ -250,7 +270,9 @@ def orientation_tail(rows: list[dict[str, Any]], warning: str, open_follow_ups: 
     director, the line naming the lead's and the director's sessions (`sessions`, `director.session_names`; None
     without a director) and asking the session to confirm its role with the operator before it acts as either;
     the "Pending notices" section for `rows` (`pending`'s rows: a heading, one line per notice, its reason cut
-    at TAIL_REASON, the body held to TAIL_CAP with a "more" line for the rest), then the `warning`
+    at TAIL_REASON, the body held to TAIL_CAP with a "more" line for the rest; with a director, the notices are the
+    director's to send, the lead's only while the director's session is not running, and each call shown is the
+    director's, §3.6), then the `warning`
     `ccp allowance status` gives (cut at TAIL_WARNING), then, when `open_follow_ups` is above zero, the one
     line with that count and the command that lists them (ADR-0044 D4; not a notice). Empty when there is none
     of these."""
@@ -259,15 +281,20 @@ def orientation_tail(rows: list[dict[str, Any]], warning: str, open_follow_ups: 
         out = (f"\n\nThis product has a director (plane SPEC §2.7): the lead's session is `{sessions['lead']}`, the "
                f"director's `{sessions['director']}`. Confirm your role with the operator before you act as either.\n")
     if rows:
-        out += ("\n\n## Pending notices\n\nFired and not yet sent (plane SPEC §3.6). The lead sends each over the "
-                "product's channel and records it with the `ccp notify sent` call shown; `ccp notify pending` "
+        who = ("The director sends each over the product's channel and records it with the `ccp notify sent` call "
+               "shown; the lead sends only while the director's session is not running, and records its send with "
+               "`--via lead`; " if sessions else
+               "The lead sends each over the product's channel and records it with the `ccp notify sent` call shown; ")
+        out += (f"\n\n## Pending notices\n\nFired and not yet sent (plane SPEC §3.6). {who}`ccp notify pending` "
                 "lists them in full.\n")
         lines = []
         for r in rows:
             reason = str(r.get("reason") or "")
             reason = (f" — {reason[:TAIL_REASON]}…" if len(reason) > TAIL_REASON
                       else (f" — {reason}" if reason else ""))
-            lines.append(f"- {r.get('subject') or r.get('trigger')}{reason}. Record: `{r.get('record', '')}`")
+            call = (record_command(str(r.get("trigger") or ""), str(r.get("task") or ""), str(r.get("id") or ""),
+                                   "director") if sessions else r.get("record", ""))
+            lines.append(f"- {r.get('subject') or r.get('trigger')}{reason}. Record: `{call}`")
         body = ""
         for i, ln in enumerate(lines):
             if len(body) + len(ln) + 1 > TAIL_CAP:

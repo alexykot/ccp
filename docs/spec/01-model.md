@@ -328,8 +328,8 @@ The plane names when the operator must hear; the product names the channel.
 
 Every other wait (quota, the lead's own gates and questions) is not a trigger.
 
-The plane owns the trigger, the content and the record; the lead dispatches; the channel is
-configuration.
+The plane owns the trigger, the content and the record; the lead dispatches, or in a product with a
+director (§2.7) the director; the channel is configuration.
 
 - **Firing.** When a trigger fires, `ccp` writes a `notify` `pending` event to the ledger (§23.2;
   payload `trigger`, `project`, `task`, `id`, `reason`) and prints the rendered notice on stderr with
@@ -339,35 +339,43 @@ configuration.
   id>`, and a body of one line each for project, trigger, task, id and reason, those given, and
   nothing else: never a brief, a question's text or file content. `--json` gives the subject, the
   body and those fields.
-- **Record.** `ccp notify sent <trigger> [--task ID] [--id ID] --via command|lead [--note TEXT]`
+- **Record.** `ccp notify sent <trigger> [--task ID] [--id ID] --via command|lead|director [--note TEXT]`
   writes a `notify` `sent` event (`trigger`, `project`, `task`, `id`, `via`, `by`: the seat it was
-  run as, `ok`, `note`). A notice the lead sends on its own judgment is trigger `other` with a
-  one-line `--note` (ids and a short reason, no content); `other` without one is refused (exit 2).
-  `ccp notify pending` lists every notice fired with no later `sent` event for the same trigger,
-  task and id with `ok` true, once however often it fired, so a trigger that fired while the lead
-  was idle is still found.
+  run as, `ok`, `note`). `--via director` is refused unless it is run as the actor `director` (§2.7);
+  run as that actor, `notify sent` refuses any other `--via`, and that actor may run no other
+  recording command. A notice the lead, or the director in a product with one, sends on its own
+  judgment is trigger `other` with a one-line `--note` (ids and a short reason, no content); `other`
+  without one is refused (exit 2). `ccp notify pending` lists every notice fired with no later `sent`
+  event for the same trigger, task and id with `ok` true, once however often it fired, so a trigger
+  that fired while the dispatching seat (the lead, or the director in a product with one) was idle or
+  not running is still found.
 - **Test notice.** In a sandbox only (§29.3), `ccp notify fire <trigger>` fires a notice as a step would: the `pending` record, the command channel, the rendered notice. It needs `--task` or `--id`, as every step that fires one gives; without either it refuses (exit 2) and records nothing.
 - **Channels** (plane.json `notify`, §8.1):
   - `command`, a shell command, which `ccp` gives 30 seconds: the unattended
-    channel `ccp` runs on each trigger but `upgrade`, which is only recorded for the lead to dispatch, so a release runs no product command, with an empty stdin, in the checkout the call came from (for
+    channel `ccp` runs on each trigger but `upgrade`, which is only recorded for the lead, or the director in a product with one, to dispatch, so a release runs no product command, with an empty stdin, in the checkout the call came from (for
     a gate or a spec question, the binding's product root). Its environment carries the trigger and
     ids only: `CCP_NOTIFY_TRIGGER`, `CCP_PROJECT_ID`, `CCP_TASK_ID`, `CCP_NOTIFY_ID` (the gate,
     question or review point), `CCP_NOTIFY_REASON` (the wait's reason), and all of them as one line,
     `CCP_NOTIFY_LINE`. Never a brief, a question's text or file content. The command is the
     product's (an email, a chat message, another tool); the plane ships no client. `ccp` records its
     send itself (`via: command`, `ok: false` when it failed or timed out).
-  - `lead`, `{"tool": …, "to": …}`, both non-empty, single-line strings: the lead
-    sends each notice with that tool from its own session (a tool that exists only there, such as an
-    MCP mail or chat server). Any other key, a missing one, or a value that is blank or holds a line
+  - `lead`, `{"tool": …, "to": …}`, both non-empty, single-line strings: the lead, or the director in
+    a product with one, sends each notice with that tool from its own session (a tool that exists only
+    there, such as an MCP mail or chat server). In a product with a director the tool must exist in the
+    director's session, and in the lead's too while the lead dispatches for it. Any other key, a missing one, or a value that is blank or holds a line
     break, is refused.
   - With neither, the lead's session is the route: the lead brings the notice to the operator there
-    (§17.10).
-- **Seats.** Of the seats, only the lead sends (the command is `ccp`'s). With a `lead` channel it renders each pending notice, sends it with
-  the tool and records it (`--via lead`); it may also send on its own judgment (trigger `other`). The
-  runner and the workers never send; `by` records the seat a `sent` was run as (`$ACTOR` when it
+    (§17.10). In a product with a director, the director's session is the route, and the director
+    brings it.
+- **Seats.** Of the seats, only the lead sends, or, in a product with a director (§2.7), the director
+  (the command is `ccp`'s). With a `lead` channel the sending seat renders each pending notice, sends it
+  with the tool and records it (`--via lead`, or `--via director` for the director); either may also
+  send on its own judgment (trigger `other`). With a director, the lead sends only while the
+  director's session is not running. The runner and the workers never send; `by` records the seat a `sent` was run as (`$ACTOR` when it
   names a ledger actor, else `design-seat`).
 - Sending is best effort: a command that fails or overruns its timeout is a `notify:` warning on the
-  step, which has happened all the same, and its notice stays pending for the lead.
+  step, which has happened all the same, and its notice stays pending for the lead, or the director
+  in a product with one.
 - Each trigger sends once per call: a repeated wait, `gate ask-operator` or refused claim sends
   again. A close sends on the call that reconciles, or on the retry that records the task done
   after a close that crashed in between; a re-run that finds both done sends nothing, nor does

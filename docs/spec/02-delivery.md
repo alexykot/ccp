@@ -1655,10 +1655,10 @@ operator records it themselves, in their own words in the lead's session or by r
 Whatever needs the operator is raised in the lead's session: the runner's question or gate reaches
 the lead through the mailbox, and the lead asks the operator or decides it (§17.9). In a product with a director, the lead forwards it to the director first and records the hand-off (`gate ask-director`, `needs_director`); the director decides within its delegation (§3.7), or tells the lead it cannot, and the lead records the escalation (`gate ask-operator`, `needs_operator`) and the director dispatches the notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once. On the triggers
 of §3.6 (`blocker`, `decision`, `review_point_done`, `allowance_checkpoint`) the plane renders and
-records the notice, and of the seats only the lead sends it, over a configured channel: `ccp` runs
+records the notice, and of the seats only the lead, or the director in a product with one (§3.6), sends it, over a configured channel: `ccp` runs
 the product's notify command, if it names one; with a `notify.lead` tool the lead sends each pending
 notice from its own session and records it (`ccp notify sent`), and it may also send on its own
-judgment (trigger `other`). With neither, the lead's session is the route. The runner and the workers
+judgment (trigger `other`). With neither, the lead's session is the route, or the director's in a product with one. The runner and the workers
 never send. The
 operator may open a runner directly; what they say there counts as coming from them but does not move
 authority: the runner still records gates through escalation files.

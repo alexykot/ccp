@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from ccp import models, refs, schema
+from ccp.queue import actor_env
 from ccp.lib import (
     ACTORS,
     RUNNER,
@@ -153,7 +154,9 @@ def triage_path(root: Path, rid: str) -> Path:
 
 
 def actor_of(arg: str | None) -> str:
-    a = arg or os.environ.get("ACTOR") or RUNNER
+    """The actor a pass's records are written as: `arg` (`--actor`), else `ACTOR`, else the runner; one no ledger
+    actor is `system`. An actor ccp limits is refused (`queue.actor_env`, exit 2) before anything is written."""
+    a = actor_env(arg) or RUNNER
     return a if a in ACTORS else "system"
 
 
