@@ -181,8 +181,9 @@ def claim(cfg: Config, task: str, holder: str = "runner") -> dict[str, Any]:
     if not resumed and (due := rotation_due(q, holder)):  # §10.2 step 4: rotation is enforced, not asked
         from ccp import parallel  # noqa: PLC0415
         raise QueueError(f"{due['slot']} is due for rotation: {due['why']}. It takes no new task until the lead "
-                         f"rotates it (`{due['rotate']}`): finish the current phase, write work.json and ask the "
-                         "lead to rotate you (SPEC §10.2)", parallel.EXIT_SLOTS)
+                         f"rotates it (`{due['rotate']}`): finish the current phase, write a hand-off for any task "
+                         "you hold to `$QUEUE_ROOT/progress/<task_id>/handoff.md` and ask the lead to rotate "
+                         "you (SPEC §10.2)", parallel.EXIT_SLOTS)
     if not resumed and (left := rotation_step_left(load_work(q), holder)):  # §10.2 step 4: the slot is mid-rotation
         from ccp import parallel  # noqa: PLC0415
         raise QueueError(f"{left['slot']} is being rotated: it takes no new task until the lead binds its fresh "

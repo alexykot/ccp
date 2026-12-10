@@ -144,4 +144,14 @@ hand-off, draft verdict, headless launch record, after the `progress/<id>/<phase
 
 ## Implementation notes
 
+- §10.2 item 4, §23.7's first sentence and its two new rows, and the runner definition's three lines carry the
+  signed PROPOSED text verbatim, reflowed to the files' line width; `ccp verify spec-text 0382` finds all six.
+- Claim's rotation refusal (`ccp/lifecycle.py`) and the single runner's drain message (`scripts/observability/team.py`,
+  `runner stop --drain`) carry the ruled wording. The slot drain (`runner stop --drain` with runner slots) already
+  said "finish the task you hold, report, then stop" and named no `work.json`; it is unchanged.
+- `templates/prompts/verify.md` names the draft path `{{queue_root}}/progress/{{task_id}}/verdict.json` in the
+  `verify record` command; `RenderedPrompt` asserts the rendered path instead of `<file>`.
+- The task cites ADR-0047 by its section "The rotation hand-off", not by a decision, so no `adr decide` is run: D10
+  stays `not_built` until its hook lands (task 8b).
+
 ## Verification notes

@@ -67,8 +67,10 @@ only through its single writer (`ccp tasks wait|resume`, which call `set-waiting
 4. **Rotate.** When its slot's `tasks_done` reaches 4, rotation is due:
    `ccp tasks claim` refuses the slot a new task until the lead rotates it, and from the rotation until the lead binds the fresh runner (`team.sh runner bind`), so the runner being rotated out takes no new task.
    The runner finishes
-   the current phase, writes `work.json` and asks the lead to rotate it, as it also may sooner when
-   its context gets heavy. The lead records it (`team.sh runner rotate
+   the current phase, writes a hand-off for any task it holds to
+   `QUEUE_ROOT/progress/<task_id>/handoff.md` (`work.json` is written only through ccp, §23.7), and
+   asks the lead to rotate it, as it also may sooner when its context gets heavy. The fresh runner
+   reads the hand-off when it resumes the task, and then removes it. The lead records it (`team.sh runner rotate
    [--slot]`), shuts it down, and only once it is gone spawns a fresh runner with the same prompt.
    The harness may give the fresh one a suffixed name; the lead binds the name the Agent result
    gives (`team.sh runner bind --name <it> [--as <slot>]`) and stops the old one if it is still
