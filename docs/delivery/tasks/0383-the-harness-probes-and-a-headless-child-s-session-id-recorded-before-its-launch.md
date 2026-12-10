@@ -1,7 +1,7 @@
 ---
 task_id: 0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch
 title: The harness questions ADR-0047's hook rests on are probed (headless by a plane script, the interactive ones as an operator checklist), and ccp chooses and records a headless child's session id before it launches it, with headless/ kept by the plane check and its §23.7 row signed
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S23", "S24", "S31"]
@@ -166,3 +166,5 @@ row names §9.1 for the session id's use, which task 8b's §9.1 text (the hook's
   `docs/design/harness-probes.md`; the five interactive rows read `open`.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #471 head `b61f21f` (squash `a165335`): APPROVE. Passed: spec-01, code-01, code-02, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch.json.
+

@@ -1888,7 +1888,7 @@ tasks:
     depends_on: []
     path: tasks/0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json.md
   - id: 0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch
-    status: pending
+    status: done
     title: The harness questions ADR-0047's hook rests on are probed (headless by a plane script, the interactive ones as an operator checklist), and ccp chooses and records a headless child's session id before it launches it, with headless/ kept by the plane check and its §23.7 row signed
     depends_on: []
     path: tasks/0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch.md
