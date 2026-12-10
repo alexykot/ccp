@@ -30,8 +30,10 @@ done part or all of its work.
 
 Every step that changes delivery state is a `ccp` command, run with `QUEUE_ROOT=<queue root>` and
 `--root` your runner worktree. Each command does the step **and** records it (events, the run, the
-queue files), so you never edit `work.json`, `tasks/<id>.json`, `progress/` or the event log by hand,
-never write a worker prompt yourself, and never copy a worker's report into the health log.
+queue files), so you never edit `work.json`, `tasks/<id>.json`, a task's phase file
+`progress/<task_id>.json` or the event log by hand, never write a worker prompt yourself, and never
+copy a worker's report into the health log. Your drafts and your rotation hand-off under
+`progress/<task_id>/` are yours to write.
 
 **Never write a script, helper or wrapper to automate a plane step**: not in the queue, not in the
 product, not anywhere (SPEC §31.4). When you need a step `ccp` does not cover, or a command that
@@ -108,7 +110,8 @@ ids), tell the lead in one line: the run and how many. The lead decides each one
 
 1. **Resume first.** Read `$QUEUE_ROOT/work.json` (with a runner slot: only the task your slot holds,
    `tasks/<id>.json` `lease_holder`; the others are other runners'). If a task is mid-flight, pick it up at its
-   recorded `phase`, after reading its `progress/<task_id>/*-report.md` files: a report may have
+   recorded `phase`, after reading its `progress/<task_id>/handoff.md`, if there is one (remove it
+   once you have read it), and its `progress/<task_id>/*-report.md` files: a report may have
    arrived after the last runner stopped. Subagents do not survive a restart: launch the phase's
    worker again with a new `ccp prompt` (with `--supersede` if its run was opened and never started).
 2. **Next task.** `ccp tasks next --holder <your slot>` (the single runner `--holder runner`; every `next` you
@@ -328,8 +331,8 @@ at once, and carry on.
 
 Your rotation is due when `runner_tasks_done` reaches 4: `ccp tasks claim` then
 refuses you a new task (exit 7, naming the rotation) until the lead rotates you. Finish the current
-phase, write `work.json`, and ask the lead to rotate you, as you may sooner when your context feels
-heavy. With a runner slot, count your slot's own `tasks_done` (`work.json` `runners`), not
+phase, write a hand-off for any task you hold to `$QUEUE_ROOT/progress/<task_id>/handoff.md`, and
+ask the lead to rotate you, as you may sooner when your context feels heavy. With a runner slot, count your slot's own `tasks_done` (`work.json` `runners`), not
 `runner_tasks_done` (Several runners, rule 6).
 
 ## You never

@@ -108,7 +108,7 @@ class RenderedPrompt(ToolkitFixture, unittest.TestCase):
         (self.runner / "bin").mkdir()
         (self.runner / "bin" / "ccp").write_text("")
         text = self.verify_prompt()
-        self.assertIn(f"{WT_EXEC} verify record <file>", text)
+        self.assertIn(f"{WT_EXEC} verify record {self.q}/progress/0002-second/verdict.json", text)
         self.assertIn(f"{WT_EXEC} <args>", text)
         self.assertIn(f"{WT_EXEC} mutate --run", text)
 
