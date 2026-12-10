@@ -211,8 +211,9 @@ def director_refusals(root: Path, qid: str, ans: dict[str, Any], events: list[di
     """§17.5, D6a: where a new answer asks for a director the product lacks or one the grant does not cover, as
     (the messages, the exit code): `needs_director` needs a `director` block in plane.json (exit 2); an answer by
     `director_via_maintainer` needs `director.spec_answers` on at the integration tip (exit 2, naming the key; exit 3
-    when the tip cannot be read). An answer the ledger records is read as it was: `needs_director` once `answered`
-    holds it, a director's once `resolved_by_director` does."""
+    when the tip cannot be read) and an `answer.grant` equal to the tip's `director.grant` (exit 2). An answer the
+    ledger records is read as it was: `needs_director` once `answered` holds it, a director's once
+    `resolved_by_director` does."""
     try:
         if ans.get("verdict") == "needs_director" and not answer_recorded(events, qid, "needs_director") \
                 and not director.has_director(root):
@@ -221,7 +222,10 @@ def director_refusals(root: Path, qid: str, ans: dict[str, Any], events: list[di
         if ans.get("answered_by") == "director_via_maintainer" and not any(
                 e.get("type") == "question" and e.get("op") == "resolved_by_director"
                 and (e.get("payload") or {}).get("question_id") == qid for e in events):
-            director.grant_for(root, "spec_answers")
+            grant = director.grant_for(root, "spec_answers")
+            if ans.get("grant") != grant:  # the ledger records the grant the tip holds, not free text
+                return [f"answer.grant: {ans.get('grant')!r} is not the grant director.grant holds at the integration "
+                        "tip (SPEC §3.7); write it as plane.json gives it"], 2
     except QueueError as e:
         return [f"answer.answered_by: {e}" if ans.get("verdict") != "needs_director" else f"answer.verdict: {e}"], e.code
     return [], 0

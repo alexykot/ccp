@@ -876,7 +876,7 @@ def cmd_gate(args: argparse.Namespace) -> int:
         sm.set_wait(root, "clear", g["task_id"], "gate_decided", LEAD, pid, eid)
         return out({"escalation_id": eid, "outcome": args.decision, "actions": [{
             "action": "message_teammate", "name": holder_name(root, str(g.get("task_id") or "")),
-            "message": f"Gate {eid} {args.decision}: {args.resolution} (authority: {g["authority"]}).",
+            "message": f"Gate {eid} {args.decision}: {args.resolution} (authority: {g['authority']}).",
         }]})
 
     if args.op == "list":

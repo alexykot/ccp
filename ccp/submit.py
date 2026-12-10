@@ -114,8 +114,8 @@ def coverage(cfg: Config, q: Path, task_id: str, head: str,
 
 def open_refs(q: Path, task_id: str) -> list[str]:
     """§17.3, §17.9: the open spec questions whose `task_id` or `blocks` name the task, as the spec maintainer counts
-    them (`open_questions`: open, or escalated to the operator), and the open escalations of class `spec` of the
-    task, by id."""
+    them (`open_questions`: open, or escalated to the director or the operator), and the open escalations of
+    class `spec` of the task, by id."""
     from ccp.queue import lib, open_questions  # noqa: PLC0415
     out = [str(qq.get("question_id")) for qq in open_questions(q)
            if qq.get("task_id") == task_id or task_id in (qq.get("blocks") or [])]

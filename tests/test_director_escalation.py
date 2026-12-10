@@ -392,6 +392,25 @@ class Questions(DirectorCase):
         self.assertTrue(any("answer.verdict" in e for e in self.process(2)["errors"]))
         self.assertEqual(self.ops("question", "resolved_by_director"), [])
 
+    def test_a_director_answer_is_refused_when_its_grant_is_not_the_tips(self):
+        self.set_director(ON)
+        self.answer("needs_director")
+        self.process()
+        before = (self.events(), self.question())
+        self.answer("resolved", answered_by="director_via_maintainer", grant="a grant the tip never held",
+                    supersedes={"verdict": "needs_director"})
+        got = self.process(2)
+        self.assertEqual(got["outcome"], "answer_refused")
+        self.assertIn("answer.grant", got["errors"][0])
+        self.assertEqual((self.events(), self.question()), before)
+        self.assertEqual(self.task_wait("0001-a"), "director")
+        self.assertEqual(self.ops("question", "resolved_by_director"), [])
+        # the tip's own grant is taken, and the ledger records that grant
+        self.director_answer()
+        self.process()
+        (ev,) = self.ops("question", "resolved_by_director")
+        self.assertEqual(ev["payload"]["grant"], GRANT)
+
     def test_needs_operator_after_the_director_escalates_to_the_operator(self):
         self.set_director(ON)
         self.answer("needs_director")
