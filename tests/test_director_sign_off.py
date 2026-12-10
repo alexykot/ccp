@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -372,6 +373,17 @@ class ClaimAndClose(Base):
         code, _, out, err = self.close()
         self.assertEqual(code, 0, out + err)
 
+    def test_a_merged_pr_s_reconcile_is_not_held_by_a_grant_narrowed_since(self):
+        self.task(sign_off="brief", review_point="R1", paths=["feature.txt"])
+        self.assertEqual(self.sign()[0], 0)
+        head = self.to_pr()
+        time.sleep(1.2)  # the approval is recorded before the merge, to the second
+        code, _, out, err = self.ccp("pr", "merge", self.PR, "--head", head, "--task", "0002-second")
+        self.assertEqual(code, 0, out + err)
+        self.block(sign_off=[])
+        code, _, out, err = self.close()
+        self.assertEqual(code, 0, out + err)  # the merge stands: nothing is left to refuse
+
     def test_close_rechecks_the_spec_rule_against_the_diff_and_the_verdict(self):
         self.task(sign_off="brief", review_point="R1", paths=["feature.txt"])
         p = self.main / TASK_FILE
@@ -496,33 +508,30 @@ class WhatJudgesATask(Base):
 
     def test_a_spec_diff_on_delegated_authority_alone_is_refused(self):
         spec = {SPEC: "# Model\nchanged\n"}
+        p = self.main / TASK_FILE
+        def rewrite(old: str, new: str, msg: str) -> None:
+            p.write_text(p.read_text().replace(old, new, 1))
+            self.push(msg, TASK_FILE)
+        # a task resting on §31.1's other approvals cites no ADR and carries no delegated sign-off: unaffected
+        rewrite("sign_off: brief\n", "", "0002 rests on a ruling")
+        self.assertEqual(self.gaps(self.commit_in_runner(spec)), [])
+        # `adr_refs` citing only ADRs accepted by delegation, and no sign-off at all
+        rewrite("depends_on:", 'adr_refs: ["0002 D1"]\ndepends_on:', "0002 rests on a delegated ADR")
+        got = self.gaps(self.commit_in_runner(spec))
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("diff touches a SPEC file (`spec_paths`) on delegated", got[0])
+        self.assertEqual(self.gaps(self.commit_in_runner({"feature.txt": "x\n"})), [])  # no SPEC file in the diff
+        # an operator-accepted ADR cited too holds
+        rewrite('adr_refs: ["0002 D1"]', 'adr_refs: ["0002 D1", "0001 D1"]', "0002 cites an operator ADR too")
+        self.assertEqual(self.gaps(self.commit_in_runner(spec)), [])
         # a delegated sign-off, no ADR cited: the diff names a SPEC file the paths did not
+        rewrite('adr_refs: ["0002 D1", "0001 D1"]', "sign_off: brief", "0002 rests on a delegated sign-off")
         self.sign_as("director")
         got = self.gaps(self.commit_in_runner(spec))
         self.assertTrue(any("on delegated authority" in g for g in got), got)
         self.assertTrue(any("diff docs/spec/01-model.md" in g for g in got), got)  # the grant check names it too
-        # `adr_refs` citing only ADRs accepted by delegation, and no sign-off at all
-        self.pending("0003-other")
-        p = self.main / TASK_FILE
-        p.write_text(p.read_text().replace("sign_off: brief\n", "").replace("depends_on:", 'adr_refs: ["0002 D1"]\ndepends_on:', 1))
-        self.push("0002 rests on a delegated ADR", TASK_FILE)
-        want = ["the PR's diff touches a SPEC file (`spec_paths`) on delegated authority"]
-        got = self.gaps(self.commit_in_runner(spec))
-        self.assertEqual(len(got), 1, got)
-        self.assertIn(want[0], got[0])
-        self.assertEqual(self.gaps(self.commit_in_runner({"feature.txt": "x\n"})), [])  # no SPEC file in the diff
-        # an operator-accepted ADR cited too, or a sign-off the operator gave, holds
-        p.write_text(p.read_text().replace('adr_refs: ["0002 D1"]', 'adr_refs: ["0002 D1", "0001 D1"]'))
-        self.push("0002 cites an operator ADR too", TASK_FILE)
-        self.assertEqual(self.gaps(self.commit_in_runner(spec)), [])
-        p.write_text(p.read_text().replace('adr_refs: ["0002 D1", "0001 D1"]', 'adr_refs: ["0002 D1"]').replace(
-            "depends_on:", "sign_off: brief\ndepends_on:", 1))
-        self.push("0002 rests on a delegated ADR, signed", TASK_FILE)
+        # a sign-off the operator gave holds
         self.sign_as("op")
-        self.assertEqual(self.gaps(self.commit_in_runner(spec)), [])
-        # a task resting on §31.1's other approvals cites no ADR and carries no delegated sign-off: unaffected
-        p.write_text(p.read_text().replace('adr_refs: ["0002 D1"]\n', "").replace("sign_off: brief\n", ""))
-        self.push("0002 rests on a ruling", TASK_FILE)
         self.assertEqual(self.gaps(self.commit_in_runner(spec)), [])
 
     def test_without_a_director_close_is_unchanged(self):
@@ -536,6 +545,9 @@ class WhatJudgesATask(Base):
         code, _, out, err = self.close()
         self.assertEqual(code, 0, out + err)
         self.assertTrue(head)
+        # no tip to read, and no director here: nothing to judge
+        git(self.runner, "remote", "set-url", "origin", str(Path(self._tmp.name) / "gone.git"))
+        self.assertEqual(self.gaps(head), [])
 
 
 # ----------------------------------------------------------------------------- revoke
