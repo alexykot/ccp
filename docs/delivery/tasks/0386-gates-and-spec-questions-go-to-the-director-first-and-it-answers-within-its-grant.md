@@ -213,4 +213,12 @@ release and touches neither gates nor questions; recorded as a clash, so the two
 
 ## Implementation notes
 
+- `ccp/lib.py`: `director` in `WAIT_REASONS` and `ANSWER_CLEARS`; `waiting_director` in `OPEN_GATE_STATUSES`; `OPERATOR_GATE_CLASSES`; `ESCALATING_VERDICTS`; `question_fold` gives `escalated_to` for `needs_director` and `needs_operator`; `fold_question` (applies it and drops a stale `escalated_to`) and `escalated_to` (absent reads as `operator`) are the two helpers the fold and `process` share; the ledger fold handles `forwarded_to_director` and `resolved_by_director`; the registry and `ccp.lib.LEAD_ONLY` gain the ops and `gate ask-director`.
+- `ccp/director.py`: `at_tip` takes the queue root when the caller has it; `has_director(q)` and `grant_for(q, key)` read the block (the loaded plane.json, and at the tip for the grant).
+- `ccp/gateledger.py`: `ask_director`, `by_director`, `kept`; `decision` takes `by == "director"` with the grant.
+- `scripts/observability/team.py`: `gate ask-director`, `gate decide --by director`; the `gate`/`decided` event now carries the recorded `authority`.
+- `scripts/observability/spec_maintainer.py`: `needs_director`, `director_refusals`, `accepts`.
+- Open points, narrowest rule taken: `ask-director` and `needs_director` ask for a `director` block in the product's loaded plane.json (not the tip; only the authorities of `gate decide --by director` and a director answer read the tip); `ask-director` goes only to an `open` gate; with `--by director` the recorded `authority` is the grant and a given `--authority` follows it after `; `; `resolved_by_director` records the answer's own `grant`; the contract holds a `director_via_maintainer` answer to verdict `resolved` and a `grant`; a question escalated to the operator takes no `needs_director` answer; a recorded director answer is not re-judged against the grant.
+- The tests of `tests/test_question_state.py` and `tests/test_lead_records.py` that pinned the old fold and the lead-only list are updated.
+
 ## Verification notes
