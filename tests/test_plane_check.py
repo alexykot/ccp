@@ -13,7 +13,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from ccp import queue
+from ccp import headless, queue
 from tests.helpers import PLANE_ROOT
 
 CCP = PLANE_ROOT / "bin" / "ccp"
@@ -171,12 +171,15 @@ class Archive(SandboxCase):
     def test_the_plane_s_own_entries_stay_where_they_are(self):
         self.leftovers()
         own = self.own_entries()
+        sid = headless.record_launch(self.q, seat="estimator", project_id="demo", ref="r1")  # a live launch record
+        launch = (self.q / headless.LAUNCH_DIR / f"{sid}.json").read_text()
         code, body, err = self.ccp("plane", "check", "--archive")
         self.assertEqual(code, 0, err)
         self.assertEqual(sorted(r["path"] for r in body["archived"]),
                          ["old-briefs/", "run-task.sh", "scripts/gate.sh", "scripts/queue/claim.sh"])
         for f in own:
             self.assertEqual(f.read_text(), "{}\n", f)
+        self.assertEqual((self.q / headless.LAUNCH_DIR / f"{sid}.json").read_text(), launch)
         self.assertTrue(all((self.q / name).exists() for name in queue.QUEUE_OWNED))
         self.assertEqual(sorted(p.name for p in (self.q / "_legacy" / utc_day()).iterdir()),
                          ["old-briefs", "run-task.sh", "scripts"])
