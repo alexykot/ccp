@@ -21,11 +21,11 @@ notes: |-
   2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1–L18, in their words: "Yes, accept the ADR and continue."
 decisions:
   - "D1 built"
-  - "D2 not_built"
+  - "D2 built"
   - "D3 built"
   - "D4 not_built"
   - "D5 not_built"
-  - "D6a not_built"
+  - "D6a built"
   - "D6b not_built"
   - "D7 not_built"
   - "D8 built"
