@@ -31,8 +31,8 @@ command follows are in the SPEC, not here.
 |---|---|---|
 | `ccp upgrade notes [--since <commit>]` | the plane session | §29.3 |
 | `ccp upgrade status` | lead | §29.3 |
-| `ccp upgrade decline <task> --reason R` | lead | §29.3 (record the task's adopt step as declined) |
-| `ccp upgrade take <task> --reason R` | lead | §29.3 (record the task's adopt step as taken) |
+| `ccp upgrade decline <task> --reason R` | lead (needs `ACTOR=design-seat`) | §29.3 (record the task's adopt step as declined) |
+| `ccp upgrade take <task> --reason R` | lead (needs `ACTOR=design-seat`) | §29.3 (record the task's adopt step as taken) |
 | `ccp sandbox create [DIR] [-- <ccp init options>]` | plane developers, workers | §29.3 |
 | `ccp sandbox remove DIR` | plane developers, workers | §29.3 |
 | `scripts/run-checkout.sh install \| update \| status` | operator, the plane session | §29.2, §29.3 |

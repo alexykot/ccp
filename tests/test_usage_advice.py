@@ -81,13 +81,13 @@ class Advice(AdviceCase):
                   *(row(f"w{i}", "worker", ctx=900000, cost=1.0) for i in range(3)))
         lines = self.advice()
         self.assertEqual(len(lines), 2, lines)
-        lead = next(x for x in lines if lib.LEAD in x)
+        lead = next(x for x in lines if x.startswith(f"advice: {lib.LEAD}:"))
         self.assertIn("500000", lead)
         self.assertIn("autoCompactWindow", lead)
-        runner = next(x for x in lines if lib.LEAD not in x)
+        runner = next(x for x in lines if not x.startswith(f"advice: {lib.LEAD}:"))
         self.assertIn("runner", runner)
         self.assertIn("350000", runner)
-        self.assertIn("team.sh runner rotate", runner)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner rotate`", runner)
 
     def test_the_median_not_the_mean_decides(self):
         self.sink(*(row(f"l{i}", "lead", ctx=c) for i, c in enumerate((100000, 200000, 1500000))),

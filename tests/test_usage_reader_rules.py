@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from ccp import parallel, usage
-from tests.helpers import Product, machine_file
+from tests.helpers import Product, as_lead, machine_file
 
 T0 = float(int(time.time()))
 
@@ -153,7 +153,8 @@ class Judged(unittest.TestCase):
         st = usage.status(cfg, self.q, False)
         self.assertTrue(st["latest"]["failed"])
         self.assertEqual((st["latest_good"]["seven_day"], st["in_force"]), (85, True))
-        self.assertEqual(usage.continue_(cfg, self.q, 95, "the operator's words")["seven_day_then"], 85)
+        with as_lead():
+            self.assertEqual(usage.continue_(cfg, self.q, 95, "the operator's words")["seven_day_then"], 85)
 
 
 class WithoutTheCache(unittest.TestCase):

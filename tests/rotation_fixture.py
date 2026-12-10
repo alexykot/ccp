@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 
 from tests.helpers import binding, PLANE_ROOT
+from tests.team_hosting_fixture import team_actor
 from tests.toolkit_fixture import ToolkitFixture
 
 
@@ -38,7 +40,9 @@ class RotationFixture(ToolkitFixture):
         return self.ccp("tasks", "claim", "0002", "--holder", holder, root=self.main)
 
     def team(self, *argv):
-        r = subprocess.run(["bash", str(TEAM), *argv], capture_output=True, text=True)
+        """`team.sh <argv>` as its seat runs it: the lead's forms with the lead's `ACTOR` (`team_actor`)."""
+        env = {k: v for k, v in os.environ.items() if k != "ACTOR"} | team_actor(argv)
+        r = subprocess.run(["bash", str(TEAM), *argv], capture_output=True, text=True, env=env)
         return r.returncode, r.stdout, r.stderr
 
     def span(self, name, tokens, at):

@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from ccp import tasklog
-from ccp.queue import QueueError
+from ccp.queue import QueueError, lib
 
 # `readiness_checks`'s runner worktree states: a working tree of the product; nothing there (or an empty directory),
 # so the spawn makes it; a non-empty directory that is not a working tree.
@@ -150,7 +150,7 @@ def orphans(in_flight: list[Any] | None, states: dict[str, Any], recorded: list[
             held.append(f"{t} (held by {h})")
     if held:
         raise QueueError(f"{', '.join(held)}: held by no runner slot. Drain or stop the single runner first "
-                         "(`team.sh runner stop --drain`), or `ccp tasks release` it (SPEC §16.5)", 2)
+                         f"(`{lib.lead_command('team.sh runner stop --drain')}`), or `ccp tasks release` it (SPEC §16.5)", 2)
 
 
 def readiness_checks(scope: list[str], ids: list[str], errors: list[str], held: list[str] | None,
@@ -195,7 +195,7 @@ def scope_request(add: list[str], remove: list[str], status: Any) -> None:
     if not (add or remove):
         raise QueueError("runner scope needs --add IDS and/or --remove IDS (task ids, comma-separated)", 2)
     if status not in ("running", "draining"):
-        raise QueueError(f"no running runner (work.json status: {status}); use `team.sh runner spawn --scope ...`", 2)
+        raise QueueError(f"no running runner (work.json status: {status}); use `{lib.lead_command('team.sh runner spawn --scope ...')}`", 2)
 
 
 def scope_change(old: list[Any] | None, add: list[str], remove: list[str], in_flight: list[Any] | None,
@@ -211,5 +211,5 @@ def scope_change(old: list[Any] | None, add: list[str], remove: list[str], in_fl
     old = list(old or [])
     scope = [t for t in old if t not in remove] + [t for t in add if t not in old]
     if not scope:
-        raise QueueError("that would leave the scope empty; use `team.sh runner stop` instead", 2)
+        raise QueueError(f"that would leave the scope empty; use `{lib.lead_command('team.sh runner stop')}` instead", 2)
     return scope, [t for t in scope if t not in old], [t for t in old if t not in scope]

@@ -24,6 +24,36 @@ from pathlib import Path
 from typing import Any
 
 LEAD = "design-seat"  # §2: the actor the lead's commands record as (queue.lead_actor guards its records)
+# E27: the write forms the SPEC gives the lead alone (§3.5, §13.4, §17.5, §10.4, §17.9, §10.2, §25.3, §29.3), each
+# (the command as typed after the program, the arguments that make it a write: "" for every call). The one list
+# `queue.lead_actor` guards, and that docs/cli's Who column and every command printed for the lead follow.
+LEAD_ONLY = (
+    ("ccp tasks sign-off", ""),
+    ("ccp tasks ruling", ""),
+    ("ccp tasks follow-up", ""),
+    ("ccp tasks prefer", "<id>… | --clear"),
+    ("ccp tasks hold", "<id> | --clear <id>"),
+    ("team.sh gate decide", ""),
+    ("team.sh gate ask-operator", ""),
+    ("team.sh runner spawn", "without --dry-run"),
+    ("team.sh runner bind", ""),
+    ("team.sh runner scope", ""),
+    ("team.sh runner rotate", ""),
+    ("team.sh runner stop", ""),
+    ("ccp allowance continue", ""),
+    ("ccp upgrade take", ""),
+    ("ccp upgrade decline", ""),
+)
+LEAD_ONLY_COMMANDS = tuple(c for c, _ in LEAD_ONLY)
+
+
+def lead_command(line: str) -> str:
+    """A command line printed for the lead to run, as the lead runs it: `ACTOR=<LEAD> ` before it, so the guard
+    (`queue.lead_actor`) takes it as printed. `line` starts with a `LEAD_ONLY` command; any other is a programming
+    error (ValueError)."""
+    if not any(line == c or line.startswith(c + " ") for c in LEAD_ONLY_COMMANDS):
+        raise ValueError(f"{line!r} starts with no lead-only command (lib.LEAD_ONLY)")
+    return f"ACTOR={LEAD} {line}"
 RUNNER = "task-runner"  # §2: the actor the runner's commands record as
 VERIFIER = "task-verifier"  # §2: the actor the verifier's records are written as (queue.seat_actor)
 SEAT_IDS = (RUNNER, VERIFIER, LEAD)  # §18.3

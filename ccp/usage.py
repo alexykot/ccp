@@ -45,7 +45,7 @@ from typing import Any
 
 from ccp import config, models, runs
 from ccp.config import PARALLEL_DEFAULTS, TELEMETRY_DEFAULTS, Config
-from ccp.queue import QueueError, emit, iso, lib, runner_names
+from ccp.queue import QueueError, emit, iso, lead_actor, lib, runner_names
 
 TOKENS = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_creation_tokens")
 # The cache writes by lifetime: parts of cache_creation_tokens, so never added to a total. 0 on rows
@@ -325,7 +325,7 @@ def fold(q: Path, task_id: str | None = None, design_seat: dict[str, str] | None
 
 COORDINATION = (lib.LEAD, "runner")  # the lead and the runner: the seats that coordinate the workers (§24.6)
 CONTEXT_SETTING = {lib.LEAD: "with autoCompactWindow (.claude/settings.json)",
-                   "runner": "by rotating it sooner (`team.sh runner rotate`, SPEC §10.2)"}
+                   "runner": f"by rotating it sooner (`{lib.lead_command('team.sh runner rotate')}`, SPEC §10.2)"}
 
 
 def main_model_contexts(calls: list[tuple[str, Any, int, int]]) -> list[int]:
@@ -826,7 +826,7 @@ def checkpoint_stop(cfg: Config, q: Path, read: dict[str, Any]) -> CheckpointSto
         return CheckpointStop(
             f"allowance checkpoint: the {w['name']} window is at {float(w['pct']):g}%, its checkpoint is {stop:g}% "
             f"(SPEC §25.3); resets {resets or 'at an unknown time'}. Runner: stop and tell the lead. Lead: ask the operator, "
-            "and record their decision with `ccp allowance continue --to <percent> --reason \"<their words>\"`")
+            f"and record their decision with `{lib.lead_command('ccp allowance continue')} --to <percent> --reason \"<their words>\"`")
     since = read.get("unread_since")
     if in_force(q, t) is None and since is not None and t - since >= UNREAD_STOP_S:
         return CheckpointStop(
@@ -936,8 +936,10 @@ def checkpoint(cfg: Config, q: Path, resets_at: Any, window: str | None = None) 
 
 
 def continue_(cfg: Config, q: Path, to: float, reason: str) -> dict[str, Any]:
-    """§25.3: the lead records the operator's decision to continue past the checkpoint, up to `to`."""
+    """§25.3: the lead records the operator's decision to continue past the checkpoint, up to `to`. Refused (exit 2)
+    to any `ACTOR` but the lead's (`queue.lead_actor`)."""
     from ccp import health  # noqa: PLC0415
+    by = lead_actor("ccp allowance continue")  # E27: before anything is read or written
     if not reason.strip():
         raise QueueError("give --reason: the operator's decision, in their words", 2)
     if health.looks_like_secret(reason):
@@ -952,14 +954,14 @@ def continue_(cfg: Config, q: Path, to: float, reason: str) -> dict[str, Any]:
     cur = checkpoint(cfg, q, last["resets_at"], win)
     if cur is not None and to <= cur:
         raise QueueError(f"--to {to:g}% does not raise the checkpoint in force ({cur:g}%)", 2)
-    rec = {"at": iso(), "by": lib.LEAD, "to": to, "reason": reason.strip(), "resets_at": last["resets_at"],
+    rec = {"at": iso(), "by": by, "to": to, "reason": reason.strip(), "resets_at": last["resets_at"],
            "window": win, "seven_day_then": last.get("seven_day")}
     p = q / "board" / "allowance-decisions.jsonl"
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a") as fh:
         fh.write(json.dumps(rec) + "\n")
     emit(q, cfg, "", "allowance", "decided", {"to": to, "reason": rec["reason"][:200], "resets_at": rec["resets_at"]},
-         lib.LEAD)
+         by)
     return {"ok": True, **rec}
 
 
