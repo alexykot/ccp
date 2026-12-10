@@ -207,11 +207,13 @@ def answer_recorded(events: list[dict[str, Any]], qid: str, verdict: Any) -> boo
                and (e.get("payload") or {}).get("verdict") == verdict for e in events)
 
 
-def director_refusals(root: Path, qid: str, ans: dict[str, Any], events: list[dict[str, Any]]) -> tuple[list[str], int]:
+def director_refusals(root: Path, q: dict[str, Any], qid: str, ans: dict[str, Any],
+                      events: list[dict[str, Any]]) -> tuple[list[str], int]:
     """§17.5, D6a: where a new answer asks for a director the product lacks or one the grant does not cover, as
     (the messages, the exit code): `needs_director` needs a `director` block in plane.json (exit 2); an answer by
-    `director_via_maintainer` needs `director.spec_answers` on at the integration tip (exit 2, naming the key; exit 3
-    when the tip cannot be read) and an `answer.grant` equal to the tip's `director.grant` (exit 2). An answer the
+    `director_via_maintainer` needs a question forwarded to the director (`escalated_to: director`, exit 2, as
+    `gate decide --by director` needs a `waiting_director` gate), `director.spec_answers` on the integration tip
+    (exit 2, naming the key; exit 3 when the tip cannot be read) and an `answer.grant` equal to the tip's `director.grant` (exit 2). An answer the
     ledger records is read as it was: `needs_director` once `answered` holds it, a director's once
     `resolved_by_director` does."""
     try:
@@ -222,6 +224,9 @@ def director_refusals(root: Path, qid: str, ans: dict[str, Any], events: list[di
         if ans.get("answered_by") == "director_via_maintainer" and not any(
                 e.get("type") == "question" and e.get("op") == "resolved_by_director"
                 and (e.get("payload") or {}).get("question_id") == qid for e in events):
+            if escalated_to(q) != "director":  # the director has the question only after `needs_director`
+                return [f"answer.answered_by: {ans.get('answered_by')} is not taken: the question is not forwarded to "
+                        "the director (needs_director); answer it as its status says"], 2
             grant = director.grant_for(root, "spec_answers")
             if ans.get("grant") != grant:  # the ledger records the grant the tip holds, not free text
                 return [f"answer.grant: {ans.get('grant')!r} is not the grant director.grant holds at the integration "
@@ -548,7 +553,7 @@ def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any
     ans, errs = load_answer(root, qid)
     code = 2
     if ans is not None:  # D2, D6a: a director the product lacks, or one the grant at the tip does not cover
-        errs, code = director_refusals(root, qid, ans, load_events(events_path(root)))
+        errs, code = director_refusals(root, q, qid, ans, load_events(events_path(root)))
     if errs:  # §17.5: a refused answer goes back to the lead; the question, its tasks' waits and the ledger stay
         result.update(outcome="answer_refused", errors=errs, actions=[refused_message_action(root, q, errs)])
         return out(result, code)

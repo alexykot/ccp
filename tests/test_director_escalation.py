@@ -411,6 +411,30 @@ class Questions(DirectorCase):
         (ev,) = self.ops("question", "resolved_by_director")
         self.assertEqual(ev["payload"]["grant"], GRANT)
 
+    def test_a_director_answer_is_refused_on_a_question_not_forwarded_to_the_director(self):
+        self.set_director(ON)
+        # an open question: the director never had it
+        before = (self.events(), self.question())
+        self.director_answer()
+        got = self.process(2)
+        self.assertEqual(got["outcome"], "answer_refused")
+        self.assertIn("answer.answered_by", got["errors"][0])
+        self.assertIn("not forwarded to the director", got["errors"][0])
+        self.assertEqual((self.events(), self.question()), before)
+        self.assertEqual(self.task_wait("0001-a"), "spec_maintainer")
+        self.assertEqual(self.ops("question", "resolved_by_director"), [])
+        # one the maintainer sent straight to the operator is the operator's
+        self.answer("needs_operator")
+        self.process()
+        before = (self.events(), self.question())
+        self.director_answer()
+        got = self.process(2)
+        self.assertEqual(got["outcome"], "answer_refused")
+        self.assertIn("not forwarded to the director", got["errors"][0])
+        self.assertEqual((self.events(), self.question()), before)
+        self.assertEqual(self.task_wait("0001-a"), "operator_decision")
+        self.assertEqual(self.ops("question", "resolved_by_director"), [])
+
     def test_needs_operator_after_the_director_escalates_to_the_operator(self):
         self.set_director(ON)
         self.answer("needs_director")
