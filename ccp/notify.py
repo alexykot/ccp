@@ -244,18 +244,24 @@ TAIL_REASON = 500  # one notice's reason, in characters
 TAIL_WARNING = 600  # the allowance warning, in characters
 
 
-def orientation_tail(rows: list[dict[str, Any]], warning: str, open_follow_ups: int = 0) -> str:
-    """What the SessionStart hook appends after the orientation (SPEC §9.3), on plain values: the
-    "Pending notices" section for `rows` (`pending`'s rows: a heading, one line per notice, its reason cut
+def orientation_tail(rows: list[dict[str, Any]], warning: str, open_follow_ups: int = 0,
+                     sessions: dict[str, str] | None = None) -> str:
+    """What the SessionStart hook appends after the orientation (SPEC §9.3), on plain values: in a product with a
+    director, the line naming the lead's and the director's sessions (`sessions`, `director.session_names`; None
+    without a director) and asking the session to confirm its role with the operator before it acts as either;
+    the "Pending notices" section for `rows` (`pending`'s rows: a heading, one line per notice, its reason cut
     at TAIL_REASON, the body held to TAIL_CAP with a "more" line for the rest), then the `warning`
     `ccp allowance status` gives (cut at TAIL_WARNING), then, when `open_follow_ups` is above zero, the one
     line with that count and the command that lists them (ADR-0044 D4; not a notice). Empty when there is none
     of these."""
     out = ""
+    if sessions:
+        out = (f"\n\nThis product has a director (plane SPEC §2.7): the lead's session is `{sessions['lead']}`, the "
+               f"director's `{sessions['director']}`. Confirm your role with the operator before you act as either.\n")
     if rows:
-        out = ("\n\n## Pending notices\n\nFired and not yet sent (plane SPEC §3.6). The lead sends each over the "
-               "product's channel and records it with the `ccp notify sent` call shown; `ccp notify pending` "
-               "lists them in full.\n")
+        out += ("\n\n## Pending notices\n\nFired and not yet sent (plane SPEC §3.6). The lead sends each over the "
+                "product's channel and records it with the `ccp notify sent` call shown; `ccp notify pending` "
+                "lists them in full.\n")
         lines = []
         for r in rows:
             reason = str(r.get("reason") or "")

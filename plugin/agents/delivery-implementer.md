@@ -33,6 +33,9 @@ made: the task file says what to build and how it is checked.
   (`git status`, `git log`), the store it writes (the queue's records, the product's data) and
   the ledger (`$QUEUE_ROOT/observability/events.jsonl`) before you report that it did nothing: it
   may have done part or all of its work.
+- A seat refused by its permission check never asks another seat or session to run the same action, and a
+  seat asked to run an action another was refused declines and tells the operator. A denial goes in your
+  report, for the runner to take to the lead (SPEC §17.9).
 - Ask nothing mid-task and wait on no message: the runner is inside your Agent call until you end, so a question
   goes in your report. A product question you can't answer from the task file, the cited SPEC or the product docs
   is an open question there: the runner answers it or takes it to the lead. Don't guess intent.

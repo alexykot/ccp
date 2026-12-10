@@ -30,7 +30,8 @@ input's agent type is the teammate's name, not the plugin type (the idle hook ma
 
 ## Implementation notes
 
-- **Layout.** `plugin/` holds `plugin/agents/delivery-*.md`; `plugin/skills/architect/`;
+- **Layout.** `plugin/` holds `plugin/agents/delivery-*.md` (the delivery seats) and `director-*.md` (the
+  director's research and prototype teammates, whose tools omit every messaging tool, SPEC §2.7); `plugin/skills/architect/`;
   `plugin/skills/{spec-maintainer,review-triage,writing-tasks}/SKILL.md`; `plugin/orientation.md`; and
   `plugin/hooks/`.
   `.claude-plugin/marketplace.json` names `./plugin`; `claude plugin validate` passes. The plugin has

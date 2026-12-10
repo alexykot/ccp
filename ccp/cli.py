@@ -2032,7 +2032,9 @@ def cmd_usage(cfg: config.Config, a: argparse.Namespace) -> int:
 def cmd_where(cfg: config.Config, _a: argparse.Namespace) -> int:
     """SPEC §9.2: the project, the product root (its main checkout, from any worktree), its binding (§8.3,
     through the one resolver), the queue, the plane checkout and the `ccp` path, each path as its real
-    path, as `ccp init` prints them."""
+    path, as `ccp init` prints them, and in a product with a director the lead's and the director's session names
+    (`sessions`, §2.7; null without one)."""
+    from ccp import director  # noqa: PLC0415
     from ccp.queue import CCP_BIN, PLANE, _main_worktree, lib  # noqa: PLC0415
     q = os.environ.get("QUEUE_ROOT")
     b = lib.binding_path(Path(q)) if q else product_binding(cfg)
@@ -2040,7 +2042,8 @@ def cmd_where(cfg: config.Config, _a: argparse.Namespace) -> int:
     print(json.dumps({"project_id": cfg.project_id, "product_root": str(_main_worktree(cfg.root.resolve())),
                       "binding": str(b.resolve()) if b else None,
                       "queue_root": str(Path(q).expanduser().resolve()) if q else None,
-                      "plane": str(PLANE), "ccp": str(CCP_BIN), "idle_limit": idle}))
+                      "plane": str(PLANE), "ccp": str(CCP_BIN), "idle_limit": idle,
+                      "sessions": director.session_names(cfg.project_id) if cfg.director is not None else None}))
     return 0
 
 
@@ -2052,9 +2055,10 @@ def cmd_spec_show(cfg: config.Config, a: argparse.Namespace) -> int:
 
 def _orientation_tail(cfg: config.Config) -> int:
     """`ccp orientation --tail`: what the hook appends after the orientation, `notify.orientation_tail` over
-    the pending notices, the allowance warning and the open follow-ups' count. A part that cannot be read is
-    left out; with no queue there is nothing to say (exit 1, nothing printed)."""
-    from ccp import followups, notify, usage  # noqa: PLC0415
+    the lead's and the director's session names in a product with a director (§9.3), the pending notices, the
+    allowance warning and the open follow-ups' count. A part that cannot be read is left out; with no queue there
+    is nothing to say (exit 1, nothing printed)."""
+    from ccp import director, followups, notify, usage  # noqa: PLC0415
     from ccp.queue import root  # noqa: PLC0415
     try:
         q = root()
@@ -2072,7 +2076,8 @@ def _orientation_tail(cfg: config.Config) -> int:
         open_follow_ups = followups.open_count(q)
     except (OSError, ValueError, QueueError):
         open_follow_ups = 0
-    print(notify.orientation_tail(rows, warning, open_follow_ups), end="")
+    sessions = director.session_names(cfg.project_id) if cfg.director is not None else None
+    print(notify.orientation_tail(rows, warning, open_follow_ups, sessions), end="")
     return 0
 
 

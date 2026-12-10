@@ -56,11 +56,15 @@ def lead_command(line: str) -> str:
     return f"ACTOR={LEAD} {line}"
 RUNNER = "task-runner"  # §2: the actor the runner's commands record as
 VERIFIER = "task-verifier"  # §2: the actor the verifier's records are written as (queue.seat_actor)
-SEAT_IDS = (RUNNER, VERIFIER, LEAD)  # §18.3
+DIRECTOR = "director"  # §2.7, §23.2: the director's ledger actor, limited to the records ACTOR_RECORDS gives it
+SEAT_IDS = (RUNNER, VERIFIER, LEAD)  # §18.3 (the director has no heartbeat, so it is no seat id here)
 # The retired watchdog seat: old rows hold it, read only (E9); a test (`tests/test_event_registry.py`) holds the
 # contracts' actor enums to the written values plus this.
 LEGACY_ACTORS = ("delivery-watchdog",)
-ACTORS = SEAT_IDS + ("adapter", "operator", "system", "plane-session")  # plane-session: §31.5 triage
+ACTORS = SEAT_IDS + (DIRECTOR, "adapter", "operator", "system", "plane-session")  # plane-session: §31.5 triage
+# E27, §2.7: the actors limited to some records, each with the (type, op) pairs it may write; `validate_event`
+# refuses it any other, and `queue.actor` refuses it as a command's ACTOR. The director writes nothing yet.
+ACTOR_RECORDS: dict[str, frozenset[tuple[str, str]]] = {DIRECTOR: frozenset()}
 # architecture_review and docs_audit: the retired review kinds' types (ADR-0034 D5), still read so an older ledger folds; nothing writes them (E9)
 REVIEW_EVENT_TYPES = ("architecture_review", "docs_audit", "architect")
 TEAM_EVENT_TYPES = ("gate", "runner")
@@ -397,13 +401,16 @@ def load_events(path: Path) -> list[dict[str, Any]]:
 
 
 def validate_event(ev: dict[str, Any], *, require_payload: bool = True) -> list[str]:
-    """The errors of one event to be written: its actor is one of `ACTORS`, never a `LEGACY_ACTORS` one."""
+    """The errors of one event to be written: its actor is one of `ACTORS`, never a `LEGACY_ACTORS` one, and an
+    actor `ACTOR_RECORDS` limits writes only its (type, op) pairs (E27, §2.7)."""
     errors: list[str] = []
     for key in ("at", "project_id", "task_id", "actor", "type", "op", "payload"):
         if key not in ev:
             errors.append(f"missing {key}")
     if ev.get("actor") not in ACTORS:
         errors.append(f"invalid actor {ev.get('actor')!r}")
+    elif ev["actor"] in ACTOR_RECORDS and (ev.get("type"), ev.get("op")) not in ACTOR_RECORDS[ev["actor"]]:
+        errors.append(f"actor {ev['actor']} may not write {ev.get('type')}/{ev.get('op')}")
     if ev.get("type") not in EVENT_TYPES:
         errors.append(f"invalid type {ev.get('type')!r}")
     if ev.get("op") not in EVENT_OPS:

@@ -24,8 +24,8 @@ Call syntax and flags for the commands of SPEC part `docs/spec/01-model.md`. The
 | `ccp notify pending` | lead | §3.6 (the notices fired and not yet sent) |
 | `ccp notify upgrade [--since COMMIT]` | `scripts/run-checkout.sh update` | §3.6, §29.3 (record this product's `upgrade` notice) |
 | `ccp spec show <ref> [<ref> …]` | any seat | §7.2 (each cited SPEC section, in the order given) |
-| `ccp where` | any seat | §8.3, §9.2 (the binding this directory resolves to) |
+| `ccp where` | any seat | §8.3, §9.2, §2.7 (the binding this directory resolves to; `sessions`, the lead's and the director's session names in a product with a director, else null) |
 | `ccp orientation` | any session that started before adoption | §9.3 (the orientation a session gets) |
-| `ccp orientation --tail` | the SessionStart hook | §9.3 (the text the hook appends to the orientation) |
+| `ccp orientation --tail` | the SessionStart hook | §9.3 (the text the hook appends to the orientation; in a product with a director, first a line naming the lead's and the director's sessions) |
 
 Global: `--root DIR` (else `$CCP_ROOT`, else the git top level), §8.2.

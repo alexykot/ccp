@@ -173,8 +173,12 @@ def root() -> Path:
 
 def actor(default: str = lib.RUNNER) -> str:
     """The ACTOR a write records: `ACTOR` when it names an actor ccp writes as, else `default`. The retired
-    watchdog (`lib.LEGACY_ACTORS`, read in old rows) is not one."""
+    watchdog (`lib.LEGACY_ACTORS`, read in old rows) is not one. An actor `lib.ACTOR_RECORDS` limits (the
+    director, §2.7) is refused (exit 2), before the caller writes anything, naming the seat to tell (E27)."""
     a = os.environ.get("ACTOR") or default
+    if a in lib.ACTOR_RECORDS:
+        raise QueueError(f"ACTOR={a} may not run this command: the {a} records only what ccp allows it (SPEC "
+                         f"§2.7); tell the lead ({lib.LEAD}), who records it", 2)
     return a if a in lib.ACTORS else default
 
 
