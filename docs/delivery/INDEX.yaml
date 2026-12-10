@@ -1873,7 +1873,7 @@ tasks:
     depends_on: []
     path: tasks/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.md
   - id: 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract
-    status: pending
+    status: done
     title: The question's verdict fold, the waits an answer clears and the open question statuses are ccp's, the answer and question files are checked against their contracts, and the idle hook takes the tasks it holds from ccp
     depends_on: []
     path: tasks/0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract.md
