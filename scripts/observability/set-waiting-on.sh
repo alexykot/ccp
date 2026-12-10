@@ -69,7 +69,7 @@ RESETS_AT=""
 PLANNED_AT=""
 QUOTA_CLASS=""
 DETAIL=""
-ACTOR_IN="${ACTOR:-}"
+ACTOR_IN=""  # --actor; else queue.actor_env reads ACTOR
 PROJECT_IN="${PROJECT_ID:-}"
 TASK_ONLY=""
 
@@ -108,6 +108,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.environ.get("PYTHONPATH", ".").split(":")[0])
 from ccp.lib import WAIT_REASONS, append_event, die, fmt_dt, looks_like_secret, work_lock, write_json
+from ccp.queue import QueueError, actor_env
 
 root = Path(os.environ["QUEUE_ROOT"]).expanduser()
 action = os.environ["ACTION"]
@@ -118,7 +119,10 @@ planned_at = os.environ.get("PLANNED_AT") or resets_at
 resets_at = resets_at or planned_at
 quota_class = os.environ.get("QUOTA_CLASS") or None
 detail = os.environ.get("DETAIL") or None
-actor = os.environ.get("ACTOR_IN") or "system"
+try:  # SPEC §2.7: an actor ccp limits is refused before anything is written
+    actor = actor_env(os.environ.get("ACTOR_IN") or None) or "system"
+except QueueError as exc:
+    die(str(exc), exc.code)
 now_s = fmt_dt(datetime.now(timezone.utc))
 
 task_path = root / "tasks" / f"{task_id}.json"

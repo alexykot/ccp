@@ -64,8 +64,27 @@ SEAT_IDS = (RUNNER, VERIFIER, LEAD)  # §18.3 (the director has no heartbeat, so
 LEGACY_ACTORS = ("delivery-watchdog",)
 ACTORS = SEAT_IDS + (DIRECTOR, "adapter", "operator", "system", "plane-session")  # plane-session: §31.5 triage
 # E27, §2.7: the actors limited to some records, each with the (type, op) pairs it may write; `validate_event`
-# refuses it any other, and `queue.actor` refuses it as a command's ACTOR. The director writes nothing yet.
-ACTOR_RECORDS: dict[str, frozenset[tuple[str, str]]] = {DIRECTOR: frozenset()}
+# refuses it any other, and `queue.actor` refuses it as a command's ACTOR (`queue.actor_for` admits its pairs). The
+# director records only the notices it sends (§3.6).
+ACTOR_RECORDS: dict[str, frozenset[tuple[str, str]]] = {DIRECTOR: frozenset({("notify", "sent")})}
+# E27, §2.7: ccp's entry (`queue.entry_refusal`) runs, for an actor `ACTOR_RECORDS` limits, only these read forms and
+# that actor's `ACTOR_FORMS`, and refuses every other command before it writes. Each is (the command as typed after
+# the program, the form: "" for any flags, a flag and its value, or "without F, G" for neither flag given), as
+# `LEAD_ONLY` writes them.
+LIMITED_READS = (
+    ("ccp board status", ""),
+    ("ccp board task", ""),
+    ("ccp where", "without --register-lead, --register-director"),
+    ("ccp orientation", ""),
+    ("ccp tasks list", ""),
+    ("ccp tasks check", ""),
+    ("ccp spec show", ""),
+    ("ccp adr check", ""),
+    ("ccp notify pending", ""),
+    ("ccp notify render", ""),
+)
+# Each limited actor's write forms: the command-line side of its `ACTOR_RECORDS`.
+ACTOR_FORMS: dict[str, tuple[tuple[str, str], ...]] = {DIRECTOR: (("ccp notify sent", "--via director"),)}
 # architecture_review and docs_audit: the retired review kinds' types (ADR-0034 D5), still read so an older ledger folds; nothing writes them (E9)
 REVIEW_EVENT_TYPES = ("architecture_review", "docs_audit", "architect")
 TEAM_EVENT_TYPES = ("gate", "runner")

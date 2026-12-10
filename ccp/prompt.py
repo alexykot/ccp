@@ -25,8 +25,8 @@ from typing import Any
 
 from ccp import models, prhost, promptaudit, refs, report, runs, tasklog, verify
 from ccp.config import PREGATE_LANE, Config, lane_for
-from ccp.queue import (CCP_BIN, PLANE, QueueError, actor, git, integration_branch, integration_tip, lib,
-                       load_task_state, load_work, phase_move, runner_slots,
+from ccp.queue import (CCP_BIN, PLANE, QueueError, actor, actor_env, git, integration_branch, integration_tip,
+                       lib, load_task_state, load_work, phase_move, runner_slots,
                        holder_teammate, root, task_meta)
 
 TEMPLATES = PLANE / "templates" / "prompts"
@@ -935,7 +935,7 @@ def build(cfg: Config, a: Any) -> dict[str, Any]:
         from ccp import health  # noqa: PLC0415
         from ccp.queue import emit  # noqa: PLC0415
         msg = f"allow-unreviewed-fix: {override['reason']} (was: {override['was']})"
-        health.add_note(q, msg, tid, os.environ.get("ACTOR") or lib.RUNNER, "allow-unreviewed-fix")
+        health.add_note(q, msg, tid, actor_env() or lib.RUNNER, "allow-unreviewed-fix")
         emit(q, cfg, tid, "note", "set", {"message": msg, "source": "allow-unreviewed-fix", "run_id": run_id, **override})
     phase_move(q, cfg, tid, PHASE_STATUS[phase], f"{run_id} opened")
     desc = f"{nnnn} {phase}" + (f" r{n}" if n > 1 else "")

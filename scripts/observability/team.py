@@ -32,7 +32,7 @@ from ccp.lib import (LEAD, LEAD_ONLY_COMMANDS, OPEN_GATE_STATUSES, RUNNER, RUNNE
                      lead_command, looks_like_secret, read_json, runner_worktree, utcnow, work_lock,
                      write_json)
 from ccp import director, gateledger, promptaudit, runnerscope  # noqa: E402
-from ccp.queue import QueueError, lead_actor  # noqa: E402
+from ccp.queue import QueueError, actor_env, lead_actor  # noqa: E402
 from ccp.runnerscope import slots_of  # noqa: E402
 import spec_maintainer as sm  # noqa: E402
 
@@ -937,6 +937,8 @@ def main(argv: list[str] | None = None) -> int:
     command = f"team.sh {args.cmd} {args.op}"
     if command in LEAD_ONLY_COMMANDS and not getattr(args, "dry_run", False):  # E27: the lead's forms, before anything is read
         refusing(lead_actor, command)
+    if command == "team.sh gate open":  # §2.7: it records as the runner whatever ACTOR says; an actor ccp limits is refused
+        refusing(actor_env)
     return args.fn(args)
 
 

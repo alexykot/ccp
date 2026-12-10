@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package the ledger library lives in
 
 from ccp import director, refs  # noqa: E402  (the id shapes, §7; the director seat, §2.7)
-from ccp.queue import QueueError  # noqa: E402
+from ccp.queue import QueueError, actor_env  # noqa: E402
 from ccp.lib import (  # noqa: E402
     ACTORS,
     ANSWER_CLEARS,
@@ -96,9 +96,20 @@ def where_queue_root() -> str | None:
     return q if isinstance(q, str) and q else None
 
 
+def unlimited(given: str | None = None) -> str | None:
+    """`queue.actor_env`: `given`, else $ACTOR; either naming an actor ccp limits (the director, §2.7) is this
+    script's refusal (exit 2), before anything is written."""
+    try:
+        return actor_env(given)
+    except QueueError as e:
+        die(str(e), e.code)
+        raise  # not reached: die exits
+
+
 def env_raiser() -> str | None:
-    """$ACTOR only counts when it names a raising seat (an ambient ACTOR that names no raising seat must not leak in)."""
-    a = os.environ.get("ACTOR")
+    """$ACTOR only counts when it names a raising seat (an ambient ACTOR that names no raising seat must not leak in);
+    an actor ccp limits is refused (`unlimited`)."""
+    a = unlimited()
     return a if a in RAISERS else None
 
 
@@ -450,7 +461,8 @@ def load_answer(root: Path, qid: str) -> tuple[dict[str, Any] | None, list[str]]
 
 def cmd_raise(args: argparse.Namespace) -> int:
     root = root_dir()
-    raised_by = args.raised_by or env_raiser()
+    env = env_raiser()  # §2.7: refuses an actor ccp limits, --raised-by or not
+    raised_by = args.raised_by or env
     if raised_by not in RAISERS:
         die("--raised-by must be task-runner or task-verifier (the Watchdog never raises)", 2)
     pid = project_id(root)
@@ -543,6 +555,7 @@ def refused_message_action(root: Path, q: dict[str, Any], errs: list[str]) -> di
 def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any] | None = None) -> int:
     q = read_json(qp)
     qid = q["question_id"]
+    unlimited(actor)  # §2.7: --actor or ACTOR naming an actor ccp limits is refused before anything is written
     actor = actor or env_raiser() or q.get("raised_by") or RUNNER
     if actor not in ACTORS:
         actor = "system"

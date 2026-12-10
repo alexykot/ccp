@@ -61,7 +61,7 @@ from ccp import adr, refs, runs, tasklog
 from ccp.config import ARCHITECT_DEFAULTS, HEALTH_DEFAULTS, USAGE_DEFAULTS, WHOLE_SUITE_ROLES, Config
 from ccp.config import spec_paths as spec_paths_of
 from ccp.lib import LEAD, looks_like_secret
-from ccp.queue import QueueError
+from ccp.queue import QueueError, actor_env
 from ccp.rules import budget_failures, glob_re
 
 PR_SUFFIX_RE = re.compile(r"\(#\d+\)\s*$")
@@ -1295,10 +1295,10 @@ def main(cfg: Config, a: Any) -> int:
             print("ccp health note: give --text", file=sys.stderr)
             return 2
         try:
-            rec = add_note(_queue(True), a.text, a.task, a.by or os.environ.get("ACTOR"))
-        except ValueError as e:
+            rec = add_note(_queue(True), a.text, a.task, actor_env(a.by))
+        except (ValueError, QueueError) as e:
             print(f"ccp health note: {e}", file=sys.stderr)
-            return 2
+            return getattr(e, "code", 2)
         print(json.dumps(rec))
         return 0
     if a.action == "record":
