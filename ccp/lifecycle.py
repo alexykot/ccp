@@ -23,8 +23,8 @@ from ccp.envvars import envvar
 from ccp import config, notify, prhost, queue, refs, runs, tasklog
 from ccp.queue import lib
 from ccp.config import Config
-from ccp.queue import (QueueError, actor, durable_statuses, emit, file_lock, git, heartbeat, integration_branch, iso,
-                       lead_actor, load_task_state, load_work, now, phase_move, preferred_ids, progress_event, root,
+from ccp.queue import (QueueError, actor, durable_statuses, emit, file_lock, git, heartbeat, integration_branch, integration_tip,
+                       iso, lead_actor, load_task_state, load_work, now, phase_move, preferred_ids, progress_event, root,
                        rulings, runner_slots, save_task_state, save_work, script_drift, sign_offs, task_meta,
                        task_state_path)
 
@@ -1394,12 +1394,12 @@ def behind_tip(cfg: Config, pr: str | None, tid: str, head: str, integ: str) -> 
     task log (its task files, INDEX.yaml, the reconcile log) and the product's `merge.behind_tip_ignore`
     paths; [] when there are none. Fetches the tip, and the head when it is not here (through the PR host:
     the PR's own refs, then the task branch). Raises Unjudged when either cannot be read."""
-    f = git(cfg.root, "fetch", "-q", "origin", integ)
-    if f.returncode != 0:
-        raise Unjudged("tip", f"origin/{integ} could not be fetched ({(f.stderr or f.stdout).strip()[:200]})")
+    tip = integration_tip(cfg, integ, fetch=True)
+    if tip is None:
+        raise Unjudged("tip", f"origin/{integ} could not be fetched")
     if not prhost.fetch_commit(cfg, cfg.root, head, pr, f"task/{tid}"):
         raise Unjudged("head", f"the head {head[:7]} could not be fetched")
-    r = git(cfg.root, "log", "--format=%h", f"{head}..origin/{integ}", "--", ".", *_tip_pathspec(cfg))
+    r = git(cfg.root, "log", "--format=%h", f"{head}..{tip or 'origin/' + integ}", "--", ".", *_tip_pathspec(cfg))
     return r.stdout.split() if r.returncode == 0 else []
 
 
@@ -1525,7 +1525,9 @@ def _catch_up(cfg: Config, q: Path, meta: dict[str, Any], tid: str, pr: str, sta
     head, tip, gate_run, task_files, made, unioned = start, "", "", [], False, False
     try:
         for n in range(1, CATCH_UPS + 1):
-            tip = git(cfg.root, "rev-parse", f"origin/{integ}^{{commit}}", check=True).stdout.strip()
+            tip = integration_tip(cfg, integ, fetch=False)  # behind_tip fetched it
+            if not tip:
+                raise QueueError(f"origin/{integ} does not resolve to a commit", 1)
             merged, union_files = _catch_up_commit(cfg, head, tip, branch, integ, shared)  # (a) clean, or a union
             task_files = _task_files(cfg, head, tip)
             tip_files = _tip_files(cfg, head, tip)

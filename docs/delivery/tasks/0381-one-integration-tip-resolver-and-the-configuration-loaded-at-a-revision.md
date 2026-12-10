@@ -1,7 +1,7 @@
 ---
 task_id: 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision
 title: One integration-tip resolver with an explicit fetch flag, which the worktree, verify and health resolvers and close's tip reads call, and plane.json loadable whole at a revision
-status: pending
+status: done
 kind: refactor
 depends_on: []
 review_refs: ["sh-20261210T110724Z-217b#F06"]
@@ -112,4 +112,11 @@ it ends ADR-0043's grace release and changes neither reader; recorded as a clash
 
 ## Implementation notes
 
+- `queue.integration_tip(cfg, integ, *, fetch)` is as ruled. `wt.tip` runs it on `dataclasses.replace(cfg, root=main_checkout(cfg))`, as it fetched in the main checkout before; it fetches `origin <integ>` only now, not all of `origin`, as the ruling's one line gives.
+- `behind_tip`'s "tip could not be fetched" message no longer carries git's stderr (the resolver returns None, not the process); the refusal and its wording up to that point are as before. The log reads `<head>..<sha>` against the sha the resolver gave (the ref name if it did not resolve, as the log then fails as before). The catch-up loop raises the QueueError (exit 1) it raised when the ref did not resolve.
+- `config.load_at` parses through `_parse` as `skip_rules_at` did, so it gives no `load`-style warnings for a historical revision; `skip_rules_at` calls it and keeps its defaults and reason.
+- `verify.fetched_tip` is gone; `prompt`'s reuse check and `verify.review_proof` call the resolver with `fetch=True`.
+
 ## Verification notes
+- 2026-12-10 — verifier, PR #467 head `d21476d` (close's catch-up of the approved `76a843e`, gate run st-20261210T142225Z-97bc8a) (squash `e3a69b0`): APPROVE. Passed: code-01, code-02, code-03, code-04. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision.json.
+
