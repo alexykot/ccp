@@ -20,15 +20,15 @@ notes: |-
   passages that follow the answers are marked "[OQn (x), answered]". Every question is answered.
   2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1–L18, in their words: "Yes, accept the ADR and continue."
 decisions:
-  - "D1 not_built"
+  - "D1 built"
   - "D2 not_built"
-  - "D3 not_built"
+  - "D3 built"
   - "D4 not_built"
   - "D5 not_built"
   - "D6a not_built"
   - "D6b not_built"
   - "D7 not_built"
-  - "D8 not_built"
+  - "D8 built"
   - "D9a not_built"
   - "D9b not_built"
   - "D10 not_built"
