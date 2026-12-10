@@ -44,7 +44,9 @@ included, to its caller's default (the runner's id unless the caller names anoth
 §2.7 and §17.9's Relays land without the registered-address clause, which task 8a adds with the registration, so the
 SPEC never names a command before it exists. §2.7 and §23.2 name the director's one write, `ccp notify sent --via
 director`, which 0387 builds in this review point; §3.7 names refusals that 0385 (sign-off and close), 0386 (the gate
-classes) and task 5 (delegated ADR acceptance) build. No product has the block before task 7's `ccp init --director`
+classes) and task 5 (delegated ADR acceptance) build. §3.7's "only on the lead's record path" is held by task 5 too,
+which adds the ADR moves (`adr status`, `adr supersede`, `adr decide … retired`, Lead ruling L11) to 0379's lead-only
+registry (the lead's ruling on the shape's Q1). No product has the block before task 7's `ccp init --director`
 unless its lead adds it by hand, and with every authority off by default none of those paths can be taken.
 
 **Ruled.**

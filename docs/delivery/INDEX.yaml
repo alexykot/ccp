@@ -1869,7 +1869,7 @@ tasks:
     path: tasks/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.md
   - id: 0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor
     status: pending
-    title: The lead-only write forms are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands and the three ADR moves included, to any ACTOR but the lead's, with its signed §6.6 sentence
+    title: The lead-only write forms are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands included, to any ACTOR but the lead's
     depends_on: []
     path: tasks/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.md
   - id: 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract
