@@ -1908,7 +1908,7 @@ tasks:
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract]
     path: tasks/0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant.md
   - id: 0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director
-    status: pending
+    status: done
     title: In a product with a director, the director dispatches the operator's notices and records each with ccp notify sent --via director, its one write; --via director is refused to any other actor, the director may use no other --via and no other recording command, and the lead dispatches only while the director's session is not running, with §3.6 and §17.10's sender clauses signed
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant]
     path: tasks/0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director.md

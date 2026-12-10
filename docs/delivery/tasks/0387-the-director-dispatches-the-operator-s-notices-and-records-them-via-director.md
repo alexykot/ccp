@@ -1,7 +1,7 @@
 ---
 task_id: 0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director
 title: In a product with a director, the director dispatches the operator's notices and records each with ccp notify sent --via director, its one write; --via director is refused to any other actor, the director may use no other --via and no other recording command, and the lead dispatches only while the director's session is not running, with §3.6 and §17.10's sender clauses signed
-status: pending
+status: done
 kind: feature
 depends_on: ["0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types", "0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant"]
 spec_refs: ["S3", "S9", "S17"]
@@ -278,3 +278,5 @@ release and touches no notice; recorded as a clash, so the two run one at a time
   reached only after `audit`'s `queue.actor()`, which refuses the director first, so no test reaches it.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #475 head `98a698e` (squash `db82f73`): APPROVE. Passed: spec-01, code-01, code-02, code-04, code-05, code-03. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director.json.
+
