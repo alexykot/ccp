@@ -1,7 +1,7 @@
 ---
 task_id: 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract
 title: The question's verdict fold, the waits an answer clears and the open question statuses are ccp's, the answer and question files are checked against their contracts, and the idle hook takes the tasks it holds from ccp
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S17"]
@@ -184,3 +184,5 @@ touches no question code; recorded as a clash, so the two run one at a time.
   `tests/test_runner_idle_rotation.py`: an open question holding the runner's task, and the no-plane idle.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #468 head `e5fc988` (squash `bddbd26`): APPROVE. Passed: code-01, code-02, code-03, code-04. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract.json.
+
