@@ -17,9 +17,8 @@ notes: |-
   and the operator ran the spike on 2026-12-09; its report is the "Spike report" section. The
   operator answered OQ8 and OQ9 from it the same day, each with the recommended option, OQ9's added
   after the spike, and OQ11, added with OQ9's answer, also with the recommended option. The
-  passages that follow the answers are marked "[OQn (x), answered]". Every question is answered;
-  the operator accepted this ADR, with the lead rulings L1–L18, on 2026-12-10.
-  2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1-L18, in their words: "Yes, accept the ADR and continue."
+  passages that follow the answers are marked "[OQn (x), answered]". Every question is answered.
+  2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1–L18, in their words: "Yes, accept the ADR and continue."
 decisions:
   - "D1 not_built"
   - "D2 not_built"
@@ -1427,8 +1426,8 @@ operator answered OQ8 and OQ9 from it the same day.
 The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, and OQ8, OQ9 and OQ11 on 2026-12-09, OQ8
 and OQ9 from the spike's report, each with the recommended option (OQ9's added after the spike,
 and OQ11 with OQ9's answer). The SPEC text follows those answers; the passages are marked "[OQn
-(x), answered]". Every question is answered. This ADR and the lead rulings L1–L18 are the
-operator's to accept or change at acceptance, which they gave on 2026-12-10.
+(x), answered]". Every question is answered. The operator accepted this ADR and the lead
+rulings L1–L18 on 2026-12-10.
 
 1. **The scope's shape.** (a) Per-authority switches only (`sign_off`, `adrs`, `spec_answers`,
    `gates`). (b) The switches plus `review_points`, which limits sign-offs and ADR acceptances to
@@ -1601,8 +1600,8 @@ and the operator run, not a runner task, in a scratch product. It answers five q
 - Can a hook stamp the session id from its hook input where ccp can read it?
 - Is an environment-read id advisory only?
 
-Its report is the Spike report section; the operator answered OQ8 and OQ9 from it. The tasks below
-are written once the operator accepts this ADR.
+Its report is the Spike report section; the operator answered OQ8 and OQ9 from it. The operator
+accepted this ADR on 2026-12-10; the tasks below are written from it.
 
 **Review point 1, the seat and its core (4 tasks):**
 
