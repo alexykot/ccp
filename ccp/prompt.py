@@ -25,8 +25,8 @@ from typing import Any
 
 from ccp import models, prhost, promptaudit, refs, report, runs, tasklog, verify
 from ccp.config import PREGATE_LANE, Config, lane_for
-from ccp.queue import (CCP_BIN, PLANE, QueueError, actor, git, integration_branch, lib, load_task_state, load_work,
-                       phase_move, runner_slots,
+from ccp.queue import (CCP_BIN, PLANE, QueueError, actor, git, integration_branch, integration_tip, lib,
+                       load_task_state, load_work, phase_move, runner_slots,
                        holder_teammate, root, task_meta)
 
 TEMPLATES = PLANE / "templates" / "prompts"
@@ -458,7 +458,7 @@ def recorded_proof(cfg: Config, q: Path, tid: str, head: str) -> dict[str, Any] 
     if not reviews or str(reviews[-1].get("opened_at") or "") > str(fixes[-1].get("opened_at") or ""):
         return None
     reviewed = str(reviews[-1].get("head") or "")
-    return reused_proof(proof, head, verify.fetched_tip(cfg, integration_branch(q)), reviewed)
+    return reused_proof(proof, head, integration_tip(cfg, integration_branch(q), fetch=True), reviewed)
 
 
 def reused_proof(proof: dict[str, Any], head: str, tip: str | None, reviewed: str) -> dict[str, Any] | None:
