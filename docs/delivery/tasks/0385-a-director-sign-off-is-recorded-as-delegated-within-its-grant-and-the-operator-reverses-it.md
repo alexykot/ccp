@@ -1,7 +1,7 @@
 ---
 task_id: 0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it
 title: A director sign-off is recorded as delegated, in one spelling and only within the grant at the integration tip; claim and close re-check it there, close refuses a task PR that changes what judges it, and the operator revokes a delegated sign-off, after a merge only with a follow-up task, with §3.5 signed
-status: pending
+status: done
 kind: feature
 depends_on: ["0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types"]
 spec_refs: ["S3", "S6", "S10", "S15", "S31"]
@@ -152,3 +152,5 @@ release and touches neither sign-off nor close; recorded as a clash, so the two 
 - Not covered by the task's list: an ADR file deleted by a PR is not named by `judging_changes`; `tasks next` does not apply the grant re-check (claim does).
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #474 head `a788283` (squash `ecddfa5`): APPROVE. Passed: spec-01, code-01, code-02, code-03, code-04, code-05. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it.json.
+
