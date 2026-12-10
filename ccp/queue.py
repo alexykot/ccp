@@ -260,6 +260,16 @@ def integration_branch(q: Path) -> str:
     return lib.binding_str(lib.binding_data(q), "integration_branch") or "main"
 
 
+def integration_tip(cfg: Config, integ: str, *, fetch: bool) -> str | None:
+    """The integration tip: the full sha of `origin/<integ>` in `cfg.root`, "" when it does not resolve. With
+    `fetch`, `origin`'s `<integ>` is fetched first and a failed fetch gives None; without it nothing is
+    fetched and the last-fetched ref is read (what a hook or a board reads, which never wait on the network)."""
+    if fetch and git(cfg.root, "fetch", "-q", "origin", integ).returncode != 0:
+        return None
+    at = git(cfg.root, "rev-parse", "--verify", "-q", f"origin/{integ}^{{commit}}")
+    return at.stdout.strip() if at.returncode == 0 else ""
+
+
 def emit(q: Path, cfg: Config, task_id: str, typ: str, op: str, payload: dict[str, Any],
          who: str | None = None, at: str | None = None) -> dict[str, Any]:
     """One event appended to the ledger, at `at` (an ISO time) when given, else now."""

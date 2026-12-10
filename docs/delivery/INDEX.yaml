@@ -1878,7 +1878,7 @@ tasks:
     depends_on: []
     path: tasks/0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract.md
   - id: 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision
-    status: pending
+    status: done
     title: One integration-tip resolver with an explicit fetch flag, which the worktree, verify and health resolvers and close's tip reads call, and plane.json loadable whole at a revision
     depends_on: []
     path: tasks/0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision.md

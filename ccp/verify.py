@@ -748,17 +748,6 @@ def skip_review(cfg: Config, queue: Path, task_id: str, head: str, pr: str | Non
     return rec, why
 
 
-def fetched_tip(cfg: Config, integ: str) -> str | None:
-    """`origin/<integ>`'s commit once `origin` is fetched: None when the fetch fails, "" when the branch does not
-    resolve."""
-    from ccp.queue import git  # noqa: PLC0415
-
-    if git(cfg.root, "fetch", "-q", "origin").returncode != 0:
-        return None
-    at = git(cfg.root, "rev-parse", "--verify", "-q", f"origin/{integ}^{{commit}}")
-    return at.stdout.strip() if at.returncode == 0 else ""
-
-
 def review_proof(cfg: Config, queue: Path, task_id: str, head: str,
                  pr: str | None) -> tuple[dict[str, Any] | None, str, str]:
     """§15.2: may a verify of `head` skip the review of the task's latest fix round? Only with plane.json
@@ -785,10 +774,10 @@ def review_proof(cfg: Config, queue: Path, task_id: str, head: str,
     lacks the option, is named as such, and the review stands either way."""
     from ccp import runs  # noqa: PLC0415
     from ccp.config import skip_rules_at  # noqa: PLC0415
-    from ccp.queue import integration_branch  # noqa: PLC0415
+    from ccp.queue import integration_branch, integration_tip  # noqa: PLC0415
 
     integ = integration_branch(queue)
-    tip = fetched_tip(cfg, integ)
+    tip = integration_tip(cfg, integ, fetch=True)
     if tip is None:
         return None, f"nothing is skipped: the fetch of origin/{integ} failed, so no skip rule was read", ""
     found, unread = skip_rules_at(cfg.root, tip, f"origin/{integ}") if tip else ({}, "")
