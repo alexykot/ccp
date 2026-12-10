@@ -1867,3 +1867,48 @@ tasks:
     title: Three functions only tests call and calibrate.model's unread cfg go, a --revert range of more than nine digits is refused with exit 2 instead of a traceback, and the telemetry and plugin design notes state what the receiver, the settings and the plugin do now, with no superseded rule, former location, removed key or wrong section
     depends_on: []
     path: tasks/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.md
+  - id: 0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor
+    status: pending
+    title: The write forms the SPEC gives the lead alone are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands, allowance continue and upgrade take and decline included, to any ACTOR but the lead's, and every command ccp prints for the lead to run carries the lead's ACTOR
+    depends_on: []
+    path: tasks/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.md
+  - id: 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract
+    status: pending
+    title: The question's verdict fold, the waits an answer clears and the open question statuses are ccp's, the answer and question files are checked against their contracts, and the idle hook takes the tasks it holds from ccp
+    depends_on: []
+    path: tasks/0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract.md
+  - id: 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision
+    status: pending
+    title: One integration-tip resolver with an explicit fetch flag, which the worktree, verify and health resolvers and close's tip reads call, and plane.json loadable whole at a revision
+    depends_on: []
+    path: tasks/0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision.md
+  - id: 0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json
+    status: pending
+    title: A runner being rotated writes its hand-off to progress/<task_id>/handoff.md, never work.json, and the verifier drafts its verdict at progress/<task_id>/verdict.json, with §10.2, §23.7 and the runner definition's lines signed
+    depends_on: []
+    path: tasks/0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json.md
+  - id: 0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch
+    status: pending
+    title: The harness questions ADR-0047's hook rests on are probed (headless by a plane script, the interactive ones as an operator checklist), and ccp chooses and records a headless child's session id before it launches it, with headless/ kept by the plane check and its §23.7 row signed
+    depends_on: []
+    path: tasks/0383-the-harness-probes-and-a-headless-child-s-session-id-recorded-before-its-launch.md
+  - id: 0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types
+    status: pending
+    title: The director seat - the plane.json director block read at the integration tip, the director actor limited to the records it may write, the session names, the teammate types that cannot message, and the relay and laundering rules, with §2, §3.1, §3.3, §3.7, §8.1, §9.3, §17.9 and §23.2 signed
+    depends_on: [0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor, 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision]
+    path: tasks/0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types.md
+  - id: 0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it
+    status: pending
+    title: A director sign-off is recorded as delegated, in one spelling and only within the grant at the integration tip; claim and close re-check it there, close refuses a task PR that changes what judges it, and the operator revokes a delegated sign-off, after a merge only with a follow-up task, with §3.5 signed
+    depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types]
+    path: tasks/0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it.md
+  - id: 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant
+    status: pending
+    title: In a product with a director, the lead forwards a gate (gate ask-director) or a spec question (needs_director) to the director first, records its decision or answer within the grant at the integration tip, and escalates to the operator what it cannot resolve; director is a wait reason, with §10.1's waits, §17.1-§17.10 and §23.2's reasons signed
+    depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract]
+    path: tasks/0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant.md
+  - id: 0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director
+    status: pending
+    title: In a product with a director, the director dispatches the operator's notices and records each with ccp notify sent --via director, its one write; --via director is refused to any other actor, the director may use no other --via and no other recording command, and the lead dispatches only while the director's session is not running, with §3.6 and §17.10's sender clauses signed
+    depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant]
+    path: tasks/0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director.md
