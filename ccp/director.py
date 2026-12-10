@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ccp import adr, config, queue, refs, tasklog
+from ccp import adr, config, lib, queue, refs, tasklog
 from ccp.config import Config
 from ccp.queue import QueueError
 
@@ -130,17 +130,48 @@ def at_rev(cfg: Config, rev: str) -> ScopeInputs:
     return ScopeInputs(cfg.root, sha, at.director, tuple(at.spec_paths), adr_dir, adrs, cfg.rel(cfg.tasks_dir), ids)
 
 
-def at_tip(cfg: Config, *, fetch: bool = True) -> ScopeInputs:
-    """§3.7: `at_rev` at the integration tip, `origin/<integration branch>` of the binding at QUEUE_ROOT, fetched
-    first unless `fetch` is false (a hook or the board reads the last-fetched ref). No tip (the fetch failed, or
-    the ref does not resolve) raises QueueError, exit 3."""
-    integ = queue.integration_branch(queue.root())
+def at_tip(cfg: Config, *, fetch: bool = True, queue_root: Path | None = None) -> ScopeInputs:
+    """§3.7: `at_rev` at the integration tip, `origin/<integration branch>` of the binding at QUEUE_ROOT (or at
+    `queue_root`, when the caller has it), fetched first unless `fetch` is false (a hook or the board reads the
+    last-fetched ref). No tip (the fetch failed, or the ref does not resolve) raises QueueError, exit 3."""
+    integ = queue.integration_branch(queue_root or queue.root())
     tip = queue.integration_tip(cfg, integ, fetch=fetch)
     if not tip:
         why = "could not be fetched" if tip is None else "does not resolve"
         raise QueueError(f"no integration tip: origin/{integ} {why}, so the director's grant cannot be read "
                          "(SPEC §3.7); fetch it and run this again", 3)
     return at_rev(cfg, tip)
+
+
+def product(q: Path) -> Config | None:
+    """The loaded plane.json of the product the binding at queue `q` names, or None when it names none. A plane.json
+    that does not load raises QueueError, exit 2: whether the product has a director cannot be told."""
+    try:
+        return lib.product_config(q, strict=True)
+    except Exception as e:  # noqa: BLE001  (a ConfigError or an unreadable file: the same refusal)
+        raise QueueError(f"the product's plane.json does not load ({e}): whether it has a director cannot be "
+                         "told", 2) from e
+
+
+def has_director(q: Path) -> bool:
+    """§2.7: the product of queue `q` has a director: its plane.json holds a `director` block."""
+    cfg = product(q)
+    return cfg is not None and cfg.director is not None
+
+
+def grant_for(q: Path, key: str) -> str:
+    """§3.7, D6a: the grant that lets the director use the authority `key` (`gates`, `spec_answers`) in the product
+    of queue `q`: the `director` block at the integration tip must have it on. No tip raises QueueError, exit 3; no
+    block or the authority off raises QueueError, exit 2, naming `director.<key>`."""
+    cfg = product(q)
+    if cfg is None:
+        raise QueueError(f"no product here (the binding names none): director.{key} cannot be read (SPEC §3.7)", 2)
+    at = at_tip(cfg, queue_root=q)
+    block = at.director
+    if block is None or block.get(key) is not True:
+        raise QueueError(f"director.{key} is not on in plane.json at the integration tip ({at.sha[:12]}): the "
+                         "director's grant does not cover it (SPEC §3.7)", 2)
+    return str(block["grant"])
 
 
 # ----------------------------------------------------------------------------- what a delegated sign-off needs

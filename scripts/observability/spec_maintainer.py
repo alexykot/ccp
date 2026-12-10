@@ -31,24 +31,27 @@ HERE = Path(__file__).resolve().parent
 
 sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package the ledger library lives in
 
-from ccp import refs  # noqa: E402  (the id shapes, §7)
+from ccp import director, refs  # noqa: E402  (the id shapes, §7; the director seat, §2.7)
+from ccp.queue import QueueError  # noqa: E402
 from ccp.lib import (  # noqa: E402
     ACTORS,
     ANSWER_CLEARS,
+    ESCALATING_VERDICTS,
     RUNNER,
     VERIFIER,
     append_event,
     apply_event,
     die,
+    escalated_to,
     events_path,
     fmt_dt,
+    fold_question,
     load_events,
     looks_like_secret,
     new_task_state,
     product_config,
     product_root,
     project_id,
-    question_fold,
     read_json,
     wait_writer_cmd,
     write_json,
@@ -162,7 +165,8 @@ def validate_answer(a: Any, qid: str, *, recorded: bool = False) -> list[str]:
     """§17.5: where an answer file breaks its contract, each message naming its field (`answer.<key>`, or `answer`
     for a missing key or a secret) and the form it expects. A new answer is held to
     contracts/question_answer.schema.json, plus what the contract cannot say: it answers question `qid`, its
-    reasoning (and a resolved ruling, a needs_operator question for the operator) is more than blanks, and nothing
+    reasoning (and a resolved ruling, a needs_operator question for the operator, a needs_director question for the
+    director) is more than blanks, and nothing
     in it looks like a secret. A `recorded` answer (the ledger holds it, `answer_recorded`) is held only to what
     `process` reads to act on it, so an answer file already in a queue reads as it did when it was recorded."""
     schema = contract("question_answer")
@@ -178,7 +182,8 @@ def validate_answer(a: Any, qid: str, *, recorded: bool = False) -> list[str]:
         return errs
     errs += [e for e in _question_id_errors(a, qid) if e not in errs]
     blank = [("reasoning", True), ("ruling", a.get("verdict") == "resolved"),
-             ("question_for_operator", a.get("verdict") == "needs_operator")]
+             ("question_for_operator", a.get("verdict") == "needs_operator"),
+             ("question_for_director", a.get("verdict") == "needs_director")]
     for key, asked in blank:
         v = a.get(key)
         if asked and isinstance(v, str) and v and not v.strip():
@@ -200,6 +205,47 @@ def answer_recorded(events: list[dict[str, Any]], qid: str, verdict: Any) -> boo
     return any(e.get("type") == "question" and e.get("op") == "answered"
                and (e.get("payload") or {}).get("question_id") == qid
                and (e.get("payload") or {}).get("verdict") == verdict for e in events)
+
+
+def director_refusals(root: Path, q: dict[str, Any], qid: str, ans: dict[str, Any],
+                      events: list[dict[str, Any]]) -> tuple[list[str], int]:
+    """§17.5, D6a: where a new answer asks for a director the product lacks or one the grant does not cover, as
+    (the messages, the exit code): `needs_director` needs a `director` block in plane.json (exit 2); an answer by
+    `director_via_maintainer` needs a question forwarded to the director (`escalated_to: director`, exit 2, as
+    `gate decide --by director` needs a `waiting_director` gate), `director.spec_answers` on the integration tip
+    (exit 2, naming the key; exit 3 when the tip cannot be read) and an `answer.grant` equal to the tip's `director.grant` (exit 2). An answer the
+    ledger records is read as it was: `needs_director` once `answered` holds it, a director's once
+    `resolved_by_director` does."""
+    try:
+        if ans.get("verdict") == "needs_director" and not answer_recorded(events, qid, "needs_director") \
+                and not director.has_director(root):
+            return ["answer.verdict: needs_director needs a director: plane.json holds no `director` block "
+                    "(SPEC §2.7); rewrite the answer as needs_operator"], 2
+        if ans.get("answered_by") == "director_via_maintainer" and not any(
+                e.get("type") == "question" and e.get("op") == "resolved_by_director"
+                and (e.get("payload") or {}).get("question_id") == qid for e in events):
+            if escalated_to(q) != "director":  # the director has the question only after `needs_director`
+                return [f"answer.answered_by: {ans.get('answered_by')} is not taken: the question is not forwarded to "
+                        "the director (needs_director); answer it as its status says"], 2
+            grant = director.grant_for(root, "spec_answers")
+            if ans.get("grant") != grant:  # the ledger records the grant the tip holds, not free text
+                return [f"answer.grant: {ans.get('grant')!r} is not the grant director.grant holds at the integration "
+                        "tip (SPEC §3.7); write it as plane.json gives it"], 2
+    except QueueError as e:
+        return [f"answer.answered_by: {e}" if ans.get("verdict") != "needs_director" else f"answer.verdict: {e}"], e.code
+    return [], 0
+
+
+def accepts(q: dict[str, Any], verdict: Any) -> bool:
+    """§17.5: whether `process` acts on an answer at `verdict` for question `q`: any answer to an open question; to an
+    escalated one, any but the verdict that escalated it (an escalated question is not sent back, so a question
+    escalated to the operator takes no `needs_director` either)."""
+    if q.get("status") == "open":
+        return True
+    if q.get("status") != "escalated":
+        return False
+    refused = ("needs_director",) if escalated_to(q) == "director" else tuple(ESCALATING_VERDICTS)
+    return verdict not in refused
 
 
 def fold_tasks(root: Path) -> dict[str, dict[str, Any]]:
@@ -311,8 +357,15 @@ def act_on_answer(root: Path, qp: Path, q: dict[str, Any], ans: dict[str, Any], 
             emit(root, pid, q["task_id"], actor, "question", "resolved_by_operator",
                  {"question_id": qid, "commit_sha": ans.get("commit_sha")})
 
+    if ans.get("answered_by") == "director_via_maintainer" and verdict == "resolved":  # D6a
+        seen = any(e.get("type") == "question" and e.get("op") == "resolved_by_director"
+                   and (e.get("payload") or {}).get("question_id") == qid for e in events)
+        if not seen:
+            emit(root, pid, q["task_id"], actor, "question", "resolved_by_director",
+                 {"question_id": qid, "commit_sha": ans.get("commit_sha"), "grant": ans.get("grant")})
+
     already = answer_recorded(events, qid, verdict)
-    q.update(question_fold(verdict))
+    fold_question(q, verdict)
     q["dispatch"] = "done"
     q["answer_ref"] = f"questions/{qid}.answer.json"
     save_question(qp, q)
@@ -344,6 +397,24 @@ def act_on_answer(root: Path, qp: Path, q: dict[str, Any], ans: dict[str, Any], 
                  "text": f"Spec question `{qid}` answered not_a_spec_question; seat decision: <record it>"},
             ]
         result["was_escalated"] = was_escalated
+    elif verdict == "needs_director":  # D2: forwarded to the director; the tasks wait on it, no §3.6 notice
+        moved = []
+        for tid in q.get("blocks") or []:
+            set_wait(root, "set", tid, "director", actor, pid, qid)
+            moved.append(tid)
+        result["waiting_on_director"] = moved
+        if not any(e.get("type") == "question" and e.get("op") == "forwarded_to_director"
+                   and (e.get("payload") or {}).get("question_id") == qid for e in events):
+            emit(root, pid, q["task_id"], actor, "question", "forwarded_to_director",
+                 {"question_id": qid, "blocks": list(q.get("blocks") or [])})
+        names = director.session_names(pid)
+        result["actions"].append({
+            "action": "wait_for_lead",
+            "detail": f"The design seat forwards it to the director (session {names['director']}). It rewrites the "
+                      "answer file when the director rules: `resolved` with `answered_by: director_via_maintainer` "
+                      "and the `grant`, or `needs_operator` when the director cannot resolve it; then run "
+                      f"spec-maintainer-ask.sh process {qid}. Skip ahead meanwhile.",
+        })
     else:  # needs_operator
         moved = []
         for tid in q.get("blocks") or []:
@@ -480,11 +551,14 @@ def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any
 
     # Answer already present (lead wrote it, operator rewrite, earlier call wrote it)?
     ans, errs = load_answer(root, qid)
+    code = 2
+    if ans is not None:  # D2, D6a: a director the product lacks, or one the grant at the tip does not cover
+        errs, code = director_refusals(root, q, qid, ans, load_events(events_path(root)))
     if errs:  # §17.5: a refused answer goes back to the lead; the question, its tasks' waits and the ledger stay
         result.update(outcome="answer_refused", errors=errs, actions=[refused_message_action(root, q, errs)])
-        return out(result, 2)
+        return out(result, code)
     if ans is not None:
-        if q.get("status") == "open" or (q.get("status") == "escalated" and ans["verdict"] != "needs_operator"):
+        if accepts(q, ans["verdict"]):
             result.update(act_on_answer(root, qp, q, ans, actor))
             result["outcome"] = "answered"
             return out(result)
@@ -494,7 +568,7 @@ def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any
                 result.update(act_on_answer(root, qp, q, ans, actor))
             result["outcome"] = "already_answered"
             return out(result)
-        result["outcome"] = "escalated_waiting_on_operator"
+        result["outcome"] = f"escalated_waiting_on_{escalated_to(q)}"
         return out(result)
     if q.get("status") != "open":
         result["outcome"] = f"nothing_to_do_status_{q.get('status')}"

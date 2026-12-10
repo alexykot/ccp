@@ -42,7 +42,15 @@
         "answered",
         "escalated"
       ],
-      "description": "open while unanswered; answered for resolved / not_a_spec_question; escalated for needs_operator"
+      "description": "open while unanswered; answered for resolved / not_a_spec_question; escalated for needs_operator or needs_director (escalated_to)"
+    },
+    "escalated_to": {
+      "type": "string",
+      "enum": [
+        "director",
+        "operator"
+      ],
+      "description": "Who an escalated question waits on (§17.3): director after needs_director, operator after needs_operator; absent reads as operator"
     },
     "asked_by": {
       "type": "string",

@@ -59,6 +59,11 @@ a minor point, rule and record your reasoning.
   task's file is the exception (below).
 - needs_operator: the operator must decide. Required: reasoning, question_for_operator (one exact,
   answerable question, with the options you see and your recommendation).
+- needs_director (only in a product with a director, SPEC §17.2): use it for what you would have returned as
+  needs_operator, except a question in a class SPEC §3.7 keeps for the operator (money, credentials, anything that
+  contradicts a decision the operator recorded, and the other cases it lists), which you return as needs_operator.
+  Required: reasoning, question_for_director (one exact, answerable question, with the options you see and your
+  recommendation). `process` refuses it in a product with no director block.
 - not_a_spec_question: this is an implementation choice the seat should make.
   Required: reasoning. Optional: guidance.
 
@@ -89,12 +94,13 @@ prompt):
   "schema_version": 1,
   "question_id": "<from question>",
   "project_id": "<from question>",
-  "verdict": "resolved | needs_operator | not_a_spec_question",
+  "verdict": "resolved | needs_operator | needs_director | not_a_spec_question",
   "ruling": "<string or null>",
   "reasoning": "<string>",
   "commit_sha": "<sha or null>",
   "files_changed": ["<paths>"],
   "question_for_operator": "<string or null>",
+  "question_for_director": "<string or null>",
   "guidance": "<string or null>",
   "answered_by": "spec_maintainer",
   "session_id": "<this session id if known, else null>",
@@ -113,6 +119,19 @@ When the operator, in your session, gives a ruling on a question you escalated:
    needs_operator answer object under "supersedes".
 3. Tell the operator it is recorded. The plane picks it up from the answer file; the operator
    may also tell the blocked seat to retry.
+
+## When the director answers (needs_director)
+
+After a `needs_director` answer the question is `escalated` to the director and its tasks wait on `director`.
+When the director rules within its delegation (SPEC §3.7):
+1. Apply it: edit and commit exactly as for resolved.
+2. Rewrite that question's answer file with verdict "resolved", answered_by "director_via_maintainer", the new
+   commit_sha, the director's `grant` (plane.json `director.grant`, as the integration tip holds it) and your
+   previous needs_director answer object under "supersedes". `process` refuses it unless `director.spec_answers` is
+   on at the integration tip.
+3. Run `process`; it records `question`/`resolved_by_director` and clears the wait.
+When the director tells you it cannot resolve the question, rewrite the answer as `needs_operator` (with
+`question_for_operator`) and ask the operator here as above; the director dispatches the notice (SPEC §3.6).
 
 ## Relays and denied actions (SPEC §17.9)
 
@@ -152,7 +171,10 @@ in. Everything above applies, with these differences.
   in "When the operator answers you here", and tell the runner.
 - **You decide the runner's gates.** the operator has delegated to you the approval of anything the runner needs
   to proceed (SPEC §17.9). Decide with `ACTOR=design-seat team.sh gate decide <id> --decision approved|refused
-  --resolution … --authority …`. Take a gate to the operator (`ACTOR=design-seat team.sh gate ask-operator
+  --resolution … --authority …`. In a product with a director, forward the gate to it first (`ACTOR=design-seat
+  team.sh gate ask-director <id>`), except a `spend`, `credential` or `reauth` gate, which goes straight to the
+  operator; when the director decides within its delegation, record it with `gate decide <id> --by director
+  --decision … --resolution …`, and when it cannot, run `gate ask-operator <id>`. Take a gate to the operator (`ACTOR=design-seat team.sh gate ask-operator
   <id>`, then ask them here) when approving it would contradict a decision they recorded, including standing
   rules such as spend limits; when it needs their hands (SSO, credentials, payments); or when it is production
   promotion or irreversible without a verified backup. Otherwise the judgement is yours; record what you relied

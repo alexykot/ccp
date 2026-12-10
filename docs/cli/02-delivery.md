@@ -95,7 +95,7 @@ Each takes the PR number, never the current branch's PR; open names the pushed b
 | `team.sh runner scope --add <id>` (also `--remove <ids>`) | lead (needs `ACTOR=design-seat`) | §10.2 |
 | `team.sh runner status` | lead | §10.2 |
 | `team.sh gate open\|status …` | runner, lead | §17.9 (open a gate, and its status) |
-| `team.sh gate decide\|ask-operator <id> …` | lead (needs `ACTOR=design-seat`) | §17.9, §3.6 (decide a gate, or take it to the operator) |
+| `team.sh gate decide\|ask-director\|ask-operator <id> …` | lead (needs `ACTOR=design-seat`) | §17.9, §3.6 (decide a gate, forward it to the director, or take it to the operator; `decide … --by director` records the director's decision within its grant) |
 
 ## Spec questions (`scripts/spec-maintainer-ask.sh`)
 

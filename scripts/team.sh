@@ -25,10 +25,12 @@
 #   team.sh runner bind --name NAME --as SLOT                 the name the Agent result gave that slot
 #   team.sh runner rotate|stop --slot SLOT [--drain]          one runner; stop with no slot: all of them
 #   team.sh gate decide <id> --decision approved|refused --resolution TEXT --authority TEXT [--by ...]
+#   team.sh gate decide <id> --by director --decision approved|refused --resolution TEXT   after ask-director, within the grant
+#   team.sh gate ask-director <id>                               a product with a director: forward the gate to it first
 #   team.sh gate ask-operator <id>                               the design seat takes it to the operator
 # Runner:
 #   team.sh gate open --task-id ID --class CLASS --brief TEXT [--ask CMD] [--standing REF]
-#   team.sh gate status <id>        exit 0 approved, 3 open / waiting on the operator, 4 refused
+#   team.sh gate status <id>        exit 0 approved, 3 open / waiting on the director or the operator, 4 refused
 #   team.sh gate list [--open]
 #
 # Prints one JSON object; `actions` lists what the seat must still do itself (spawn, message).

@@ -139,6 +139,7 @@
         "steerer",
         "spec_maintainer",
         "design_seat",
+        "director",
         "runner",
         "null-class",
         "operator_step",

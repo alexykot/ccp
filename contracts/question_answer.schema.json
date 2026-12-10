@@ -32,6 +32,7 @@
       "enum": [
         "resolved",
         "needs_operator",
+        "needs_director",
         "not_a_spec_question"
       ]
     },
@@ -64,6 +65,12 @@
         "null"
       ]
     },
+    "question_for_director": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
     "guidance": {
       "type": [
         "string",
@@ -74,6 +81,7 @@
       "type": "string",
       "enum": [
         "spec_maintainer",
+        "director_via_maintainer",
         "operator_via_maintainer"
       ]
     },
@@ -101,6 +109,13 @@
         "seat"
       ],
       "description": "seat = copied unchanged from the Claude JSON result because the file was missing (§17.3 step 7)"
+    },
+    "grant": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Where and when the operator delegated the authority the director answered under: plane.json director.grant at the integration tip (§3.7, §17.5)"
     }
   },
   "allOf": [
@@ -158,6 +173,28 @@
     {
       "if": {
         "properties": {
+          "verdict": {
+            "enum": [
+              "needs_director"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "question_for_director"
+        ],
+        "properties": {
+          "question_for_director": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
           "answered_by": {
             "enum": [
               "operator_via_maintainer"
@@ -172,6 +209,31 @@
         "properties": {
           "supersedes": {
             "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "answered_by": {
+            "enum": [
+              "director_via_maintainer"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "grant"
+        ],
+        "properties": {
+          "verdict": {
+            "const": "resolved"
+          },
+          "grant": {
+            "type": "string",
+            "minLength": 1
           }
         }
       }

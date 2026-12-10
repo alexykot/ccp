@@ -91,6 +91,8 @@
         "answered",
         "escalated",
         "resolved_by_operator",
+        "forwarded_to_director",
+        "resolved_by_director",
         "rebound",
         "opened",
         "decided",

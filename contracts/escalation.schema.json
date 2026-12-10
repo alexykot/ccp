@@ -44,7 +44,8 @@
         "runner",
         "spec_steerer",
         "operator",
-        "design_seat"
+        "design_seat",
+        "director"
       ]
     },
     "brief": {
@@ -55,6 +56,7 @@
       "enum": [
         "open",
         "answered",
+        "waiting_director",
         "waiting_operator",
         "closed"
       ]
@@ -98,6 +100,7 @@
       ],
       "enum": [
         "design_seat",
+        "director_via_design_seat",
         "operator_via_design_seat",
         "standing",
         null

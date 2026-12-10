@@ -56,7 +56,8 @@ class TheGuard(unittest.TestCase):
         self.assertEqual(len(set(lib.LEAD_ONLY_COMMANDS)), len(lib.LEAD_ONLY))
         self.assertEqual({c for c, _ in lib.LEAD_ONLY}, {
             "ccp tasks sign-off", "ccp tasks ruling", "ccp tasks follow-up", "ccp tasks prefer", "ccp tasks hold",
-            "team.sh gate decide", "team.sh gate ask-operator", "team.sh runner spawn", "team.sh runner bind",
+            "team.sh gate decide", "team.sh gate ask-director", "team.sh gate ask-operator",
+            "team.sh runner spawn", "team.sh runner bind",
             "team.sh runner scope", "team.sh runner rotate", "team.sh runner stop", "ccp allowance continue",
             "ccp upgrade take", "ccp upgrade decline"})
         for command in lib.LEAD_ONLY_COMMANDS:
@@ -228,7 +229,7 @@ def refusal(command: str) -> tuple[str, str]:
 
 
 class TeamLeadForms(TeamCase):
-    """`team.sh`'s lead forms (`lib.LEAD_ONLY`: gate decide and ask-operator; runner spawn without --dry-run, bind,
+    """`team.sh`'s lead forms (`lib.LEAD_ONLY`: gate decide, ask-director and ask-operator; runner spawn without --dry-run, bind,
     scope, rotate, stop, on the single-runner and the slots paths) refuse every `ACTOR` but the lead's, exit 2, with
     nothing in the queue or the product written; the runner's gate forms and the reads need no `ACTOR`."""
 
@@ -257,6 +258,7 @@ class TeamLeadForms(TeamCase):
     def test_gate_decide_and_ask_operator_refuse_an_unset_wrong_or_unknown_actor(self):
         eid = self.gate()
         self.assert_refused("gate", "decide", eid, "--decision", "approved", "--resolution", "ok", "--authority", "a rule")
+        self.assert_refused("gate", "ask-director", eid)
         self.assert_refused("gate", "ask-operator", eid)
         self.assertEqual(self.team("gate", "status", eid)[1]["status"], "open")
 
