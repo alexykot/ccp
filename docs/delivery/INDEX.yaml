@@ -1868,7 +1868,7 @@ tasks:
     depends_on: []
     path: tasks/0378-test-only-functions-and-an-unread-parameter-go-revert-ranges-are-bounded-and-the-telemetry-and-plugin-notes-state-what-is.md
   - id: 0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor
-    status: pending
+    status: done
     title: The write forms the SPEC gives the lead alone are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands, allowance continue and upgrade take and decline included, to any ACTOR but the lead's, and every command ccp prints for the lead to run carries the lead's ACTOR
     depends_on: []
     path: tasks/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.md

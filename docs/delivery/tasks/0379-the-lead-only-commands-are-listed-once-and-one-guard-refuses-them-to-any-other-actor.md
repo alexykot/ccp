@@ -1,7 +1,7 @@
 ---
 task_id: 0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor
 title: The write forms the SPEC gives the lead alone are listed once in ccp, and one guard refuses each of them, team.sh's gate and runner commands, allowance continue and upgrade take and decline included, to any ACTOR but the lead's, and every command ccp prints for the lead to run carries the lead's ACTOR
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S10", "S17", "S25", "S29"]
@@ -208,3 +208,5 @@ release and touches no guard; recorded as a clash, so the two run one at a time.
   a printed command now pin it with the prefix.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #469 head `43a3662` (close's catch-up of the approved `76f6ec2`, gate run st-20261210T144152Z-be0fd5) (squash `2c7afcf`): APPROVE. Passed: code-01, code-02, code-03, code-04, code-05, doc-01. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor.json.
+
