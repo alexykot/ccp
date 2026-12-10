@@ -98,6 +98,7 @@ class ScopeInputs:
     adr_dir: str | None
     adrs: dict[int, dict[str, Any]] = field(default_factory=dict)
     tasks_dir: str = "docs/delivery/tasks"
+    ids: refs.Ids = refs.DEFAULT
 
     def task(self, task_id: str) -> dict[str, Any] | None:
         """The task file `<tasks_dir>/<task_id>.md` at `sha`: its `TASK_KEYS` (`review_point` a string or None,
@@ -121,10 +122,12 @@ def at_rev(cfg: Config, rev: str) -> ScopeInputs:
                          "(SPEC §3.7)", 3)
     at = config.load_at(cfg.root, sha)
     if at is None:  # no plane.json at that commit: no block, the defaults
-        return ScopeInputs(cfg.root, sha, None, config.SPEC_PATHS_DEFAULT, None, {}, cfg.rel(cfg.tasks_dir))
+        return ScopeInputs(cfg.root, sha, None, config.SPEC_PATHS_DEFAULT, None, {}, cfg.rel(cfg.tasks_dir),
+                           refs.ids(cfg))
     adr_dir = str(at.adr["dir"]) if at.adr is not None else None
-    adrs = _adrs_at(cfg.root, sha, adr_dir, refs.ids(at)) if adr_dir is not None else {}
-    return ScopeInputs(cfg.root, sha, at.director, tuple(at.spec_paths), adr_dir, adrs, cfg.rel(cfg.tasks_dir))
+    ids = refs.ids(at)
+    adrs = _adrs_at(cfg.root, sha, adr_dir, ids) if adr_dir is not None else {}
+    return ScopeInputs(cfg.root, sha, at.director, tuple(at.spec_paths), adr_dir, adrs, cfg.rel(cfg.tasks_dir), ids)
 
 
 def at_tip(cfg: Config, *, fetch: bool = True) -> ScopeInputs:
@@ -138,3 +141,141 @@ def at_tip(cfg: Config, *, fetch: bool = True) -> ScopeInputs:
         raise QueueError(f"no integration tip: origin/{integ} {why}, so the director's grant cannot be read "
                          "(SPEC §3.7); fetch it and run this again", 3)
     return at_rev(cfg, tip)
+
+
+# ----------------------------------------------------------------------------- what a delegated sign-off needs
+
+def delegated(sign_off: dict[str, Any]) -> bool:
+    """§3.5: whether a recorded sign-off (a `queue.sign_offs` entry) is the director's, given within its delegation:
+    it carries `delegated_from`, or it was recorded `--by director` (the one spelling, §3.5)."""
+    return bool(sign_off.get("delegated_from")) or str(sign_off.get("by") or "").strip().lower() == "director"
+
+
+def names_spec(inp: ScopeInputs, path: str) -> bool:
+    """§3.5: whether `path` names a SPEC file at `inp` (an entry of its `spec_paths`, or under one ending in `/`)."""
+    return tasklog._names_spec(path, list(inp.spec_paths))
+
+
+def spec_changing(inp: ScopeInputs, task: dict[str, Any], files: tuple[str, ...] | list[str] = (),
+                  beyond: bool = False) -> list[str]:
+    """§3.7, ADR-0047 L6: what shows that the task's text changes the SPEC, [] when nothing does: a `paths` entry that
+    names a `spec_paths` entry; with the PR's changed `files`, one that does; with `beyond`, the latest verdict
+    listing `spec_beyond_intent`."""
+    out = [f"paths {p}" for p in task["paths"] if names_spec(inp, str(p))]
+    out += [f"diff {f}" for f in files if names_spec(inp, str(f))]
+    return out + (["the verdict's spec_beyond_intent"] if beyond else [])
+
+
+def cited_adrs(inp: ScopeInputs, task: dict[str, Any]) -> list[tuple[int, dict[str, Any], bool]]:
+    """The ADRs at `inp` that the task's `adr_refs` name, one tuple per ref that names one: its number, its keys, and
+    whether the ref cites one of its decisions (not the ADR whole, or a section)."""
+    out: list[tuple[int, dict[str, Any], bool]] = []
+    for ref in task["adr_refs"]:
+        r = inp.ids.parse_adr_ref(ref)
+        if r is not None and r.number in inp.adrs:
+            out.append((r.number, inp.adrs[r.number], r.decision is not None))
+    return out
+
+
+def operator_adr_cited(inp: ScopeInputs, task: dict[str, Any]) -> bool:
+    """§3.7, ADR-0047 L1, L6: whether the task's `adr_refs` cite a decision of an `accepted` ADR whose `deciders` is not
+    `director (delegated)`. A ref to the ADR whole, or to a section, cites no decision."""
+    return any(dec and str(meta.get("status") or "").strip().lower() == "accepted" and adr.operator_accepted(meta)
+               for _, meta, dec in cited_adrs(inp, task))
+
+
+def grant_gap(inp: ScopeInputs, tid: str, stage: str, files: tuple[str, ...] | list[str] = (),
+              beyond: bool = False) -> str | None:
+    """§3.5, §3.7: why the grant at `inp` (the integration tip) does not cover the director's sign-off at `stage` on task
+    `tid`, naming the key, or None when it does: no `director` block; `director.sign_off` without the stage;
+    `director.review_points`, when set, without the task's review point; SPEC-changing text (`spec_changing`)
+    whose `adr_refs` cite no operator-accepted decision (`operator_adr_cited`). `files` and `beyond` are what a
+    build sign-off and close add to the task's `paths`."""
+    d = inp.director
+    if d is None:
+        return "plane.json has no `director` block at the integration tip"
+    if stage not in (d.get("sign_off") or []):
+        return f"`director.sign_off` does not list {stage} (it lists {', '.join(d.get('sign_off') or []) or 'none'})"
+    task = inp.task(tid)
+    if task is None:
+        return (f"{tid} is not in the task log at the integration tip, so its review_point, paths and adr_refs "
+                "cannot be read")
+    points = d.get("review_points") or []
+    if points and task["review_point"] not in points:
+        return (f"`director.review_points` ({', '.join(points)}) does not name the task's review_point "
+                f"({task['review_point'] or 'none'})")
+    if (shown := spec_changing(inp, task, files, beyond)) and not operator_adr_cited(inp, task):
+        return (f"the task changes SPEC text ({'; '.join(shown[:3])}) and its `adr_refs` cite no decision of an "
+                "ADR the operator accepted (`deciders` not `director (delegated)`)")
+    return None
+
+
+# ----------------------------------------------------------------------------- what judges a task, between revisions
+
+def _decision_states(meta: dict[str, Any]) -> dict[str, str]:
+    """An ADR's frontmatter `decisions` as {decision id: state}; an entry that does not parse is left out."""
+    out: dict[str, str] = {}
+    for d in meta.get("decisions") or []:
+        got = adr.parse_decision(d)
+        if got:
+            out[got["id"]] = got["state"]
+    return out
+
+
+def judging_changes(old: ScopeInputs, new: ScopeInputs) -> list[str]:
+    """§3.7, ADR-0047 L2: each change between two revisions that changes what judges a task, named by its key, in this
+    order: `director` (the block), `spec_paths`, `adr.dir`; then, per ADR by number, an existing ADR's `status`,
+    `deciders`, `amends`, `supersedes` or `review_points` (`ADR <n> <key>`), an added `retired` entry in, or a set
+    `superseded_by` on, one that `adr.operator_accepted` holds (`ADR <n> decisions retired D<id>`, `ADR <n>
+    superseded_by`), and an added ADR whose `status` is not `proposed` (`ADR <n> added as <status>`). A decision
+    moved to `built` is not a change, and neither is a list in another order."""
+    out = [k for k, a, b in (("director", old.director, new.director),
+                             ("spec_paths", sorted(old.spec_paths), sorted(new.spec_paths)),
+                             ("adr.dir", old.adr_dir, new.adr_dir)) if a != b]
+    for n in sorted(new.adrs):
+        b = new.adrs[n]
+        a = old.adrs.get(n)
+        if a is None:
+            status = str(b.get("status") or "").strip().lower()
+            if status != "proposed":
+                out.append(f"ADR {n} added as {status or 'no status'}")
+            continue
+        for key in ("status", "deciders", "amends", "supersedes", "review_points"):
+            x, y = a.get(key), b.get(key)
+            if (sorted(x or []) != sorted(y or [])) if key in ADR_LIST_KEYS else (x != y):
+                out.append(f"ADR {n} {key}")
+        if adr.operator_accepted(a):
+            was, now = _decision_states(a), _decision_states(b)
+            out += [f"ADR {n} decisions retired D{d}" for d, st in now.items()
+                    if st == "retired" and was.get(d) != "retired"]
+            if set(b.get("superseded_by") or []) - set(a.get("superseded_by") or []):
+                out.append(f"ADR {n} superseded_by")
+    return out
+
+
+def close_refusals(old: ScopeInputs, new: ScopeInputs, tip: ScopeInputs, tid: str,
+                   signs: dict[str, dict[str, Any]], files: list[str]) -> list[str]:
+    """§3.5, §3.7, ADR-0047 D4: why close refuses the task's PR in a product with a director: what it changes of what
+    judges it (`judging_changes(old, new)`: `old` the revision the PR branched from, the tip when its head holds
+    it, `new` the PR head), the `director` block, `spec_paths` or `adr.dir` without a `brief` sign-off the operator
+    gave, any other change it names, and a diff over a `spec_paths` entry on delegated authority with neither an
+    operator sign-off nor an operator-accepted ADR cited. `signs` are the task's sign-offs that hold
+    (`queue.sign_offs`), `files` the PR's changed paths; the task's `adr_refs` and the ADRs are read at `tip`."""
+    out: list[str] = []
+    changes = judging_changes(old, new)
+    operator_signed = {s for s, v in signs.items() if not delegated(v)}
+    block = [c for c in changes if c in ("director", "spec_paths", "adr.dir")]
+    if block and "brief" not in operator_signed:
+        out.append(f"the PR changes {', '.join(f'`{c}`' for c in block)}, which judges what a director may sign, and "
+                   f"{tid} carries no `brief` sign-off the operator gave (a director's does not count)")
+    out += [f"the PR changes {c}: that changes only on the lead's record path, never in a task"
+            for c in changes if c not in ("director", "spec_paths", "adr.dir")]
+    task = tip.task(tid)
+    if task is not None and any(names_spec(tip, f) for f in files):
+        cited = cited_adrs(tip, task)
+        delegated_adrs = bool(cited) and not any(adr.operator_accepted(m) for _, m, _ in cited)
+        if (any(delegated(v) for v in signs.values()) or delegated_adrs) and not operator_signed \
+                and not operator_adr_cited(tip, task):
+            out.append("the PR's diff touches a SPEC file (`spec_paths`) on delegated authority, and the task has no "
+                       "sign-off the operator gave and cites no decision of an ADR the operator accepted")
+    return out

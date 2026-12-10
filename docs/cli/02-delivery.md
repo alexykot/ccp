@@ -18,7 +18,8 @@ argument takes the full id or its number.
 | `ccp tasks close <id> --pr N [--summary "…"]` | runner | §10.5, §15.5, §16.5 (close a merged task) |
 | `ccp tasks prefer [<id>… [--reason "…"] \| --clear]` | lead (writes need `ACTOR=design-seat`) | §10.4 |
 | `ccp tasks hold [<id> [--reason "…"] \| --clear <id>]` | lead (writes need `ACTOR=design-seat`) | §10.4 |
-| `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief\|build] [--head\|--from <sha>] [--at <date>]` | lead (needs `ACTOR=design-seat`) | §3.5, §10.5 |
+| `ccp tasks sign-off <id> --by <who> --words "…" [--stage brief\|build] [--head\|--from <sha>] [--at <date>]` | lead (needs `ACTOR=design-seat`) | §3.5, §10.5 (`--by director` records the director's sign-off as delegated, within its grant at the integration tip, §3.7) |
+| `ccp tasks sign-off <id> --revoke --stage brief\|build --by operator --words "…" [--follow-up <task_id>]` | lead, on the operator's own word (needs `ACTOR=design-seat`) | §3.5 (revoke a delegated sign-off; a done task needs a pending `--follow-up` at the integration tip) |
 | `ccp tasks ruling <id> --words "…" [--check <dod_check_id>]` | lead (needs `ACTOR=design-seat`) | §17.5, §15.4 |
 | `ccp tasks follow-up <run_id>#<n> (--task <id> \| --proposal <id> \| --drop "<reason>")` | lead (needs `ACTOR=design-seat`) | §13.4, ADR-0044 D2 (run again, it replaces the outcome) |
 | `ccp tasks follow-ups [--open] [--json]` | lead | §13.4, ADR-0044 D4 (list the follow-ups) |

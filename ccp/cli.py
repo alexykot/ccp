@@ -782,7 +782,8 @@ def _lifecycle(cfg: config.Config, a: argparse.Namespace):
     if a.cmd == "release":
         return lifecycle.release(cfg, a.task, (a.reason or "").strip(), a.keep_branch)
     if a.cmd == "sign-off":
-        return lifecycle.sign_off(cfg, a.task, a.stage, a.by or "", a.words or "", a.head, a.at)
+        return lifecycle.sign_off(cfg, a.task, a.stage, a.by or "", a.words or "", a.head, a.at, a.revoke,
+                                  a.follow_up)
     if a.cmd == "ruling":
         return lifecycle.ruling(cfg, a.task, a.words or "", a.check)
     if a.cmd == "follow-up":
@@ -1271,15 +1272,23 @@ def build_parser() -> argparse.ArgumentParser:
     p = t.add_parser("sign-off", help="the lead records the operator's sign-off on a task that declares sign_off: "
                                       "who, the words and the head it covers, in the ledger. claim needs a brief "
                                       "one; close needs every declared one, a build one at the head it merges "
-                                      "(SPEC §3.5)")
+                                      "(SPEC §3.5). `--by director` records the director's, as delegated and within its "
+                                      "grant at the integration tip (§3.7); `--revoke` records the operator's "
+                                      "reversal of a delegated one")
     p.add_argument("task", help="task id or NNNN")
-    p.add_argument("--stage", choices=("brief", "build"), help="which sign-off (default: the one the task declares)")
-    p.add_argument("--by", required=True, help="who signed: the operator's id")
+    p.add_argument("--stage", choices=("brief", "build"), help="which sign-off (default: the one the task declares; "
+                                                               "required with --revoke)")
+    p.add_argument("--by", required=True, help="who signed: the operator's id, or `director` (its one spelling); "
+                                               "`operator` with --revoke")
     p.add_argument("--words", required=True, help="what they signed with, one line")
     p.add_argument("--head", "--from", dest="head", help="the commit it covers (default: brief, the task file's last "
                                                        "commit; build, the verified head)")
     p.add_argument("--at", help="when the operator gave a sign-off that could not be recorded then (YYYY-MM-DD, a "
                                 "UTC date, or an RFC 3339 time with its offset): kept as signed_at")
+    p.add_argument("--revoke", action="store_true", help="revoke the stage's delegated sign-off, on the operator's own "
+                                                         "word: `--stage S --by operator --words ...`")
+    p.add_argument("--follow-up", dest="follow_up", metavar="TASK_ID", help="with --revoke, for a done task: the pending "
+                   "task in the task log at the integration tip that changes what the revoked text allowed")
     p.set_defaults(fn=life)
     p = t.add_parser("ruling", help="the lead records a ruling it gave a runner by message, in the ledger: its id "
                                     "`<task_id>-r<n>` (printed) is what a verdict cites as the ruling of a check "
