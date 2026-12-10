@@ -117,7 +117,10 @@ class TheAnswerFile(unittest.TestCase):
                  "raised_by": lib.RUNNER, "status": "open", "dispatch": "pending", "answer_ref": None,
                  "asked_at": "2026-12-10T11:00:00Z", "updated_at": "2026-12-10T11:00:00Z"}
         self.assertEqual(sm.validate_question(built), [])
-        self.assertTrue(sm.validate_question({**built, "class": "implementation"}))
+        errs = sm.validate_question({**built, "class": "implementation"})
+        self.assertEqual([e.split(":")[0] for e in errs], ["question.class"])  # once, though both clauses ask it
+        self.assertEqual([e.split(":")[0] for e in sm.validate_question({**built, "status": "closed"})],
+                         ["question.status"])
         # An id the contract asks no spec-question keys of: what it cannot say is still refused.
         other = {k: v for k, v in built.items() if k not in ("route", "raised_by", "blocks", "dispatch")}
         other.update({"question_id": "q-1", "class": "implementation"})
