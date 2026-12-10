@@ -16,7 +16,7 @@ command follows are in the SPEC, not here.
 | `ccp usage --system [--since DATE] [--json]` | lead | §24.3 (the system sink by cwd and day) |
 | `ccp usage --by-model [--seat SEAT] [--json]` | lead | §2.4 (one seat's tasks compared by model, `implementer` by default) |
 | `ccp allowance status [--sample]` | any seat | §25.3 (the allowance state) |
-| `ccp allowance continue --to <percent> --reason "<the operator's words>"` | lead | §25.3 (record the operator's decision past the checkpoint) |
+| `ccp allowance continue --to <percent> --reason "<the operator's words>"` | lead (needs `ACTOR=design-seat`) | §25.3 (record the operator's decision past the checkpoint) |
 | `ccp allowance session-wake [--sample] [--armed] [--fire]` | lead | §25.4 (the session wake) |
 | `ccp tasks estimate ID [--baseline] [--force] [--dry-run] [--json] [--print-prompt ID]` | lead | §26.3 (estimate one task) |
 | `ccp tasks estimate --all [--baseline] [--max N] [--detach]` | lead | §26.3 (estimate every task that needs it) |

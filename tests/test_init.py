@@ -798,7 +798,7 @@ class OneBinding(InitCase):
         self.git("commit", "-q", "--allow-empty", "-m", "base")
         self.git("push", "-q", "origin", "HEAD:main")
         r = subprocess.run(["bash", str(TEAM), "runner", "spawn", "--scope", "0001-a"], capture_output=True,
-                           text=True, env={**self.env, "QUEUE_ROOT": str(self.queue)})
+                           text=True, env={**self.env, "QUEUE_ROOT": str(self.queue), "ACTOR": lib.LEAD})
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["actions"][0]["name"], "runner")
         self.assertIn("runner.name is removed and ignored", r.stderr)

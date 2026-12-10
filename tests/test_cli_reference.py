@@ -12,7 +12,7 @@ import unittest
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ccp import cli
+from ccp import cli, lib
 from tests.helpers import PLANE_ROOT
 
 DOCS = PLANE_ROOT / "docs" / "cli"
@@ -172,6 +172,25 @@ def strip_action(root: Node, path: tuple[str, ...]) -> tuple[str, ...]:
     return path[:-1] if node.actions and path[-1:] and path[-1] in node.actions else path
 
 
+# A lead-only form's command, as `lib.LEAD_ONLY` writes it: the program, a word, and a word or an alternation of them.
+LEAD_FORM = re.compile(r"^((?:ccp|team\.sh) [a-z][a-z-]*) ([a-z][a-z-]*(?:\|[a-z][a-z-]*)*)")
+
+
+def lead_only_rows(docs: Path) -> set[str]:
+    """E27: the commands the docs' table rows give the lead alone: each row whose Who cell holds `ACTOR=<lead>`, the
+    commands its first cell's spans name, an alternation expanded."""
+    found: set[str] = set()
+    for path in sorted(docs.glob("*.md")):
+        for line in path.read_text().splitlines():
+            cells = [c.strip() for c in re.split(r"(?<!\\)\|", line)[1:-1]] if line.startswith("|") else []
+            if len(cells) < 2 or f"ACTOR={lib.LEAD}" not in cells[1]:
+                continue
+            for span in SPAN.findall(cells[0].replace("\\|", "|")):
+                if m := LEAD_FORM.match(span):
+                    found |= {f"{m.group(1)} {w}" for w in m.group(2).split("|")}
+    return found
+
+
 def module_docstrings() -> list[tuple[Path, str]]:
     """Each ccp module's docstring, as written."""
     paths = sorted([*(PLANE_ROOT / "ccp").glob("*.py"), *(PLANE_ROOT / "ccp" / "doclang").glob("*.py")])
@@ -181,6 +200,9 @@ def module_docstrings() -> list[tuple[Path, str]]:
 class CliReference(unittest.TestCase):
     def test_the_docs_hold_the_parsers_commands_and_flags_and_no_others(self):
         self.assertEqual(problems_of(DOCS), [])
+
+    def test_the_who_column_names_exactly_the_lead_only_forms(self):
+        self.assertEqual(lead_only_rows(DOCS), set(lib.LEAD_ONLY_COMMANDS))
 
     def test_no_module_docstring_carries_a_usage_line(self):
         found = []

@@ -93,13 +93,13 @@ def rotation_due(q: Path, slot: str, w: dict[str, Any] | None = None) -> dict[st
         rec = slots[slot]
         done = _tasks_done(rec.get("tasks_done"), f"runners.{slot}.tasks_done")
         rotated = bool(rec.get("rotated_at"))
-        cmd = f"team.sh runner rotate --slot {slot}"
+        cmd = lib.lead_command(f"team.sh runner rotate --slot {slot}")
     else:
         slot = str(w.get("runner") or "") or runner_teammate(q)
         done = _tasks_done(w.get("runner_tasks_done"), "runner_tasks_done")
         rotated = (bool(w.get("runner_rotated_at"))
                    and str(w.get("runner_rotated_at")) >= str(w.get("runner_spawned_at") or ""))
-        cmd = "team.sh runner rotate"
+        cmd = lib.lead_command("team.sh runner rotate")
     if rotated:
         return None
     after = rotation_knobs()
@@ -121,17 +121,17 @@ def rotation_step_left(w: dict[str, Any], slot: str) -> dict[str, Any] | None:
         if rec is None:
             return None
         if rec.get("rotated_at"):
-            return {"slot": slot, "step": "spawn", "cmd": f"team.sh runner spawn --slot {slot}"}
+            return {"slot": slot, "step": "spawn", "cmd": lib.lead_command(f"team.sh runner spawn --slot {slot}")}
         if rec.get("bind_pending"):
-            return {"slot": slot, "step": "bind", "cmd": f"team.sh runner bind --name <name> --as {slot}"}
+            return {"slot": slot, "step": "bind", "cmd": lib.lead_command(f"team.sh runner bind --name <name> --as {slot}")}
         return None
     rot, spawned = str(w.get("runner_rotated_at") or ""), str(w.get("runner_spawned_at") or "")
     one = str(w.get("runner") or "") or slot
     # a spawn in the rotation's own second leaves the two stamps equal: the pending bind says it respawned
     if rot and (rot > spawned or (rot == spawned and not w.get("runner_bind_pending"))):
-        return {"slot": one, "step": "spawn", "cmd": "team.sh runner spawn"}
+        return {"slot": one, "step": "spawn", "cmd": lib.lead_command("team.sh runner spawn")}
     if w.get("runner_bind_pending"):
-        return {"slot": one, "step": "bind", "cmd": "team.sh runner bind --name <name>"}
+        return {"slot": one, "step": "bind", "cmd": lib.lead_command("team.sh runner bind --name <name>")}
     return None
 
 
@@ -324,7 +324,7 @@ def prefer(cfg: Config, tasks: list[str], reason: str, clear: bool) -> dict[str,
         return {"ok": True, "next_tasks": _preference(w)}
     if tasks and clear:
         raise QueueError("give tasks to prefer, or --clear, not both")
-    who = lead_actor("a preference")
+    who = lead_actor("ccp tasks prefer")
     if clear:
         was = _preference(w)
         if was:
@@ -344,7 +344,7 @@ def prefer(cfg: Config, tasks: list[str], reason: str, clear: bool) -> dict[str,
             raise QueueError(f"{tid} is {state} in its task file: only a pending task can be preferred")
         if state == "out of scope":
             raise QueueError(f"{tid} is not in the runner's scope (work.json): widen it first with "
-                             f"`team.sh runner scope --add {tid}`, then prefer it")
+                             f"`{lib.lead_command(f'team.sh runner scope --add {tid}')}`, then prefer it")
         if state != "ready":
             warn.append(f"preferred {tid} is {state}: `ccp tasks next` skips it, keeping its place, until that is done")
         ids.append(tid)
@@ -380,7 +380,7 @@ def hold(cfg: Config, task: str | None, reason: str, clear: str | None) -> dict[
         return {"ok": True, "held": [{"task_id": t, **v} for t, v in sorted(held.items())]}
     if task is not None and clear is not None:
         raise QueueError("give a task to hold, or --clear ID, not both")
-    who = lead_actor("a hold")
+    who = lead_actor("ccp tasks hold")
     if clear is not None:
         tid = str(task_meta(cfg, clear)["task_id"]) if clear not in held else clear
         was = held.pop(tid, None)
@@ -634,7 +634,7 @@ def runner_worktree(cfg: Config, slot: str | None) -> dict[str, Any]:
         raise QueueError(f"several runners ({', '.join(sorted(slots))}): name yours with --runner <slot>", 2)
     if slot is not None and slot not in slots:
         raise QueueError(f"{slot!r} is no runner slot ({', '.join(sorted(slots)) or 'none: one runner'}); "
-                         "the lead records slots with `team.sh runner spawn --count`", 2)
+                         f"the lead records slots with `{lib.lead_command('team.sh runner spawn --count')}`", 2)
     path = str(slots[slot].get("worktree") or "") if slot is not None else ""
     if not path:
         worktree = lib.runner_worktree(q)
@@ -777,7 +777,7 @@ def sign_off(cfg: Config, task: str, stage: str | None, by: str, words: str, hea
     `at`, as `signed_at`. A later record of a stage replaces the earlier. A `brief` one given no head prints,
     on stderr, the task's stale-Context warning (`tasklog.stale_context`, §21.1) and is recorded all the same.
     Only the lead records it (`queue.lead_actor`)."""
-    who = lead_actor("a sign-off")
+    who = lead_actor("ccp tasks sign-off")
     q = root()
     meta = task_meta(cfg, task)
     tid = str(meta["task_id"])
@@ -825,7 +825,7 @@ def ruling(cfg: Config, task: str, words: str, check: str | None = None) -> dict
     event in the ledger (the check it concerns, when given, and the words), id `<task_id>-r<n>`, `n` counting
     from 1 per task. A verdict cites the id wherever it cites a ruling (§15.4). Exit 2 for a caller other than the
     lead (`queue.lead_actor`), an unknown task or empty words."""
-    who = lead_actor("a ruling")
+    who = lead_actor("ccp tasks ruling")
     q = root()
     tid = str(task_meta(cfg, task)["task_id"])
     if not words.strip():

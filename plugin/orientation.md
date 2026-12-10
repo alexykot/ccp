@@ -81,9 +81,10 @@ Role docs come from the ccp plugin: agents `ccp:delivery-*`, skills
 - Working as the **team lead** (the spec maintainer): the spec-maintainer protocol governs you.
   When asked to triage an architect report or a review, the review-triage protocol governs that
   triage. Writing or amending a task: writing-tasks.
-  The lead's three records (`ccp tasks sign-off`, `tasks ruling`, `tasks follow-up`), and its preference
-  and holds (`ccp tasks prefer`, `ccp tasks hold`), run as `ACTOR=design-seat ccp …`, per command; never
-  export ACTOR in the session.
+  The lead's records (`ccp tasks sign-off`, `ruling`, `follow-up`, `prefer`, `hold`) and its `team.sh` gate and
+  runner writes (`gate decide`, `ask-operator`; `runner spawn`, `bind`, `scope`, `rotate`, `stop`) run as
+  `ACTOR=design-seat …`, per command; never export ACTOR in the session. docs/cli's Who column names every form
+  that needs it.
   To direct the runner's next tasks, the lead runs `ACTOR=design-seat ccp tasks prefer <id> [<id>…] --reason "…"`, never a
   "take X next" message, which races the claim: `ccp tasks next` returns the first ready one, and its
   claim removes only that one (SPEC §10.4). A new list replaces the old; `--clear` empties it.

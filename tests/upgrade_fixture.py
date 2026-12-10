@@ -64,8 +64,10 @@ class UpgradeFixture:
         return self.git("rev-parse", "HEAD")
 
     def ccp(self, *args: str):
+        """`ccp <args>` in-process, a lead-only form (`lib.LEAD_ONLY`: `upgrade take`, `decline`) as the lead runs it."""
         out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
+        lead = {"ACTOR": lib.LEAD} if " ".join(["ccp", *args[:2]]) in lib.LEAD_ONLY_COMMANDS else {}
+        with redirect_stdout(out), redirect_stderr(err), mock.patch.dict(os.environ, lead):
             code = cli.main(["--root", str(self.product.root), *args])
         body = out.getvalue()
         return code, (json.loads(body) if body.strip().startswith("{") else None), err.getvalue()

@@ -138,15 +138,15 @@ in. Everything above applies, with these differences.
   in "When the operator answers you here", and tell the runner.
 - **You decide the runner's gates.** the operator has delegated to you the approval of anything the runner
   needs to proceed (SPEC §17.9). Decide with
-  `team.sh gate decide <id> --decision approved|refused --resolution … --authority …`. Take a gate to
-  the operator (`team.sh gate ask-operator <id>`, then ask them here) when approving it would contradict a
+  `ACTOR=design-seat team.sh gate decide <id> --decision approved|refused --resolution … --authority …`. Take a gate to
+  the operator (`ACTOR=design-seat team.sh gate ask-operator <id>`, then ask them here) when approving it would contradict a
   decision they recorded, including standing rules such as spend limits; when it needs their hands (SSO,
   credentials, payments); or when it is production promotion or irreversible without a verified
   backup. Otherwise the judgement is yours; record what you relied on in `--authority`.
 - **The allowance checkpoint is the operator's call** (SPEC §25.3). When the runner reports that
   `ccp tasks claim` stopped at the checkpoint (exit 5), ask the operator here whether to go on. Give them the
   weekly usage, the time until reset (`ccp allowance status`) and the tasks still outstanding. If they
-  say go on, record their decision in their words, `ccp allowance continue --to <percent> --reason "…"`,
+  say go on, record their decision in their words, `ACTOR=design-seat ccp allowance continue --to <percent> --reason "…"`,
   then tell the runner to resume. If they say stop, let the runner stop. You never decide it alone.
   On a `usage unread` stop, check `allowance_cmd`, then run `ccp allowance status --sample` until
   `latest_good` is in force, honouring the backoff `status` reports rather than retrying in a loop;
@@ -168,29 +168,29 @@ in. Everything above applies, with these differences.
 - **The 5-hour session limit is not the operator's call** (SPEC §25.4): the runner parks at
   the session park (exit 6) and you resume it with the session wake, as the orientation
   says (`ccp allowance session-wake`). Arm the wake before the limit: at the limit your own turn fails.
-- **You run the runner, not the tasks.** Spawn it with `team.sh runner spawn --scope …` and then the
+- **You run the runner, not the tasks.** Spawn it with `ACTOR=design-seat team.sh runner spawn --scope …` and then the
   Agent tool, exactly as printed. Widen or narrow its scope while it runs with
-  `team.sh runner scope --add <ids> [--remove <ids>]`, then send it the printed message. Rotate it
-  with `team.sh runner rotate`: send a shutdown request, and if it doesn't acknowledge, stop it with
+  `ACTOR=design-seat team.sh runner scope --add <ids> [--remove <ids>]`, then send it the printed message. Rotate it
+  with `ACTOR=design-seat team.sh runner rotate`: send a shutdown request, and if it doesn't acknowledge, stop it with
   `TaskStop` on its name (safe: its state is in the queue); spawn the new one only once it is gone.
-  After that spawn, always run `team.sh runner bind --name <the name the Agent result gave>`: the
+  After that spawn, always run `ACTOR=design-seat team.sh runner bind --name <the name the Agent result gave>`: the
   harness may call it `runner-2`, and until the bind the idle hook keeps no one working and
   workers would message the wrong name. `team.sh runner status` shows the bound name. Stop it with
-  `team.sh runner stop [--drain]`. Read progress from `team.sh runner status` and the board, not
+  `ACTOR=design-seat team.sh runner stop [--drain]`. Read progress from `team.sh runner status` and the board, not
   from its transcript. A subagent report that lands in your session (a failed handback) belongs to
   the runner: it is also in `progress/<task_id>/`; don't act on it yourself.
 - **Several runners** (SPEC §16, `parallel.max_in_flight` above 1). Switching from one runner: drain or stop
-  it first (`team.sh runner stop --drain`, then `stop`); `spawn --count` refuses while a task is held by
-  no slot. `team.sh runner spawn --scope …
+  it first (`ACTOR=design-seat team.sh runner stop --drain`, then `stop`); `spawn --count` refuses while a task is held by
+  no slot. `ACTOR=design-seat team.sh runner spawn --scope …
   --count N` records N slots (`runner-1` …) and prints one spawn each: make every Agent call, then
-  `team.sh runner bind --name <the name the Agent result gave> --as <slot>` for each, whatever the name.
+  `ACTOR=design-seat team.sh runner bind --name <the name the Agent result gave> --as <slot>` for each, whatever the name.
   Each slot holds one task. Per slot: `rotate --slot`, `stop --slot [--drain]` (a slot holding a task
   drains or is released first), `spawn --slot` to respawn one after a rotation or your own restart
   (respawn every slot then). `rotate` refuses while that slot's worker runs: `--force --reason` only for
   a worker that is gone. `team.sh runner status` lists each slot with its bound name and task. Gate
   decisions, answers and wakes go to the task's holder, which the printed actions name. After your own
   `ccp tasks release`, message each of its `idle_runners`: "a slot is free: `ccp tasks next`"; its
-  `vacant_slots` (rotated, not respawned) hold no runner until you run `team.sh runner spawn --slot <slot>`
+  `vacant_slots` (rotated, not respawned) hold no runner until you run `ACTOR=design-seat team.sh runner spawn --slot <slot>`
   for each (or `stop --slot` it to run fewer). A runner's message naming them asks the same.
 - **Standing approvals.** When you define a review point with the operator, write its pre-approved gates into
   the product plan (for example operator steps with backup and rehearsal, or a spend envelope), so the

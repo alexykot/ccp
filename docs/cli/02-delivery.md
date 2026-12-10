@@ -87,13 +87,14 @@ Each takes the PR number, never the current branch's PR; open names the pushed b
 
 | Command | Who | SPEC |
 |---|---|---|
-| `team.sh runner spawn --scope … [--review-point …] [--count N]` | lead | §10.2, §16.5 |
+| `team.sh runner spawn --scope … [--review-point …] [--count N]` | lead (needs `ACTOR=design-seat`) | §10.2, §16.5 |
 | `team.sh runner spawn --dry-run …` (the spawn's flags) | lead | §16.5, §21.1 |
-| `team.sh runner bind --name <actual> --as <slot>` (one runner: no `--as`) | lead | §10.2 |
-| `team.sh runner rotate [--slot S]` / `team.sh runner stop [--drain]` (also `--slot S`) | lead | §10.2 |
-| `team.sh runner scope --add <id>` (also `--remove <ids>`) | lead | §10.2 |
+| `team.sh runner bind --name <actual> --as <slot>` (one runner: no `--as`) | lead (needs `ACTOR=design-seat`) | §10.2 |
+| `team.sh runner rotate [--slot S]` / `team.sh runner stop [--drain]` (also `--slot S`) | lead (needs `ACTOR=design-seat`) | §10.2 |
+| `team.sh runner scope --add <id>` (also `--remove <ids>`) | lead (needs `ACTOR=design-seat`) | §10.2 |
 | `team.sh runner status` | lead | §10.2 |
-| `team.sh gate open\|decide\|ask-operator\|status …` | runner, lead | §17.9, §3.6 (open and decide a gate) |
+| `team.sh gate open\|status …` | runner, lead | §17.9 (open a gate, and its status) |
+| `team.sh gate decide\|ask-operator <id> …` | lead (needs `ACTOR=design-seat`) | §17.9, §3.6 (decide a gate, or take it to the operator) |
 
 ## Spec questions (`scripts/spec-maintainer-ask.sh`)
 
