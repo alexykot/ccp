@@ -48,6 +48,13 @@ All reshape phases have landed.
 - **Tasked in R15:** ADR-0044 (a follow-up is tracked, not left in notes; tasks 0223, 0230-0232),
   ADR-0045 (checks only the operator's machine can run; 0224, 0237, 0238) and ADR-0046 (decisions may
   depend on other ADRs' decisions; 0225, 0251, 0252).
+- **Tasked in R45:** ADR-0047 (the director seat). Its shape, `sh-20261210T110724Z-217b`, added five preparatory
+  tasks, P1 to P5 (0379 to 0383): the lead-only registry and its guard, the question fold and answer validation in
+  ccp, one integration-tip resolver, the rotation hand-off (carved out of task 8) and the harness probes with the
+  headless launch record. R45 holds them and ADR tasks 1 to 4 (0384 to 0387). The second review point holds tasks 5,
+  6 and 7, with task 8 split into 8a (the hook's matcher as a pure ccp module, and the registrations) and 8b (the
+  hook's wiring), and task 9 into 9a (the board's director views) and 9b (the unstamped-record flag and the
+  registrations list). They are written after R45, on what P5's probes find.
 - **Deferred from architect passes** (each review record in `docs/delivery/reviews/` holds the finding's trail):
   - `ar-20261120T234012Z-27eb` F10: replace the tests' sentence assertions (hundreds of them, across most modules)
     with the token each guards, and derive the template flags' defaults from the templates. Too large for one task;
@@ -126,6 +133,11 @@ All reshape phases have landed.
     doc that names its own stages `S1`, `S2` reads as SPEC citations. A product fixes it with
     `package_docs.rules.citations.ignore` (§21.6). Trigger: a second product hits it; then the starter globs leave
     out the planning doc, or the rule gains a per-file exclude.
+  - `sh-20261210T110724Z-217b` F07 (ADR-0047's shape): no command reads one decision of an ADR, so every run on an ADR
+    task reads the whole record (ADR-0047 alone is 127 KB, half the design record). The item: `ccp adr show ADR-NNNN
+    Dn`, built on `ccp/mdsection.py`, so a cited decision renders as a cited § does (`ccp spec show`). Meanwhile each
+    ADR task names in its Context the `### Dn` headings and Lead rulings it needs and tells workers to read only those
+    sections. Trigger: a second ADR over 60 KB is tasked.
 - **Considered and declined:** continuing past the weekly allowance into paid extra usage (the plane
   runs on the prepaid allowance only, ADR-0026), and a separate task-drafting seat (the lead drafts
   tasks, with a writer subagent when several land at once).

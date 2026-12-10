@@ -51,11 +51,11 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
 - **E6** The plane never parses a product's prose for a fact: the product declares it in `plane.json` or reports it as
   JSON. An action the plane needs from a product is a hook, never an instruction in prompt prose.
   check: pass
-- **E7** Every queue write goes through `ccp` and records its own event, and `ccp` imports nothing from scripts/. A
-  script a seat or product calls only wraps `ccp` or Git, or is a single writer built on ccp/lib.py; it may import other
-  ccp modules, but a decision it needs (a scope, a slot, readiness) is a ccp function's, tested on plain values (E15). A
-  plane-development script (the gate's, the house checks') may hold its own program and writes no queue state.
-  check: command — architect.checks `E7` (no sys.path edit or scripts/ import in ccp); pass — the architect lists the scripts/ files that write the queue or that a seat calls, compares them with ccp and looks for a decision held in them
+- **E7** Every queue write goes through `ccp` and records its own event; `ccp` imports nothing from scripts/. A script or
+  plugin hook a seat or product calls only wraps `ccp` or Git, or is a single writer on ccp/lib.py; it may import ccp
+  modules, but a decision it needs (a scope, a slot, readiness, which statuses hold a task) is a ccp function's, tested on
+  plain values (E15). A plane-development script (gate, house checks) may hold its own program and writes no queue state.
+  check: command — architect.checks `E7` (no sys.path edit or scripts/ import in ccp); pass — the architect lists the scripts/ and plugin/hooks files that write the queue or decide readiness, and looks for status or reason tuples copied from ccp/lib.py
 - **E8** Headless children strip `ANTHROPIC_API_KEY`, `CLAUDE_API_KEY` and `ANTHROPIC_AUTH_TOKEN`.
   check: pass
 - **E9** Readers accept every value a live queue may hold; writers emit only the current one. A renamed or retired value
@@ -68,10 +68,10 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   key, its value is stated once in code, and each branch only another value reached goes with its tests. A contract no
   code writes or reads is removed, not kept.
   check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends; and the architect looks for tests that patch a plane constant to reach a branch its real value never takes
-- **E27** A seat's actor id (the lead's, the runner's, the verifier's) is named once, in the seat table, and code and tests
-  read it by name. A command the SPEC gives to one seat refuses, through one shared guard, every ACTOR that does not name
-  that seat (unset or unknown included), and a reader counts only that seat's records.
-  check: command — architect.checks `E27`; pass for the guard (the architect compares the commands the SPEC gives one seat)
+- **E27** A seat's actor id (lead, runner, verifier, director) is named once, in the seat table; code and tests read it
+  by name. ccp lists the SPEC's one-seat commands once; one guard refuses each to any other ACTOR, unset or unknown too,
+  and event validation refuses an actor limited to some records the rest. A reader counts only that seat's records.
+  check: command — architect.checks `E27`; pass — the architect compares the SPEC's one-seat commands and docs/cli's Who column with ccp's list
 - **E12** One source per enumerated concept: a list of values (round phases, event types and ops, plane.json's blocks,
   their keys and defaults, the roles and their default models) is defined once in code. Other code derives from it. A
   contract holds no pattern a plane.json knob makes the product's (the `ids` shapes); code checks a record against its
