@@ -1,7 +1,7 @@
 ---
 task_id: 0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types
 title: The director seat - the plane.json director block read at the integration tip, the director actor limited to the records it may write, the session names, the teammate types that cannot message, and the relay and laundering rules, with §2, §3.1, §3.3, §3.7, §8.1, §9.3, §17.9 and §23.2 signed
-status: pending
+status: done
 kind: feature
 depends_on: ["0379-the-lead-only-commands-are-listed-once-and-one-guard-refuses-them-to-any-other-actor", "0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision"]
 spec_refs: ["S2", "S3", "S8", "S9", "S17", "S23"]
@@ -258,3 +258,5 @@ release in `ccp/config.py`'s loaders; recorded as a clash, so the two run one at
   D1's and D8's registered-address parts are task 8a's.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #472 head `f29f17c` (squash `b81efad`): APPROVE. Passed: spec-01, code-01, code-02, code-03, code-04, doc-01. Gate: `ccp suite run --lane gate` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types.json.
+
