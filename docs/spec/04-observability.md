@@ -111,7 +111,10 @@ its task file is resolved, never a blocker; the board lists it as queue-against-
 
 ### 23.7 Who writes the queue files
 
-`ccp` writes the queue files, called by the runner and, for its own report, by each worker.
+`ccp` writes the queue files, called by the runner and, for its own report, by each worker. A seat
+writes with Write only these: the lead's answer files (`questions/*.answer.json`), which `process`
+records; and, under `progress/<task_id>/`, each worker's report, which `ccp report` records, and the
+runner's and the verifier's drafts, the rotation hand-off and the draft verdict among them.
 
 | File | Writer |
 |---|---|
@@ -119,6 +122,8 @@ its task file is resolved, never a blocker; the board lists it as queue-against-
 | `events.jsonl` | the runner (task events, and `runner`/`starved` through `ccp tasks next --holder`); the lead (`question`/`answered`, `gate`/`decided`, `runner`/`spawn`, `bound`, `scope`, `rotate`, `stop`) |
 | `progress/<id>.json`, the task's phase moves (`contracts/progress.schema.json`) | `ccp`, at each phase move (§10.1), whichever seat's command makes it |
 | `progress/<id>/<phase>-report.md` (`progress/<task_id>/<phase>-report.md`) | each worker submits its full report with `ccp report <run_id> FILE`, then tells the runner by `SendMessage` |
+| `progress/<task_id>/handoff.md`, the rotation hand-off (§10.2) | the runner being rotated, with Write; the fresh runner reads it and removes it |
+| `progress/<task_id>/verdict.json`, the verifier's draft verdict | the verifier, with Write, before `ccp verify record` reads it into `verification/<id>.json` |
 | `verification/<id>.json` | the verifier subagent, through `ccp verify record` |
 | `verification/<id>.later.jsonl` | the lead or the runner, through `ccp verify later`, after the task closed (§15.4) |
 | `review/<id>.json`, the task's review record (§15.1) | the reviewer, through `ccp report`, when its review reports clean |

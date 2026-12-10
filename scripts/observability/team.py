@@ -751,7 +751,8 @@ def cmd_runner(args: argparse.Namespace) -> int:
         emit(root, "", LEAD, "runner", "stop", {"name": name, "reason": args.reason or "stop"})
         save_work(root, {"status": "idle" if not args.drain else "draining"})
         act = ({"action": "message_teammate", "name": name,
-                "message": "Drain: finish the phase in flight, write work.json, report, then stop."}
+                "message": "Drain: finish the phase in flight, write a hand-off for the task you hold to "
+                           "$QUEUE_ROOT/progress/<task_id>/handoff.md, report, then stop."}
                if args.drain else {"action": "shutdown_teammate", "name": name})
         return out({"outcome": "stop_recorded", "actions": [act]})
     die(f"unknown runner op {args.op}", 2)

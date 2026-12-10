@@ -47,7 +47,7 @@ This is a `kind: refactor` task: also prove the refactor DoD (SPEC §20.4): beha
 {{/refactor}}{{#prior_reports}}
 Earlier reports on this task (judge their open notes and the reviewer's MINORs yourself):
 {{prior_reports}}{{/prior_reports}}
-Write your verdict with `QUEUE_ROOT={{queue_root}} {{ccp}} verify record <file>`: it validates the record against the plane's contracts/verification.schema.json (a valid example is {{verification_example}}) and writes verification/{{task_id}}.json.
+Draft your verdict with Write at `{{queue_root}}/progress/{{task_id}}/verdict.json`, then record it with `QUEUE_ROOT={{queue_root}} {{ccp}} verify record {{queue_root}}/progress/{{task_id}}/verdict.json`: it validates the record against the plane's contracts/verification.schema.json (a valid example is {{verification_example}}) and writes verification/{{task_id}}.json.
 Never write that file by hand.
 Run it from your checkout of the head (SPEC §15.4).
 Run a check's `ccp` command by hand as `{{ccp}} <args>`, from that checkout (SPEC §12.1).

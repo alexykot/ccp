@@ -1,7 +1,7 @@
 ---
 task_id: 0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json
 title: A runner being rotated writes its hand-off to progress/<task_id>/handoff.md, never work.json, and the verifier drafts its verdict at progress/<task_id>/verdict.json, with §10.2, §23.7 and the runner definition's lines signed
-status: pending
+status: done
 kind: feature
 depends_on: []
 spec_refs: ["S10", "S23"]
@@ -144,4 +144,16 @@ hand-off, draft verdict, headless launch record, after the `progress/<id>/<phase
 
 ## Implementation notes
 
+- §10.2 item 4, §23.7's first sentence and its two new rows, and the runner definition's three lines carry the
+  signed PROPOSED text verbatim, reflowed to the files' line width; `ccp verify spec-text 0382` finds all six.
+- Claim's rotation refusal (`ccp/lifecycle.py`) and the single runner's drain message (`scripts/observability/team.py`,
+  `runner stop --drain`) carry the ruled wording. The slot drain (`runner stop --drain` with runner slots) already
+  said "finish the task you hold, report, then stop" and named no `work.json`; it is unchanged.
+- `templates/prompts/verify.md` names the draft path `{{queue_root}}/progress/{{task_id}}/verdict.json` in the
+  `verify record` command; `RenderedPrompt` asserts the rendered path instead of `<file>`.
+- The task cites ADR-0047 by its section "The rotation hand-off", not by a decision, so no `adr decide` is run: D10
+  stays `not_built` until its hook lands (task 8b).
+
 ## Verification notes
+- 2026-12-10 — verifier, PR #470 head `1d2160c` (squash `cac1f4a`): APPROVE. Passed: spec-01, code-01, code-02. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json.json.
+
