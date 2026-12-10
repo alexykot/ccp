@@ -872,11 +872,11 @@ def cmd_gate(args: argparse.Namespace) -> int:
         write_json(p, g)
         emit(root, g["task_id"], LEAD, "gate", "decided",
              {"escalation_id": eid, "decision": args.decision, "decided_by": g["decided_by"],
-              "authority": args.authority})
+              "authority": g["authority"]})
         sm.set_wait(root, "clear", g["task_id"], "gate_decided", LEAD, pid, eid)
         return out({"escalation_id": eid, "outcome": args.decision, "actions": [{
             "action": "message_teammate", "name": holder_name(root, str(g.get("task_id") or "")),
-            "message": f"Gate {eid} {args.decision}: {args.resolution} (authority: {args.authority}).",
+            "message": f"Gate {eid} {args.decision}: {args.resolution} (authority: {g["authority"]}).",
         }]})
 
     if args.op == "list":

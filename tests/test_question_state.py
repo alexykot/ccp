@@ -36,7 +36,7 @@ def answer(verdict: str = "resolved", **over) -> dict:
 
 class TheFold(unittest.TestCase):
     def test_needs_operator_escalates_and_every_other_verdict_answers(self):
-        self.assertEqual(lib.question_fold("needs_operator"), {"status": "escalated"})
+        self.assertEqual(lib.question_fold("needs_operator"), {"status": "escalated", "escalated_to": "operator"})
         for verdict in ("resolved", "not_a_spec_question", None):
             self.assertEqual(lib.question_fold(verdict), {"status": "answered"}, verdict)
         # The ledger's fold applies it.
@@ -46,8 +46,8 @@ class TheFold(unittest.TestCase):
                                                     "payload": {"question_id": QID, "verdict": verdict}})
             self.assertEqual(extra["questions"][QID]["status"], lib.question_fold(verdict)["status"], verdict)
 
-    def test_an_answer_clears_the_maintainer_operator_and_steerer_waits(self):
-        self.assertEqual(set(lib.ANSWER_CLEARS), {"spec_maintainer", "operator_decision", "steerer"})
+    def test_an_answer_clears_the_maintainer_operator_director_and_steerer_waits(self):
+        self.assertEqual(set(lib.ANSWER_CLEARS), {"spec_maintainer", "operator_decision", "director", "steerer"})
         self.assertLessEqual(set(lib.ANSWER_CLEARS), set(lib.WAIT_REASONS + lib.WAIT_READ_ONLY))
 
     def test_the_ledger_records_an_answer_at_its_verdict(self):

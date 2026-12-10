@@ -83,7 +83,7 @@ Role docs come from the ccp plugin: agents `ccp:delivery-*`, skills
   When asked to triage an architect report or a review, the review-triage protocol governs that
   triage. Writing or amending a task: writing-tasks.
   The lead's records (`ccp tasks sign-off`, `ruling`, `follow-up`, `prefer`, `hold`) and its `team.sh` gate and
-  runner writes (`gate decide`, `ask-operator`; `runner spawn`, `bind`, `scope`, `rotate`, `stop`) run as
+  runner writes (`gate decide`, `ask-director`, `ask-operator`; `runner spawn`, `bind`, `scope`, `rotate`, `stop`) run as
   `ACTOR=design-seat …`, per command; never export ACTOR in the session. docs/cli's Who column names every form
   that needs it.
   To direct the runner's next tasks, the lead runs `ACTOR=design-seat ccp tasks prefer <id> [<id>…] --reason "…"`, never a
