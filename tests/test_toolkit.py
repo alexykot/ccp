@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from ccp import config, prompt as prompt_mod
-from ccp.queue import QueueError
+from ccp.queue import QueueError, lib
 from tests import helpers
 from tests.helpers import TASK, binding, as_lead, PLANE_ROOT
 from tests.report_helpers import done_report
@@ -526,13 +526,13 @@ class Checkpoint(ToolkitFixture, unittest.TestCase):
         code, _, _, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 5)
         self.assertIn("allowance checkpoint", err)
-        self.assertIn("ccp allowance continue", err)
-        code, _, _, err = self.ccp("allowance", "continue", "--to", "90")
-        self.assertEqual(code, 2)
-        self.assertIn("--reason", err)
-        code, _, _, err = self.ccp("allowance", "continue", "--to", "75", "--reason", "x")
-        self.assertEqual(code, 2)  # does not raise the checkpoint
+        self.assertIn(f"ACTOR={lib.LEAD} ccp allowance continue", err)
         with as_lead():
+            code, _, _, err = self.ccp("allowance", "continue", "--to", "90")
+            self.assertEqual(code, 2)
+            self.assertIn("--reason", err)
+            code, _, _, err = self.ccp("allowance", "continue", "--to", "75", "--reason", "x")
+            self.assertEqual(code, 2)  # does not raise the checkpoint
             code, body, out, err = self.ccp("allowance", "continue", "--to", "90", "--reason", "go on: 2 tasks left, resets Tuesday")
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.ccp("tasks", "claim", "0002")
@@ -547,7 +547,8 @@ class Checkpoint(ToolkitFixture, unittest.TestCase):
         sample = lambda pct, at: "echo '" + json.dumps({"seven_day": {"utilization": pct, "resets_at": at}}) + "'"
         self.plane_json(sample(72, "2099-10-27T03:59:59.52Z"), stop=80)
         self.ccp("allowance", "status", "--sample")
-        code, _, out, err = self.ccp("allowance", "continue", "--to", "95", "--reason", "the product may go on to 95%")
+        with as_lead():
+            code, _, out, err = self.ccp("allowance", "continue", "--to", "95", "--reason", "the product may go on to 95%")
         self.assertEqual(code, 0, out + err)
         self.plane_json(sample(85, "2099-10-27T04:00:00.24Z"), stop=80)
         code, _, out, err = self.ccp("tasks", "claim", "0002")
@@ -558,7 +559,8 @@ class Checkpoint(ToolkitFixture, unittest.TestCase):
     def test_a_decision_holds_for_its_weekly_window_only(self):
         self.plane_json("echo '" + json.dumps({"seven_day": {"utilization": 85, "resets_at": "2099-10-27T04:00:00Z"}}) + "'", stop=80)
         self.ccp("tasks", "claim", "0002")
-        self.ccp("allowance", "continue", "--to", "95", "--reason", "go on")
+        with as_lead():
+            self.assertEqual(self.ccp("allowance", "continue", "--to", "95", "--reason", "go on")[0], 0)
         self.plane_json("echo '" + json.dumps({"seven_day": {"utilization": 85, "resets_at": "2099-11-03T04:00:00Z"}}) + "'", stop=80)
         code, _, _, err = self.ccp("tasks", "claim", "0002")
         self.assertEqual(code, 5)

@@ -17,6 +17,7 @@ from ccp import cli, config
 from ccp.queue import lib
 from tests.helpers import Product, binding, machine_file, PLANE_ROOT
 from tests.notify_fixture import ChannelFixture
+from tests.team_hosting_fixture import team_actor
 from tests.toolkit_fixture import ToolkitFixture
 
 LEAD = {"tool": "mail-send", "to": "operator@example.invalid"}
@@ -286,7 +287,7 @@ class Gates(unittest.TestCase):
 
     def run_script(self, *argv: str) -> subprocess.CompletedProcess:
         r = subprocess.run(["bash", str(PLANE_ROOT / "scripts/team.sh"), *argv], capture_output=True, text=True,
-                           env=self.env)
+                           env={**self.env, **team_actor(argv)})
         self.assertEqual(r.returncode, 0, r.stderr)
         return r
 

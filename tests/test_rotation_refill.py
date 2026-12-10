@@ -9,6 +9,7 @@ import json
 import time
 import unittest
 
+from ccp import lib
 from tests.helpers import idle_hook, TASK, PLANE_ROOT
 from tests.rotation_fixture import RotationFixture, iso
 from tests.team_hosting_fixture import TeamCase
@@ -33,13 +34,13 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.claim()  # the outgoing runner
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner spawn --slot runner-1`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner spawn --slot runner-1`", err)
         self.assertIsNone(self.leased())
         code, out, err = self.team("runner", "spawn", "--slot", "runner-1")
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.claim()  # respawned, not bound
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner bind --name <name> --as runner-1`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner bind --name <name> --as runner-1`", err)
         self.assertIsNone(self.leased())
         code, out, err = self.team("runner", "bind", "--name", "runner-1-b", "--as", "runner-1")
         self.assertEqual(code, 0, out + err)
@@ -62,7 +63,7 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.ccp("tasks", "claim", "0002", root=self.main)
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner spawn`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner spawn`", err)
         self.assertIsNone(self.leased())
         w = self.work()  # the lead waited for the shutdown: the rotation is a minute older than the respawn
         (self.q / "work.json").write_text(json.dumps({**w, "runner_rotated_at": iso(time.time() - 60)}))
@@ -70,7 +71,7 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.ccp("tasks", "claim", "0002", root=self.main)
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner bind --name <name>`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner bind --name <name>`", err)
         self.assertIsNone(self.leased())
         code, out, err = self.team("runner", "bind", "--name", "runner-b")
         self.assertEqual(code, 0, out + err)
@@ -82,8 +83,8 @@ class ClaimMidRotation(RotationFixture, unittest.TestCase):
         code, out, err = self.team("runner", "rotate", "--slot", "runner-1")
         self.assertEqual(code, 0, out + err)
         act = json.loads(out)["actions"][1]
-        self.assertEqual((act["action"], act["cmd"]), ("respawn", "team.sh runner spawn --slot runner-1"))
-        self.assertIn("`team.sh runner stop --slot runner-1`", act["detail"])
+        self.assertEqual((act["action"], act["cmd"]), ("respawn", f"ACTOR={lib.LEAD} team.sh runner spawn --slot runner-1"))
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner stop --slot runner-1`", act["detail"])
 
 
 class IdleHookMidRotation(TeamCase):

@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import time
 import unittest
+
+from ccp import lib
 from tests.rotation_fixture import RotationFixture, iso
 
 
@@ -58,12 +60,12 @@ class Rotation(RotationFixture, unittest.TestCase):
                                                       "runner_spawned_at": spawned, "runner_tasks_done": 4}))
         code, _, out, err = self.ccp("tasks", "claim", "0002", root=self.main)
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner rotate`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner rotate`", err)
         code, out, err = self.team("runner", "rotate")
         self.assertEqual(code, 0, out + err)
         code, _, out, err = self.ccp("tasks", "claim", "0002", root=self.main)  # rotated: held until the bind
         self.assertEqual(code, 7, out + err)
-        self.assertIn("`team.sh runner spawn`", err)
+        self.assertIn(f"`ACTOR={lib.LEAD} team.sh runner spawn`", err)
 
     def test_a_large_request_context_never_makes_rotation_due(self):
         self.slots(tasks_done=0)
@@ -137,7 +139,7 @@ class RotationDueCommand(RotationFixture, unittest.TestCase):
         self.slots(tasks_done=4)
         code, body, out = self.due("--holder", "runner-1")
         self.assertEqual((code, body["due"]), (0, True), out)
-        self.assertEqual(body["rotate"], "team.sh runner rotate --slot runner-1")
+        self.assertEqual(body["rotate"], f"ACTOR={lib.LEAD} team.sh runner rotate --slot runner-1")
 
     def test_a_rotated_slot_is_not_due(self):
         self.slots(tasks_done=4, rotated_at=iso(time.time()))
