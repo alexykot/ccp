@@ -1883,7 +1883,7 @@ tasks:
     depends_on: []
     path: tasks/0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision.md
   - id: 0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json
-    status: pending
+    status: done
     title: A runner being rotated writes its hand-off to progress/<task_id>/handoff.md, never work.json, and the verifier drafts its verdict at progress/<task_id>/verdict.json, with §10.2, §23.7 and the runner definition's lines signed
     depends_on: []
     path: tasks/0382-the-rotation-hand-off-and-the-draft-verdict-go-to-the-task-s-progress-area-never-to-work-json.md
