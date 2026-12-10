@@ -497,6 +497,7 @@ QUEUE_OWNED = frozenset({
     "estimator",                # §26.3: the estimator seat's calls and logs
     "estimator.lock",           # §11.2, §26.3: the estimator lock
     "health",                   # §27.2: friction notes and metrics
+    "headless",                 # §23.7: the headless launch records
     "locks",                    # §16.6: the exclusive test lanes' lock
     "observability",            # §23.2: the ledger and the seats' heartbeats (§18.3)
     "plane",                    # §31.4: plane proposals

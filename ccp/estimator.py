@@ -395,10 +395,10 @@ def _ar():
     return architect.ar
 
 
-def argv_for(prompt: str, cfg: Config | None = None) -> list[str]:
+def argv_for(prompt: str, cfg: Config | None = None, *, session_id: str) -> list[str]:
     return headless.claude_argv("CCP_ESTIMATOR_CLAUDE_BIN", prompt, [
         *models.headless_flags(SEAT, cfg), *NO_TOOLS, *ISOLATION, "--strict-mcp-config", "--no-session-persistence",
-        "--max-budget-usd", MAX_BUDGET_USD, "--output-format", "json"])
+        "--max-budget-usd", MAX_BUDGET_USD, "--output-format", "json"], session_id=session_id)
 
 
 def child_env(project_id: str) -> dict[str, str]:
@@ -427,7 +427,11 @@ def child_env(project_id: str) -> dict[str, str]:
 def call(cfg: Config, q: Path, prompt: str, run_id: str, tid: str, actor: str = "system") -> tuple[dict[str, Any], str, int]:
     """One headless call: (the parsed `--output-format json` result, stderr, exit code). The tests
     replace this function; nothing else here starts a process that costs money."""
-    argv = argv_for(prompt, cfg)
+    try:  # §23.7: the child's session id, recorded before it starts
+        sid = headless.record_launch(q, seat=SEAT, project_id=cfg.project_id, ref=run_id)
+    except QueueError as exc:
+        raise RuntimeError(str(exc)) from exc
+    argv = argv_for(prompt, cfg, session_id=sid)
     try:
         promptaudit.write(q, task_id=SEAT, phase="estimate", prompt=prompt, argv=argv,
                           actor=actor, project_id=cfg.project_id, worktree=str(cfg.root),

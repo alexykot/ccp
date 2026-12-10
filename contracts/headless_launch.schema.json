@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:control-plane:contracts:headless_launch.schema.json",
+  "title": "ControlPlaneHeadlessLaunch",
+  "description": "QUEUE_ROOT/headless/<session_id>.json: the session id ccp chose for a headless child and recorded before it launched it, ids and a time only (SPEC §23.7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "session_id",
+    "seat",
+    "project_id",
+    "launched_at",
+    "ref"
+  ],
+  "properties": {
+    "session_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "The UUID ccp passed to the child as --session-id; the file's name"
+    },
+    "seat": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The seat that launched the child: architect-<mode> or estimator"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "launched_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ref": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The seat's own id for the call: the architect's review id, the estimator's run id"
+    }
+  }
+}

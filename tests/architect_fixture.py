@@ -13,7 +13,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from ccp import architect, cli
+from ccp import architect, cli, headless
 from ccp.queue import lib
 
 from tests.git_helpers import git
@@ -28,6 +28,8 @@ prompt = sys.argv[sys.argv.index("-p") + 1]
 R = os.environ["CCP_ARCHITECT_STUB_REPORT"]
 open(R + ".argv", "w").write(json.dumps(sys.argv[1:]))
 open(R + ".cwd", "w").write(os.getcwd())
+L = os.environ.get("CCP_ARCHITECT_STUB_LAUNCHES")  # the launch records already in the queue as the child starts
+open(R + ".launches", "w").write(json.dumps(sorted(os.listdir(L)) if L and os.path.isdir(L) else []))
 open(R + ".head", "w").write(subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip())
 if os.environ.get("CCP_ARCHITECT_STUB_LINK"):  # is this path a symlink in the pass's cwd
     open(R + ".link", "w").write(str(os.path.islink(os.environ["CCP_ARCHITECT_STUB_LINK"])))
@@ -77,6 +79,7 @@ class Harness(unittest.TestCase):
         self.report = self.q / "stub-report.json"
         self.env = mock.patch.dict(os.environ, {"QUEUE_ROOT": str(self.q), "PROJECT_YAML": str(self.q / "project.yaml"),
                                                 "CCP_ARCHITECT_CLAUDE_BIN": str(stub), "CCP_ARCHITECT_STUB_REPORT": str(self.report),
+                                                "CCP_ARCHITECT_STUB_LAUNCHES": str(self.q / headless.LAUNCH_DIR),
                                                 "ACTOR": lib.RUNNER})
         self.env.start()
         self.detached: list[subprocess.Popen] = []  # each detached pass's child, kept for tearDown to wait on
