@@ -50,4 +50,4 @@
 | [ADR-0044](0044-a-follow-up-is-tracked-not-left-in.md) | A follow-up is tracked, not left in notes | accepted | 2026-11-20 |  |
 | [ADR-0045](0045-checks-only-the-operator-s-machine-can-run.md) | Checks only the operator's machine can run | accepted | 2026-11-20 |  |
 | [ADR-0046](0046-decisions-may-depend-on-other-adrs-decisions.md) | Decisions may depend on other ADRs' decisions | accepted | 2026-11-20 |  |
-| [ADR-0047](0047-the-director-seat.md) | The director seat | proposed | 2026-12-08 |  |
+| [ADR-0047](0047-the-director-seat.md) | The director seat | accepted | 2026-12-08 |  |

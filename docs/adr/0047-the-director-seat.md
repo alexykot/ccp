@@ -1,7 +1,7 @@
 ---
 id: ADR-0047
 title: "The director seat"
-status: proposed
+status: accepted
 date: "2026-12-08"
 deciders: operator
 spec_refs: [S2, S3, S6, S8, S9, S17, S23, S28, S31]
@@ -17,8 +17,21 @@ notes: |-
   and the operator ran the spike on 2026-12-09; its report is the "Spike report" section. The
   operator answered OQ8 and OQ9 from it the same day, each with the recommended option, OQ9's added
   after the spike, and OQ11, added with OQ9's answer, also with the recommended option. The
-  passages that follow the answers are marked "[OQn (x), answered]". Every question is answered;
-  the operator's acceptance of this ADR and of the lead rulings L1–L18 is pending.
+  passages that follow the answers are marked "[OQn (x), answered]". Every question is answered.
+  2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1–L18, in their words: "Yes, accept the ADR and continue."
+decisions:
+  - "D1 not_built"
+  - "D2 not_built"
+  - "D3 not_built"
+  - "D4 not_built"
+  - "D5 not_built"
+  - "D6a not_built"
+  - "D6b not_built"
+  - "D7 not_built"
+  - "D8 not_built"
+  - "D9a not_built"
+  - "D9b not_built"
+  - "D10 not_built"
 ---
 # ADR-0047 — The director seat
 
@@ -100,7 +113,7 @@ operator's review. Every guard in this ADR is meant in that sense.
 
 The lead ruled these points in review of this draft, within the operator's rulings above; L8 to
 L18 on 2026-12-09, after the spike and in review of the spike's report, within the operator's
-answers to OQ8, OQ9 and OQ11. The operator's acceptance of them, with this ADR's, is pending.
+answers to OQ8, OQ9 and OQ11. The operator accepted them with this ADR on 2026-12-10.
 Each decision cites the one it carries out.
 
 - **L1. The operator records are a named list:** PROJECT, the SPEC, an ADR whose `deciders` is not
@@ -1413,8 +1426,8 @@ operator answered OQ8 and OQ9 from it the same day.
 The operator answered OQ1–OQ7 and OQ10 on 2026-12-08, and OQ8, OQ9 and OQ11 on 2026-12-09, OQ8
 and OQ9 from the spike's report, each with the recommended option (OQ9's added after the spike,
 and OQ11 with OQ9's answer). The SPEC text follows those answers; the passages are marked "[OQn
-(x), answered]". Every question is answered. This ADR and the lead rulings L1–L18 are the
-operator's to accept or change at acceptance, which is pending.
+(x), answered]". Every question is answered. The operator accepted this ADR and the lead
+rulings L1–L18 on 2026-12-10.
 
 1. **The scope's shape.** (a) Per-authority switches only (`sign_off`, `adrs`, `spec_answers`,
    `gates`). (b) The switches plus `review_points`, which limits sign-offs and ADR acceptances to
@@ -1587,8 +1600,8 @@ and the operator run, not a runner task, in a scratch product. It answers five q
 - Can a hook stamp the session id from its hook input where ccp can read it?
 - Is an environment-read id advisory only?
 
-Its report is the Spike report section; the operator answered OQ8 and OQ9 from it. The tasks below
-are written once the operator accepts this ADR.
+Its report is the Spike report section; the operator answered OQ8 and OQ9 from it. The operator
+accepted this ADR on 2026-12-10; the tasks below are written from it.
 
 **Review point 1, the seat and its core (4 tasks):**
 
