@@ -49,6 +49,7 @@ Non-goals, for now:
 | Seat | Hosted as | May | Must not |
 |---|---|---|---|
 | **Design seat** (spec maintainer, task-log owner, gate approver) | the **lead** of the product's agent team: the operator's interactive session, in the product's main checkout | rule on spec questions and commit the ruling (§17); own the task log (write, amend, drop tasks; §4.2); set review points; approve the runner's gates (§3.3); spawn, message, rotate and stop runners; read the board | claim or implement tasks; launch implementers or verifiers; merge; run operator steps; edit source or tests |
+| **Director** (product direction, delegated approver) | an interactive session the operator launches in the product's main checkout, beside the lead; not a teammate (§2.7) | keep the product's direction records under `director.dir`; run research and prototype teammates that write only there; decide what the lead forwards to it, within its delegation (§3.7); talk product direction with the operator; dispatch the operator's notices (§3.6) | edit ADRs, SPEC, PROJECT, task files, `plane.json`, source or tests; run a ccp write other than `ccp notify sent --via director`, or write as another seat's actor; direct runners; decide beyond its delegation or change it; record a carve-out (§17.9) |
 | **Runner** | a **teammate** of agent type `ccp:delivery-runner`, holding one task at a time | claim tasks; launch the workers below; answer implementation questions; raise spec questions and gates to the lead; merge, itself, after the verifier's approve, once `ccp verify merge-ok` exits 0 and pinned to the head it names (§15); run approved operator steps; append implementation notes | invent intent; rule spec questions; edit SPEC, PROJECT, ADRs or task intent; talk product direction with the operator; approve its own gates; have an agent perform an action the harness denied |
 | **Implementer** | the runner's **subagent**, agent type `ccp:delivery-implementer`, in the task's worktree (§12) | edit the worktree; make safe fixes; open the pull request from the session that built the change | merge; set a task done; promote to production; invent intent |
 | **Reviewer** | the runner's fresh subagent, agent type `ccp:delivery-reviewer`, with no implementer context | review the change and write its report | share the implementer's context |
@@ -75,15 +76,20 @@ tasks.
 - Liveness is the team's: idle and failure notices reach the lead, and the `TeammateIdle` hook
   keeps a runner working while in-scope work is ready (§18). There is no watchdog seat.
 - The route to the operator is the lead's session, and on the triggers of §3.6 the product's notify
-  channel as well.
+  channel as well. In a product with a director (§2.7), the lead forwards what it cannot resolve to
+  the director first; what the director cannot resolve within its delegation (§3.7) it tells the
+  lead, which records the escalation to the operator (§17.9, §17.6), and the director dispatches the
+  notice (§3.6). A class §3.7 keeps for the operator the lead escalates at once.
 
 ### 2.3 Separation of duties
 
 - **No combined seats.** A seat does not take another seat's duties.
 - **The seat that rules never produces the evidence it rules on.** The seats that rule on a task are
-  the lead and the runner at a gate. Evidence either produced does not count, except an operator step
-  the operator approved (an approved `operator` gate, §17.9). The verify record names the seat that
-  produced each piece of evidence, and `ccp verify` holds it to this rule (§15.4).
+  the lead, the runner at a gate, and the director when it decides within its delegation (§3.7).
+  Evidence any of them produced does not count, except an operator step the operator approved (an
+  approved `operator` gate, §17.9). The director's research and prototypes are never a task's
+  evidence. The verify record names the seat that produced each piece of evidence, and `ccp verify`
+  holds it to this rule (§15.4).
 - Authority granted in a role's instructions applies only to that role.
 
 ### 2.4 Models, effort and tools
@@ -151,17 +157,43 @@ After launching a worker the runner may end its turn.
 - The verifier is the runner's subagent with a fixed packet (the alternative, a teammate spawned by
   the lead, would cost the lead's context).
 
+### 2.7 The director
+
+A product with a `director` block in `plane.json` (§8.1) has a director: an interactive Claude Code
+session the operator launches in the product's main checkout, named `<project_id>-director` (the
+lead is `<project_id>-lead`; `ccp where` prints both). It is not a teammate: the lead cannot spawn,
+rotate or stop it, and the runner cannot message it. Its model is the operator's choice. It keeps
+the product's direction records (roadmap, briefs, state, ideas) under `director.dir` and commits
+them by explicit path; it runs research and prototypes as its own teammates, which write only there,
+launched only as the plugin's research and prototype agent types: teammates launched as these types
+cannot send, because their tools omit `SendMessage` and every other cross-session tool, and which
+types the director launches is its skill's declaration. It decides what the lead forwards to it
+(§17.9, §17.6) within its delegation (§3.7), by a cross-session message to the lead from its own
+session, which the lead records as the director's: the lead acts only on a message whose sender name
+is `<project_id>-director` and which carries no subagent (`agent-message`) marker; anything else is
+a relay (§17.9). Its one ccp write is `ccp notify sent --via director` (§3.6), as the ledger actor
+`director`; ccp refuses that actor on any other recording command, and any other `--via` from it.
+Its other limits are kept by its protocol, the plugin's `director` skill, and shown by the ledger:
+ccp does not authenticate a session's `ACTOR`, and between sessions of one user it cannot prove a
+sender; identity rests on the sender name, the subagent marker, that tools limit, the skill and the
+ledger, and a teammate with Bash inherits the session's messaging socket, which only the protocol
+keeps it from using.
+
 ## 3. The operator and operator gates
 
 ### 3.1 The operator
 
 - The operator is an escalation gate, not the message bus. Only the design seat brings a decision to
-  the operator, in its own session (§17). The plane names when the operator must hear, and the
-  product names the channel (§3.6).
+  the operator, in its own session (§17). In a product with a director (§2.7), it forwards the
+  decision to the director first, and records an escalation to the operator only for what the
+  director tells it it cannot resolve within its delegation (§3.7), or at once for a class §3.7
+  keeps for the operator; the director dispatches the notice (§3.6). The plane names when the
+  operator must hear, and the product names the channel (§3.6).
 - There is no operator approval for a merge to the integration branch: the runner merges after the
   verifier's approve (§15).
 - The operator's own records (PROJECT with the design seat, the ADRs they accept, approvals of SPEC
-  changes, §31) are what the design seat answers to.
+  changes, §31) are what the design seat answers to, and so are the director's records within its
+  delegation (§3.7), which never override the operator's own.
 
 ### 3.2 Operator gates
 
@@ -185,6 +217,11 @@ seat brings a gate to the operator when approving it would contradict a decision
 recorded, when it needs the operator's hands (single sign-on, credentials, payments), or when it is
 production promotion or irreversible without a verified backup. The gate mechanics (escalation
 files, decisions, standing approvals) are §17.
+
+In a product with a director, a gate the design seat would bring to the operator by its own
+judgement goes to the director first, and to the operator only when the director tells the design
+seat it cannot resolve it (§17.9); a gate in a class §3.7 keeps for the operator the design seat
+brings to the operator at once.
 
 ### 3.4 Production
 
@@ -309,6 +346,46 @@ configuration.
   again. A close sends on the call that reconciles, or on the retry that records the task done
   after a close that crashed in between; a re-run that finds both done sends nothing, nor does
   `process` on an answer it already applied.
+
+### 3.7 Delegation to the director
+
+In a product with a director (§2.7), the operator delegates to it, in writing, what `plane.json`
+`director` grants: `sign_off` (the stages it may sign, `brief`, `build`), `adrs` (accepting a
+proposed ADR), `spec_answers` (answering a spec question forwarded to it), `gates` (deciding a gate
+forwarded to it), and `review_points` (the points its sign-offs and acceptances may cover; empty,
+every point). `grant` names where and when the operator gave it, and is required when any of these
+is on; every authority is off by default. The grant that holds is the block at the integration tip,
+and every scope check reads all its inputs there: the block, `spec_paths`, `adr.dir`, the ADRs'
+frontmatter, and the task's `review_point`, `paths` and `adr_refs`. An existing ADR's `status`,
+`deciders`, `amends`, `supersedes` and `review_points` change only on the lead's record path, never
+in a task, and a task adds an ADR only as `proposed` (§3.5). A delegated decision is recorded as the
+director's, with the grant, and counts as the operator's for what it covers. The operator may
+reverse it (§3.5, §6.6, §17.6).
+
+No delegation covers: money; legal or compliance matters; contradicting a decision the operator
+recorded, that is, changing PROJECT, the SPEC, an ADR whose `deciders` is not `director
+(delegated)`, or a record made `--by operator` or `operator_via_*`, without an ADR the operator
+accepted that calls for the change; credentials, single sign-on, re-authentication or anything else
+that needs the operator's hands; production promotion, or an irreversible destructive operation
+without a verified backup; the delegation itself, or a carve-out from an operator gate (§17.9). A
+delegated sign-off on a task that changes SPEC text (its `paths` name a SPEC file; at `build` and at
+close, also its PR's diff touches one or its latest verdict lists `spec_beyond_intent`) holds only
+when the task's `adr_refs` cite a decision of an ADR the operator accepted, not a delegated one, and
+an acceptance by delegation is not an acceptance for SPEC text (§31.1); a delegated acceptance of an
+ADR that amends, supersedes or retires one the operator accepted is refused, and so is a supersede
+or retire of such an ADR by a delegated one (§6.6). A decision the director recorded within its
+delegation is the director's, and it may revise it. Of these, ccp refuses the `spend`, `credential`
+and `reauth` gate classes, the cases above, a task whose PR changes the `director` block,
+`spec_paths` or `adr.dir` without an operator-signed brief, a task whose PR changes an existing
+ADR's `status`, `deciders`, `amends`, `supersedes` or `review_points` or adds an ADR whose `status`
+is not `proposed`, a task whose PR retires a decision of, or sets `superseded_by` on, an ADR whose
+`deciders` is not `director (delegated)`, and a task whose PR's diff touches a SPEC file when its
+authority is delegated (a delegated sign-off, or `adr_refs` citing only ADRs accepted by delegation)
+and it has neither a sign-off the operator gave nor an operator-accepted ADR cited, which leaves a
+task resting on §31.1's other approvals unaffected (§3.5); legal matters, other contradictions,
+whether the cited decision calls for the signed text, a task's edits to another task's
+`review_point`, `paths` or `adr_refs`, production promotion and destructive steps rest on the lead's
+and the director's judgement.
 
 ## 4. Product footprint
 
@@ -773,6 +850,7 @@ Where this SPEC writes `NNNN`, `ADR-NNNN`, `S<n>`, `E<n>` or `R<n>`, it means th
 | `parallel` | several runners | §16 |
 | `report` | the verdicts every implementer report must state (`report.required_fields`) | §13.4 |
 | `notify` | the operator's channels on each trigger: the command `ccp` runs (`command`) and the lead's tool (`lead`: `tool`, `to`) | §3.6 |
+| `director` | the director seat and its delegation: `dir`, `grant`, `sign_off`, `review_points`, `adrs`, `spec_answers`, `gates` | §2.7, §3.7 |
 | `estimate` | estimation | §26 |
 
 An example, with neutral values:
@@ -902,8 +980,13 @@ limit (`idle_limit`, §18.2).
     Claude session unless its role says so); rulings and durable facts live in git, never only in a
     session's memory;
   - how questions flow: implementation questions go to the runner, spec questions to the design
-    seat, and only the design seat may bring a question to the operator; on the triggers of §3.6
+    seat, and only the design seat may bring a question to the operator; in a product with a
+    director it forwards the question to the director first, and records an escalation to the
+    operator only when the director tells it it cannot resolve it, or at once for a class the
+    operator keeps (§3.7), and the director dispatches the notice (§3.6); on the triggers of §3.6
     the operator is also notified (the plane names the triggers, the product the channel);
+  - in a product with a director, the session names of the lead and the director, and that an
+    interactive session confirms its role with the operator before acting as either;
   - where each role's instructions are: an implementer's task prompt and the standing definition of
     done (`docs/delivery/standing-dod.md`); the design seat's `spec-maintainer` skill; an interactive session with the operator has no
     delivery role unless given one;
