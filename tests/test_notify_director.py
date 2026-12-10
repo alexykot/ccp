@@ -296,7 +296,7 @@ class TheEntry(DirectorProduct, unittest.TestCase):
                     self.assertIsNone(queue.entry_refusal(list(words), (lib.RUNNER, None)))
         sent = ["notify", "sent", "blocker", "--task", "0002"]
         for via in ([], ["--via", "lead"], ["--via=lead"], ["--vi", "director"], ["--via", "director", "--via", "lead"],
-                    ["--via", "directo"]):
+                    ["--via", "director", "--vi", "lead"], ["--via", "directo"]):
             with self.subTest(via=via):
                 self.assertIsNotNone(queue.entry_refusal([*sent, *via], (lib.DIRECTOR,)))
         for via in (["--via", "director"], ["--via=director"]):
