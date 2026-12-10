@@ -1393,6 +1393,62 @@
           "description": "Plane task ids whose `adopt` step this product took in a way `ccp upgrade status` cannot see, each with its reason; the command leaves them out of its steps and lists them under `taken`; `ccp upgrade take` writes an entry."
         }
       }
+    },
+    "director": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "SPEC §2.7, §3.7: the director seat and the operator's written delegation to it. Without the block the product has no director. Every authority is off by default; with any on, `grant` is required. The grant that holds is this block as committed at the integration tip.",
+      "properties": {
+        "dir": {
+          "type": "string",
+          "minLength": 1,
+          "default": "docs/director/",
+          "description": "Where the director keeps its records (roadmap, briefs, state, ideas), relative to the product root; its research and prototype teammates write only here."
+        },
+        "grant": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "pattern": "\\S",
+          "default": null,
+          "description": "Where and when the operator gave the delegation: a one-line reference (a date and the words, or a document path). Required when any authority below is on."
+        },
+        "sign_off": {
+          "type": "array",
+          "items": {"enum": ["brief", "build"]},
+          "default": [],
+          "description": "The sign-off stages the director may give (SPEC §3.5)."
+        },
+        "review_points": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "default": [],
+          "description": "The review points its sign-offs and ADR acceptances may cover; empty, every point."
+        },
+        "adrs": {
+          "type": "boolean",
+          "default": false,
+          "description": "It may accept a proposed ADR."
+        },
+        "spec_answers": {
+          "type": "boolean",
+          "default": false,
+          "description": "It may answer a spec question forwarded to it."
+        },
+        "gates": {
+          "type": "boolean",
+          "default": false,
+          "description": "It may decide a gate forwarded to it, outside the classes the operator keeps (SPEC §3.7)."
+        }
+      },
+      "if": {
+        "anyOf": [
+          {"required": ["sign_off"], "properties": {"sign_off": {"minItems": 1}}},
+          {"required": ["adrs"], "properties": {"adrs": {"const": true}}},
+          {"required": ["spec_answers"], "properties": {"spec_answers": {"const": true}}},
+          {"required": ["gates"], "properties": {"gates": {"const": true}}}
+        ]
+      },
+      "then": {"required": ["grant"], "properties": {"grant": {"type": "string"}}}
     }
   }
 }

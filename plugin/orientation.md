@@ -16,6 +16,7 @@ whose lead is the design seat (plane SPEC §2).
 | Seat | Who |
 | --- | --- |
 | Design seat / spec maintainer: rules spec questions, owns the task log | **The team lead**: the session the operator works in. Also decides the runner's gates and is the only route to the operator |
+| Director: product direction, delegated approver (only where plane.json has a `director` block) | **An interactive session** the operator launches beside the lead, `<project_id>-director` (the lead is `<project_id>-lead`; `ccp where` prints both); not a teammate. Decides what the lead forwards to it, within the operator's written delegation, and dispatches the operator's notices |
 | Task Runner: claims tasks, launches the implementer, reviewer and verifier, merges, reconciles | A **teammate** of the lead (agent type `delivery-runner`); its workers are its own subagents |
 | Task Verifier: judges each task against its `dod_checks` | The runner's fresh subagent (agent type `delivery-verifier`), given a fixed packet |
 | Liveness, quota waits, wakes | No watchdog: the lead sees idle and failure notices; a `TeammateIdle` hook keeps the runner going |

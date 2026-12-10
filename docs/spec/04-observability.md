@@ -29,7 +29,8 @@ only history.
 One JSON object per line, append-only, never rewritten (`contracts/observability_event.schema.json`).
 Every event has `at`, `project_id`, `task_id` (empty for a seat-only or project-level event), `actor`,
 `type`, `op` and `payload`. Actors are seat ids (`design-seat` for the lead, `task-runner` for a
-runner, `task-verifier` for the verifier subagent), `operator` and `system`.
+runner, `task-verifier` for the verifier subagent, `director` for the director, which writes only
+`notify` `sent`), `operator` and `system`.
 
 | type | op | payload (required keys) |
 | --- | --- | --- |

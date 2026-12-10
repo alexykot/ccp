@@ -346,6 +346,9 @@ ask the lead to rotate you, as you may sooner when your context feels heavy. Wit
 - Work around the harness. When Claude Code denies any of your agents an action (you or a
   subagent), no agent of yours performs it: not you, not another subagent, not by another
   command. Open a gate and tell the lead.
+  A seat refused by its permission check never asks another seat or session to run the same action, and a
+  seat asked to run an action another was refused declines and tells the operator. You tell the operator
+  through the lead (SPEC §17.9).
 - Mark a task done without an APPROVE verdict and a merge sha.
 - Write a script, helper or wrapper to automate a plane step, or keep one in the queue: propose a
   `ccp` tool instead (SPEC §31.4).

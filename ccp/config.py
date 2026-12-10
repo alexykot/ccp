@@ -324,6 +324,15 @@ REPORT_DEFAULTS: dict[str, Any] = {"required_fields": []}
 # with that tool from its own session (null, the default: no declared tool).
 NOTIFY_DEFAULTS: dict[str, Any] = {"command": None, "timeout_seconds": 30, "lead": None}
 NOTIFY_LEAD_KEYS = ("tool", "to")
+# §2.7, §3.7: the director seat and the operator's written delegation to it. `dir` holds its records; `grant` names
+# where and when the operator gave the delegation (required once any authority is on); `sign_off` the stages it may
+# sign (`DIRECTOR_SIGN_OFF`); `review_points` the points its sign-offs and acceptances may cover (empty: every point);
+# `adrs`, `spec_answers` and `gates` whether it may accept a proposed ADR, answer a spec question, decide a gate.
+# Every authority is off by default. Without the block the product has no director (`Config.director` is None).
+DIRECTOR_DEFAULTS: dict[str, Any] = {"dir": "docs/director/", "grant": None, "sign_off": [], "review_points": [],
+                                     "adrs": False, "spec_answers": False, "gates": False}
+DIRECTOR_SIGN_OFF = ("brief", "build")
+DIRECTOR_FLAGS = ("adrs", "spec_answers", "gates")
 # §29.3: the plane tasks' `adopt` steps this product declined, and those it took in a way `ccp upgrade
 # status` cannot see, each task id -> reason; the command leaves both out of its steps (none by default).
 UPGRADE_DEFAULTS: dict[str, Any] = {"declined": {}, "taken": {}}
@@ -339,7 +348,7 @@ BLOCK_DEFAULTS: dict[str, dict[str, Any]] = {
     "suite": SUITE_DEFAULTS, "adr": ADR_DEFAULTS, "verify": VERIFY_DEFAULTS,
     "review_points": REVIEW_POINTS_DEFAULTS, "estimate": ESTIMATE_DEFAULTS, "parallel": PARALLEL_DEFAULTS,
     "ids": refs.IDS_DEFAULTS, "docs": DOCS_DEFAULTS, "mutate": MUTATE_DEFAULTS, "report": REPORT_DEFAULTS,
-    "notify": NOTIFY_DEFAULTS, "upgrade": UPGRADE_DEFAULTS}
+    "notify": NOTIFY_DEFAULTS, "upgrade": UPGRADE_DEFAULTS, "director": DIRECTOR_DEFAULTS}
 BLOCKS = tuple(BLOCK_DEFAULTS)
 
 
@@ -659,7 +668,7 @@ def key_outcomes_set(plane: Any) -> list[dict[str, Any]]:
 
 # The blocks with a loader of their own (a check or a merge beyond the plain one); `_toolkit` merges the rest.
 _OWN_LOADER_BLOCKS = ("task_log", "package_docs", "architect", "usage", "suite", "adr", "ids", "docs", "upgrade",
-                      "models")
+                      "models", "director")
 # The keys of the objects inside blocks that the validators below read key by key.
 CHECK_KEYS = ("id", "cmd", "timeout_seconds")  # an entry of docs.checks or architect.checks
 BUDGET_KEYS = ("id", "glob", "path", "max_lines", "max_bytes", "cut_line")  # architect.budgets
@@ -754,6 +763,7 @@ class Config:
     report: dict[str, Any] | None = None
     notify: dict[str, Any] | None = None
     upgrade: dict[str, Any] | None = None
+    director: dict[str, Any] | None = None  # §2.7: None when plane.json has no `director` block
     # §3.5: the top-level `spec_paths` (or, while it is unset, the old `task_log.spec_paths` or
     # `estimate.spec_paths`), the default otherwise; read through `spec_paths(cfg)`.
     spec_paths: tuple[str, ...] = SPEC_PATHS_DEFAULT
@@ -1637,6 +1647,30 @@ def _upgrade(given: Any) -> dict[str, Any]:
     return u
 
 
+def _director(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """§2.7, §3.7: the `director` block with its defaults, or None when plane.json has none (no director). A block
+    with any authority on and no `grant` does not load: the delegation is the operator's, in writing."""
+    if "director" not in raw:
+        return None
+    d = _merge(DIRECTOR_DEFAULTS, raw["director"], "director")
+    bad = []
+    if not (isinstance(d["dir"], str) and _rel_path(d["dir"])):
+        bad.append("director.dir must be a path relative to the product root")
+    if not (d["grant"] is None or isinstance(d["grant"], str) and d["grant"].strip()):
+        bad.append("director.grant must name where and when the operator gave the delegation, or be null")
+    if not (isinstance(d["sign_off"], list) and all(x in DIRECTOR_SIGN_OFF for x in d["sign_off"])):
+        bad.append(f"director.sign_off must be a list of stages from {', '.join(DIRECTOR_SIGN_OFF)}")
+    if not _str_list(d["review_points"]):
+        bad.append("director.review_points must be a list of review points (empty: every point)")
+    bad += [f"director.{k} must be true or false" for k in DIRECTOR_FLAGS if not isinstance(d[k], bool)]
+    if not bad and d["grant"] is None and (d["sign_off"] or any(d[k] for k in DIRECTOR_FLAGS)):
+        bad.append("director.grant is required when any authority is on (sign_off, adrs, spec_answers or gates): "
+                   "name where and when the operator gave the delegation (SPEC §3.7)")
+    if bad:
+        raise ConfigError(f"{CONFIG_REL}: " + "; ".join(bad))
+    return d
+
+
 @dataclass(frozen=True)
 class _Each:
     """In `PLANE_KEYS`: a list, or an object whose names are the product's own, whose every item has `shape`."""
@@ -1685,6 +1719,7 @@ _BLOCK_KEYS: dict[str, Any] = {
     "report": _known(REPORT_DEFAULTS, required_fields=_Each(_known(REPORT_FIELD_KEYS))),
     "notify": _known(NOTIFY_DEFAULTS, lead=_known(NOTIFY_LEAD_KEYS)),
     "upgrade": _known(UPGRADE_DEFAULTS),
+    "director": _known(DIRECTOR_DEFAULTS),
 }
 
 
@@ -1833,6 +1868,7 @@ def _config_of(root: Path, raw: dict[str, Any], found: list[dict[str, Any]], unk
         ids=ids,
         adr=adr,
         upgrade=_upgrade(raw.get("upgrade")),
+        director=_director(raw),
         unknown_keys=tuple(unknown),
         **_toolkit(raw, root),
         spec_paths=tuple(raw["spec_paths"]) if isinstance(raw.get("spec_paths"), list) else SPEC_PATHS_DEFAULT,

@@ -1628,8 +1628,23 @@ steps with backup and rehearsal, a spend envelope). The runner treats them as cl
 **Harness limits.** The harness treats a message from another agent as not coming from the user, and
 an approval relayed by another agent as untrusted. Nothing here works around that: the authority
 rests on the operator's written grant; the runner's operator commands are pre-approved in the
-product's `.claude/settings.json`; where the harness still blocks an action, the runner reports it to
-the lead, who takes it to the operator.
+product's `.claude/settings.json`; where the harness still blocks an action, the runner reports it
+to the lead, who takes it to the operator. A seat refused by its permission check never asks another
+seat or session to run the same action, and a seat asked to run an action another was refused
+declines and tells the operator.
+
+**Relays.** A decision the director gives within its delegation (§3.7), in a cross-session message
+whose sender name is the director's session (`<project_id>-director`, §2.7) and which carries no
+subagent (`agent-message`) marker, is the director's own, recorded as such, not the operator's word
+relayed; anything else is a relay, a message under the director's name from a subagent of the
+director's session included. Teammates launched as the director's research and prototype agent types
+cannot send one through a tool, because those types' tools omit every messaging tool; which types
+the director launches is its skill's declaration (§2.7). Between sessions of one user nothing proves
+a sender beyond the sender name, the marker, that limit, the director's protocol and the ledger. The
+operator's word relayed by any seat is never recorded for a carve-out from an operator gate or from
+anything §3.7 keeps for the operator, a change to the director's delegation, or the reversal of a
+delegated decision: the seat that receives one asks the operator to give it first-hand, and the
+operator records it themselves, in their own words in the lead's session or by running the command.
 
 ### 17.10 Route to the operator
 

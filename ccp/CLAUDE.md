@@ -31,7 +31,9 @@ normative, and a module that disagrees with it is the bug.
   `upgrade.py` (what a plane release asks of a product, §29.3),
   `jsonedit.py` (one member of a JSON object edited in its text, every other byte kept: the plane.json records, §29.3),
   `sandbox.py` (a throwaway adopted product for end-to-end checks, §29.3),
-  `notify.py` (the operator's notices: fired, rendered, recorded and listed pending, §3.6).
+  `notify.py` (the operator's notices: fired, rendered, recorded and listed pending, §3.6),
+  `director.py` (the director seat: what judges a task, read at a revision or the integration tip, and the
+  lead's and the director's session names, §2.7, §3.7).
 - **Seats that run headless:** `architect.py` (on the review kit in `architecture_review.py`), `estimator.py`, both launched through `headless.py` (a plane-launched
   `claude -p`: its argv with the API keys stripped and the seat's binary override, its environment, its JSON and its
   quota stop, §24.3, house rule E8).
