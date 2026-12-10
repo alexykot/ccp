@@ -1,7 +1,7 @@
 ---
 task_id: 0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision
 title: One integration-tip resolver with an explicit fetch flag, which the worktree, verify and health resolvers and close's tip reads call, and plane.json loadable whole at a revision
-status: pending
+status: done
 kind: refactor
 depends_on: []
 review_refs: ["sh-20261210T110724Z-217b#F06"]
@@ -118,3 +118,5 @@ it ends ADR-0043's grace release and changes neither reader; recorded as a clash
 - `verify.fetched_tip` is gone; `prompt`'s reuse check and `verify.review_proof` call the resolver with `fetch=True`.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #467 head `d21476d` (close's catch-up of the approved `76a843e`, gate run st-20261210T142225Z-97bc8a) (squash `e3a69b0`): APPROVE. Passed: code-01, code-02, code-03, code-04. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0381-one-integration-tip-resolver-and-the-configuration-loaded-at-a-revision.json.
+
