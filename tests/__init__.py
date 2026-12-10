@@ -47,3 +47,5 @@ os.environ["CCP_NO_ESTIMATOR_SPAWN"] = "1"
 os.environ["CCP_ESTIMATOR_CLAUDE_BIN"] = "/nonexistent/claude-estimator-guard"
 # no test launches a real `claude -p` for the architect either: a test that forgets its stub fails.
 os.environ["CCP_ARCHITECT_CLAUDE_BIN"] = "/nonexistent/claude-architect-guard"
+# nor does scripts/harness-probes.py: its tests name a stub.
+os.environ["CCP_PROBE_CLAUDE_BIN"] = "/nonexistent/claude-probe-guard"

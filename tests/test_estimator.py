@@ -11,6 +11,7 @@ import os
 import shutil
 import tempfile
 import unittest
+import uuid
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -101,7 +102,7 @@ class Prompt(Base):
         self.assertLess(len(pr), 40000)
 
     def test_the_launch_has_no_tools_pins_sonnet_and_strips_keys(self):
-        argv = estimator.argv_for("PROMPT")
+        argv = estimator.argv_for("PROMPT", session_id=str(uuid.uuid4()))
         for k in ("ANTHROPIC_API_KEY", "CLAUDE_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
             self.assertEqual(argv[argv.index(k) - 1], "-u")
         self.assertEqual(argv[argv.index("--tools") + 1], "")
