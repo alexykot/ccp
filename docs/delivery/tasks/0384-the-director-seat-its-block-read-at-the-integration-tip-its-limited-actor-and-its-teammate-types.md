@@ -228,4 +228,33 @@ release in `ccp/config.py`'s loaders; recorded as a clash, so the two run one at
 
 ## Implementation notes
 
+- SPEC: the 12 PROPOSED passages applied as given (§2.1 row, §2.2, §2.3, §2.7, §3.1 twice, §3.3, §3.7, §8.1 row,
+  §9.3, §17.9 Harness limits and Relays, §23.2), prose wrapped at 100 columns; `ccp verify spec-text 0384` finds
+  all 12.
+- `ccp/config.py`: `DIRECTOR_DEFAULTS` joins `BLOCK_DEFAULTS` (so `PLANE_KEYS` and the schema test cover it) with
+  its own loader, `_director`: `cfg.director` is None only when plane.json has no `director` key; `"director":
+  null` loads the defaults, as every other null block does. `director.dir` must be a relative path, `grant` null
+  or a non-blank string, `sign_off` items `brief`/`build`, `review_points` strings, the three flags booleans; an
+  authority on with no grant (or a blank one) raises `ConfigError` naming `director.grant`. The schema states the
+  same rule as an `if`/`then`.
+- `ccp/director.py` (new): `session_names`, `ScopeInputs`, `at_rev`, `at_tip`. `at_tip` takes the integration
+  branch from the binding at QUEUE_ROOT (`queue.integration_branch(queue.root())`), so it keeps the ruled
+  signature; with no QUEUE_ROOT it refuses as `queue.root()` does (exit 2). No tip, fetched or not, is exit 3,
+  and so is an `at_rev` rev that does not resolve. With no plane.json at the rev: no block, default `spec_paths`,
+  no ADRs. `adr_dir` is None without an `adr` block, and then no ADR is read. ADRs are keyed by number, each
+  holding the seven keys (absent: None; `amends`, `supersedes`, `superseded_by`, `review_points`, `decisions` as
+  lists); an ADR whose frontmatter does not parse holds every key as None. `task(task_id)` reads
+  `<tasks_dir>/<task_id>.md` (the full id) at the sha. All reads are `git ls-tree`/`git cat-file --batch` at the
+  sha.
+- `ccp/lib.py`: `DIRECTOR`, `ACTORS` gains it, `SEAT_IDS` does not; `ACTOR_RECORDS = {DIRECTOR: frozenset()}`;
+  `validate_event` refuses `actor director may not write <type>/<op>`. `queue.actor()` refuses an `ACTOR`
+  `ACTOR_RECORDS` limits (exit 2), naming the lead. Both contracts' actor enums gain `director`.
+- `ccp where` prints `sessions` (null without a director); `ccp orientation --tail` puts the session-names line
+  first, in a product with a director only (`notify.orientation_tail`'s new `sessions` argument).
+- Plugin: `director-research.md` and `director-prototype.md` (tools as ruled, no `model:` and no `effort:` key);
+  the seat table row in `plugin/orientation.md`; the laundering sentence verbatim in the runner, the implementer
+  and the spec-maintainer skill, which also gains the Relays rule (without the registered address).
+- ADR-0047 D1, D3 and D8 recorded `built` (`ccp adr decide`), as the prompt asks for each `adr_refs` decision;
+  D1's and D8's registered-address parts are task 8a's.
+
 ## Verification notes
