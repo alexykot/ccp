@@ -14,13 +14,13 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   check: command — scripts/gate.sh fails on a leftover `state/*` branch; fencing in tests/__init__.py
 - **E4** A test checks behaviour, not wording: no assertion on prose, help text or prompt text beyond the token it pins,
   and a test finds a rendered instruction by the value it renders, never by a sentence around it. A test names a plane
-  constant or shared fixture fact (the worktrees directory, a binding) through the code or a fixture helper, never as a
-  copied literal. A fixture or helper other modules reuse lives in a module that holds no tests; no module imports a
-  test module or binds another module's test-class methods. A retirement deletes the code and its tests; no test asserts
-  that a retired name or a removed sentence is absent (a reader refusing old data is behaviour, and a retirement's
-  absence check in a task leaves out the tests that pin the refusal of the old value).
-  check: command — architect.checks `E4`: greps and scripts/house_checks.py `e4-imports`, each printing its hits, and its
-  `e4-count` of assert calls with a compared argument (never the msg) holding a string of 40+ characters (plain, f-string or concatenated), printing count and figure on every run, the figure set at each triage to the count at its head plus 10; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text
+  constant or shared fixture fact through the code or a fixture helper, never as a copied literal. A fixture or helper
+  other modules reuse lives in a module that holds no tests; no module imports a test module or binds another module's
+  test-class methods. A retirement deletes the code and its tests; no test asserts a retired name or a removed sentence
+  is absent (a reader refusing old data is behaviour; a task's absence check leaves out the tests pinning that refusal).
+  A registry's test iterates the code's list for each entry's behaviour and pins each member a SPEC rule requires by its
+  own behavioural assertion (a record kept, a command refused); no test or docstring restates the list.
+  check: command — architect.checks `E4`: greps and scripts/house_checks.py `e4-imports`, each printing its hits, and its `e4-count` of assert calls with a compared argument (never the msg) holding a string of 40+ characters (plain, f-string or concatenated), printing count and figure on every run, the figure set at each triage to the count at its head plus 10; pass — the architect reads the tests each retirement or template change since the last pass touched for an `assertNotIn` of removed text, and the tests of each registry added or changed since the last pass for a set or tuple literal equal to it
 - **E15** Decision logic is separate from git, process and file I/O, so each branch is unit-tested on
   plain values. End-to-end tests cover the wiring, not every branch: a change that gives a branch a
   plain-value test cuts that branch's end-to-end test in the same change.
@@ -68,9 +68,9 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   key, its value is stated once in code, and each branch only another value reached goes with its tests. A contract no
   code writes or reads is removed, not kept.
   check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends; and the architect looks for tests that patch a plane constant to reach a branch its real value never takes
-- **E27** A seat's actor id (lead, runner, verifier, director) is named once, in the seat table; code and tests read it
-  by name. ccp lists the SPEC's one-seat commands once; one guard refuses each to any other ACTOR, unset or unknown too,
-  and event validation refuses an actor limited to some records the rest. A reader counts only that seat's records.
+- **E27** Each seat's actor id, the director's included, is named once, in the seat table, and read by name. ccp lists
+  the SPEC's one-seat commands once: one guard refuses each to any other ACTOR, unset or unknown, and `lib.lead_command`
+  prints each for the lead. Event validation refuses a limited actor the rest; a reader counts only its seat's records.
   check: command — architect.checks `E27`; pass — the architect compares the SPEC's one-seat commands and docs/cli's Who column with ccp's list
 - **E12** One source per enumerated concept: a list of values (round phases, event types and ops, plane.json's blocks,
   their keys and defaults, the roles and their default models) is defined once in code. Other code derives from it. A
@@ -79,8 +79,8 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   contracts/plane_config.schema.json, one compares the ledger's event types, ops and required payloads with
   contracts/observability_event.schema.json, and one compares the agent definitions' models with the role table.
   check: pass, plus the gate — tests.test_plane_config_defaults and tests.test_event_registry run in the gate (E1), with no architect.checks entry, so the pre-gate never renders a bare test run; the architect greps contracts/ for an `ids` default (`"pattern": "^E[0-9]+$"`)
-- **E14** Git merge analysis (merge-tree, patch-id, remerge-diff) goes through one helper module; no
-  other module calls those git subcommands.
+- **E14** Git merge analysis (merge-tree, patch-id, remerge-diff) goes through one helper module, and batch object reads
+  (`cat-file --batch`) through one helper; no other module calls those git subcommands.
   check: command — architect.checks `E14`
 - **E16** Only ccp/config.py reads plane.json. A hook, script, shared library or ccp module that needs a setting asks `ccp`
   (JSON out) or takes it from ccp.config's loaded Config; it never opens the file, by literal name or by `CONFIG_REL`, and

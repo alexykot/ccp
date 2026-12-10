@@ -1912,3 +1912,28 @@ tasks:
     title: In a product with a director, the director dispatches the operator's notices and records each with ccp notify sent --via director, its one write; --via director is refused to any other actor, the director may use no other --via and no other recording command, and the lead dispatches only while the director's session is not running, with §3.6 and §17.10's sender clauses signed
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant]
     path: tasks/0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director.md
+  - id: 0388-every-lead-command-is-printed-through-lead-command-and-the-lead-guard-s-tests-run-once-per-form
+    status: pending
+    title: Every command ccp prints for the lead is built by lib.lead_command and E27's check refuses a hand-built prefix; LEAD_ONLY holds the commands alone, with the dry-run exemption as data one function reads; the guard's tests run each form end to end once and restate no list; one team.sh runner serves the tests; ccp/CLAUDE.md names the lead-form registry, the tip resolver and the launch record; which answers process acts on is decided in ccp beside the question fold
+    depends_on: []
+    path: tasks/0388-every-lead-command-is-printed-through-lead-command-and-the-lead-guard-s-tests-run-once-per-form.md
+  - id: 0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready
+    status: pending
+    title: A headless session's seat and ref come from its launch record, one per call, and its usage row holds only its numbers under the session id ccp chose; the runner-idle hook takes the scope's ready tasks from a ccp function on plain values, reading statuses and dependencies as ccp tasks next does
+    depends_on: []
+    path: tasks/0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready.md
+  - id: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
+    status: pending
+    title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; ccp suite run in summary mode refuses a stdout piped while stderr is a terminal or a file, before anything runs, and the worker prompt drops its no-pipe sentence; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 and §14.2 for the operator to sign
+    depends_on: []
+    path: tasks/0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary.md
+  - id: 0391-one-git-batch-reader-and-the-director-s-open-follow-ups
+    status: pending
+    title: One helper reads files at a revision with git cat-file --batch for the director, the estimate and the task log, the director reads ADR files and runs git through what adr and queue already have, and E14's check holds it; director.at_rev falls back to the default ADR directory, a removed ADR is a change close refuses, and tests pin the director block's validation, close's operator-sign-off exemption, the no-tip refusal and an unparsable ADR; the director briefs and the probes note drop a restated default and plan numbers
+    depends_on: []
+    path: tasks/0391-one-git-batch-reader-and-the-director-s-open-follow-ups.md
+  - id: 0392-ccp-tasks-close-moves-a-review-point-to-current-and-to-closed-in-its-reconcile-commit
+    status: pending
+    title: ccp tasks close writes the review-point register's statuses in the reconcile commit it already makes; the runner's point becomes current, with an opened date if it has none, and the point that was current becomes closed when none of its tasks is open, else planned; a point none of whose tasks is left open becomes closed, dated that day; the register is part of the task log for orphans and the behind-tip check; with §10.5, §10.7 and §22.2 for the operator to sign
+    depends_on: []
+    path: tasks/0392-ccp-tasks-close-moves-a-review-point-to-current-and-to-closed-in-its-reconcile-commit.md
