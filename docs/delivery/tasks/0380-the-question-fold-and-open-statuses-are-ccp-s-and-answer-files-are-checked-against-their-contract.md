@@ -160,4 +160,27 @@ touches no question code; recorded as a clash, so the two run one at a time.
 
 ## Implementation notes
 
+- `ccp/lib.py`: `OPEN_QUESTION_STATUSES`, `ANSWER_CLEARS`, `question_fold(verdict)` and `held_tasks(questions,
+  gates)` beside `OPEN_GATE_STATUSES`. The ledger's `answered` fold and `act_on_answer` apply `question_fold`;
+  `queue.open_questions` reads `OPEN_QUESTION_STATUSES`. `held_tasks` skips a record that is not an object, a
+  `blocks` that is not a list and a gate with no `task_id` (the hook crashed or added `None` there before).
+- `ccp/schema.py`: the date-time refusal, for every contract, reads `<at>: '<value>' is not an RFC 3339 date-time
+  with a zone, e.g. 2026-12-10T11:00:00Z`.
+- `spec_maintainer.py`: `validate_question` is the question contract plus the contract's own spec-question clause
+  (the `then` it asks of an `sm-` id: `class: spec`, `route`, `raised_by`, `blocks`, `dispatch`, the full id
+  pattern), applied whatever the id and with a message the contract already gave left out, plus the secret check.
+  `validate_answer(a, qid, *, recorded=False)`: a new answer is the answer contract plus `question_id == qid`,
+  non-blank-after-strip `reasoning`, resolved `ruling` and needs_operator `question_for_operator` (only for a
+  non-empty string, so the contract's own `minLength` message is not repeated), and the secret check; a recorded
+  one is an object, `question_id == qid` and a `verdict` from the contract's enum. `VERDICTS`, `QID_RE` and the
+  hand-kept lists are gone. `answer_recorded(events, qid, verdict)` is the ledger test `act_on_answer` made as
+  `already`; `load_answer` returns `(None, [])` with no file, and asks it before validating.
+- `process` with a refused answer file (unreadable JSON or any message): outcome `answer_refused`, `errors`, one
+  `send_message_to_lead` action naming the answer file and the errors, exit 2, before anything is written.
+- `plugin/hooks/runner-idle.sh`: the plane lookup moves ahead of the held set; it imports `ccp.lib` from that plane
+  and takes the set from `lib.held_tasks`; with no plane whose `ccp` imports, it prints one line on stderr and
+  exits 0. The configuration load further down reuses the same plane.
+- Tests: `tests/test_question_state.py` (`TheFold`, `TheHeldSet`, `TheAnswerFile`, `TheProcess`), and two in
+  `tests/test_runner_idle_rotation.py`: an open question holding the runner's task, and the no-plane idle.
+
 ## Verification notes

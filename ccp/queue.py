@@ -321,8 +321,8 @@ def rulings(q: Path, task_id: str, lead_only: bool = True) -> list[dict[str, Any
 
 
 def open_questions(q: Path) -> list[dict[str, Any]]:
-    """§17: the spec questions still open, in id order: `questions/sm-*.json` whose status is `open` or
-    `escalated` (to the operator). An answer file, or a question file that cannot be read, is skipped."""
+    """§17: the spec questions still open, in id order: `questions/sm-*.json` whose status is one of
+    `lib.OPEN_QUESTION_STATUSES`. An answer file, or a question file that cannot be read, is skipped."""
     res: list[dict[str, Any]] = []
     qd = q / "questions"
     if not qd.is_dir():
@@ -334,7 +334,7 @@ def open_questions(q: Path) -> list[dict[str, Any]]:
             qq = lib.read_json(p)
         except (OSError, json.JSONDecodeError):
             continue
-        if isinstance(qq, dict) and qq.get("status") in ("open", "escalated"):
+        if isinstance(qq, dict) and qq.get("status") in lib.OPEN_QUESTION_STATUSES:
             res.append(qq)
     return res
 
