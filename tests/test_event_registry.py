@@ -39,6 +39,15 @@ class EventRegistry(unittest.TestCase):
             self.assertIn(op, lib.EVENT_OPS, f"required payload {typ}/{op}: not a known op")
             self.assertTrue(keys and all(isinstance(k, str) and k for k in keys), f"{typ}/{op}: its keys")
 
+    def test_a_sign_off_is_recorded_or_revoked(self):
+        """§3.5: `ccp tasks sign-off` writes `recorded`, and `--revoke` writes `revoked` (stage, by, words)."""
+        self.assertIn("revoked", OPS)
+        self.assertEqual(lib.REQUIRED_PAYLOAD[("sign_off", "revoked")], ("stage", "by", "words"))
+        ev = {"at": "2026-12-10T10:00:00Z", "project_id": "demo", "task_id": "0001-a", "actor": lib.LEAD,
+              "type": "sign_off", "op": "revoked", "payload": {"stage": "brief", "by": "operator"}}
+        self.assertTrue(any("words" in e for e in lib.validate_event(ev)))
+        self.assertEqual(lib.validate_event({**ev, "payload": {**ev["payload"], "words": "no"}}), [])
+
 
 if __name__ == "__main__":
     unittest.main()
