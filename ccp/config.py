@@ -1755,19 +1755,26 @@ def load(root: Path | str) -> Config:
     return cfg
 
 
+def load_at(root: Path | str, rev: str) -> Config | None:
+    """The product's plane.json as committed at `rev` in the repository at `root`, parsed and checked as `load`
+    does (§8.1), without `load`'s warnings: None when `rev` or the file does not exist there, ConfigError when it
+    does not load. Nothing is read from the checkout's own plane.json."""
+    root = Path(root)
+    r = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{CONFIG_REL}"], capture_output=True, text=True)
+    return _parse(root, r.stdout) if r.returncode == 0 else None
+
+
 def skip_rules_at(root: Path, rev: str, label: str | None = None) -> tuple[dict[str, Any], str]:
-    """The `verify` block of plane.json as committed at `rev`, loaded and checked as `load` does (§14.2,
+    """The `verify` block of plane.json as committed at `rev`, loaded and checked as `load_at` does (§14.2,
     §15.2): the skip rules (`verify.skip_review`, `verify.provers`) are read from the integration branch
     this way, so a rule a task adds or changes in its own diff does not apply to that task. The defaults
     (nothing skipped) when `rev` or its plane.json does not exist, with "" as the reason; the defaults and
     why, naming `rev` as `label` (`rev` itself by default), when that plane.json does not load."""
-    r = subprocess.run(["git", "-C", str(root), "show", f"{rev}:{CONFIG_REL}"], capture_output=True, text=True)
-    if r.returncode != 0:
-        return copy.deepcopy(VERIFY_DEFAULTS), ""
     try:
-        return _parse(root, r.stdout).verify, ""
+        cfg = load_at(root, rev)
     except ConfigError as e:
         return copy.deepcopy(VERIFY_DEFAULTS), f"plane.json on {label or rev} does not load ({str(e)[:200]})"
+    return (cfg.verify, "") if cfg else (copy.deepcopy(VERIFY_DEFAULTS), "")
 
 
 def _ignored_keys(root: Path) -> dict[str, str]:

@@ -42,6 +42,7 @@ be tried before the installed `ccp` has it; `--print` prints that path instead.
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import json
 import os
 import re
@@ -57,7 +58,7 @@ from typing import Any, Iterator
 
 from ccp import config, doclang, refs
 from ccp.config import CONFIG_REL, WT_FIELDS, Config, ConfigError, fill
-from ccp.queue import QueueError, git, integration_branch, iso, load_task_state, read_json, write_json
+from ccp.queue import QueueError, git, integration_branch, integration_tip, iso, load_task_state, read_json, write_json
 
 KINDS: dict[str, tuple[str, str]] = {  # kind -> (default seat, default tag)
     "impl": ("impl", "main"), "rev": ("rev", "main"), "ver": ("ver", "main"),
@@ -371,13 +372,13 @@ def _free_name(cfg: Config, q: Path, kind: str, nnnn: str) -> str:
 
 def tip(cfg: Config, q: Path) -> str:
     """The integration tip, `origin/<integration>`, as a full sha, after a fetch. Exit 3 when there is none."""
-    main = main_checkout(cfg)
-    git(main, "fetch", "-q", "origin")
-    ref = f"origin/{integration_branch(q)}"
-    r = git(main, "rev-parse", "--verify", "-q", f"{ref}^{{commit}}")
-    if r.returncode != 0 or not r.stdout.strip():
-        raise QueueError(f"no integration tip {ref}: push the integration branch to origin first", 3)
-    return r.stdout.strip()
+    here, integ = dataclasses.replace(cfg, root=main_checkout(cfg)), integration_branch(q)
+    sha = integration_tip(here, integ, fetch=True)
+    if sha is None:  # a failed fetch is ignored: the last-fetched tip stands
+        sha = integration_tip(here, integ, fetch=False)
+    if not sha:
+        raise QueueError(f"no integration tip origin/{integ}: push the integration branch to origin first", 3)
+    return sha
 
 
 def create_baseline(cfg: Config, q: Path, seat: str | None = None, tag: str | None = None) -> dict[str, Any]:

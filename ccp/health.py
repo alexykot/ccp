@@ -148,9 +148,9 @@ def _resolve(cfg: Config, ref: str) -> str | None:
 def integration_tip(cfg: Config, q: Path | None) -> str:
     """§10.7: `origin/<integration branch>` when that ref is here, else the local branch; the branch is
     the binding's (QUEUE_ROOT), else `main`. Nothing is fetched."""
-    from ccp.queue import integration_branch  # noqa: PLC0415
+    from ccp.queue import integration_branch, integration_tip  # noqa: PLC0415
     integ = integration_branch(q) if q else "main"
-    return f"origin/{integ}" if _resolve(cfg, f"origin/{integ}") else integ
+    return f"origin/{integ}" if integration_tip(cfg, integ, fetch=False) else integ
 
 
 def uncovered(cfg: Config, since: str, tip: str) -> dict[str, Any]:
