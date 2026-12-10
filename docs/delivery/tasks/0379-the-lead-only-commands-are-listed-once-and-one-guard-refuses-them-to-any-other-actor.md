@@ -8,7 +8,7 @@ spec_refs: ["S10", "S17", "S25", "S29"]
 rule_refs: ["E27"]
 review_refs: ["sh-20261210T110724Z-217b#F01"]
 review_point: R45
-paths: ["ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/lifecycle.py", "ccp/runnerscope.py", "ccp/usage.py", "ccp/upgrade.py", "scripts/observability/team.py", "docs/cli/02-delivery.md", "docs/cli/04-observability.md", "docs/cli/05-operations.md", "plugin/orientation.md", "plugin/skills/spec-maintainer/SKILL.md", "tests/test_lead_records.py", "tests/test_cli_reference.py", "tests/rotation_fixture.py", "tests/team_hosting_fixture.py", "tests/test_*.py"]
+paths: ["ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/lifecycle.py", "ccp/runnerscope.py", "ccp/usage.py", "ccp/upgrade.py", "scripts/observability/team.py", "docs/cli/02-delivery.md", "docs/cli/04-observability.md", "docs/cli/05-operations.md", "plugin/orientation.md", "plugin/skills/spec-maintainer/SKILL.md", "plugin/agents/delivery-runner.md", "tests/test_lead_records.py", "tests/test_cli_reference.py", "tests/rotation_fixture.py", "tests/team_hosting_fixture.py", "tests/test_*.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 adopt: "none"
 created: 2026-12-10
@@ -114,7 +114,11 @@ Measured at `f2afab62`:
 - `plugin/orientation.md`'s sentence on the lead's records names `ccp tasks sign-off`, `ruling`, `follow-up`,
   `prefer`, `hold` and the `team.sh` gate and runner writes, and points at docs/cli's Who column;
   `plugin/skills/spec-maintainer/SKILL.md` writes each `team.sh gate decide|ask-operator` and `team.sh runner
-  spawn|bind|scope|rotate|stop` it tells the lead to run as `ACTOR=design-seat team.sh …`.
+  spawn|bind|scope|rotate|stop` it tells the lead to run as `ACTOR=design-seat team.sh …`, and the allowance
+  decision as `ACTOR=design-seat ccp allowance continue …`.
+- `plugin/agents/delivery-runner.md`'s vacant-slot message to the lead names `ACTOR=design-seat team.sh runner spawn
+  --slot <slot>`: the lead runs what it is sent, so it must be runnable as sent. Its other mentions of `team.sh
+  runner spawn` and `bind` say what the lead did, not what to run, and are unchanged.
 - Tests that run a guarded form as the lead set `ACTOR=design-seat` for that call (the two fixtures' `team()` for
   the lead's ops; the allowance and upgrade modules' calls).
 - New tests in `tests/test_lead_records.py`: `OtherLeadForms` (allowance continue, upgrade take and decline) and
@@ -173,13 +177,14 @@ release and touches no guard; recorded as a clash, so the two run one at a time.
   expect: exit 0.
   dry run (`f2afab62`): exit 1, 3 errors: the class does not exist (the two modules pass).
 - id: `doc-01`
-  story: As a reader of the command docs and the lead's instructions, the Who column names exactly the listed forms, and the skill runs each team.sh lead form as the lead.
+  story: As a reader of the command docs and the lead's instructions, the Who column names exactly the listed forms, and the skill and the runner's message to the lead give each lead form as the lead runs it.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_cli_reference.CliReference.test_the_who_column_names_exactly_the_lead_only_forms`.
-    2. Run `git grep -nP '(?<!ACTOR=design-seat )team\.sh (gate (decide|ask-operator)|runner (spawn|bind|scope|rotate|stop))' -- plugin/skills/spec-maintainer/SKILL.md`.
-  expect: step 1 exits 0; step 2 prints nothing (git grep's exit 1).
-  dry run (`f2afab62`): step 1 exit 1, 1 error: the test does not exist; step 2 exit 0, 11 lines.
+    2. Run `git grep -nP '(?<!ACTOR=design-seat )(team\.sh (gate (decide|ask-operator)|runner (spawn|bind|scope|rotate|stop))|ccp allowance continue)' -- plugin/skills/spec-maintainer/SKILL.md`.
+    3. Run `git grep -nP '(?<!ACTOR=design-seat )team\.sh runner spawn --slot' -- plugin/agents/delivery-runner.md`.
+  expect: step 1 exits 0; steps 2 and 3 print nothing (git grep's exit 1).
+  dry run (`f2afab62`): step 1 exit 1, 1 error: the test does not exist; step 2 exit 0, 12 lines; step 3 exit 0, 1 line.
 
 ## Implementation notes
 

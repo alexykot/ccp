@@ -69,10 +69,15 @@ and §17.9, whose `gate ask-director` row sets it.
     `contracts/question_answer.schema.json` gains the verdict, `question_for_director`, the `answered_by` value and
     `grant`; `lib.py`'s event registry and the event contract gain the two ops.
   - `lib.py`'s question event fold (the `answered`, `escalated` and `resolved_by_operator` branches at
-    `f2afab62`): `answered` applies `question_fold`; `escalated` sets `status: escalated`, `escalated_to: operator`
-    (and the verdict `needs_operator` when none is set, as today); `forwarded_to_director` (new) sets `status:
-    escalated`, `escalated_to: director` (D2); `resolved_by_director` (new) sets `status: answered`, verdict
-    `resolved`, as `resolved_by_operator` does.
+    `f2afab62`). `answered` applies `question_fold` to its verdict and, on each escalating one, sets `escalated_to`
+    from it: `needs_director` → `director`, `needs_operator` → `operator`. At `f2afab62` `process` records one `answered` per
+    verdict and never `escalated` (`act_on_answer`), so a question that went to the director and then to the
+    operator folds to `escalated_to: operator`, as §17.3's PROPOSED says, only because the second `answered`
+    overwrites the first. `escalated` sets `status: escalated`, `escalated_to: operator` (and the verdict
+    `needs_operator` when none is set, as today); `forwarded_to_director` (new) sets `status: escalated`,
+    `escalated_to: director` (D2); `resolved_by_director` (new) sets `status: answered`, verdict `resolved`, as
+    `resolved_by_operator` does. `Questions.test_needs_operator_after_the_director_escalates_to_the_operator` reads
+    `escalated_to` from the ledger fold (`lib`'s fold over the recorded events), not from the question file.
 - **The wait:** `lib.WAIT_REASONS` gains `director`; `ANSWER_CLEARS` gains it, so an answer clears it;
   `contracts/task.schema.json`'s `waiting_on` enum gains it (`tests.test_wait_reasons` holds that enum equal to
   lib's table). §10.1 lists it, with its gloss. It is not a §3.6 trigger. The board's blocker kind for it is task 9's.
