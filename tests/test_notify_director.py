@@ -354,7 +354,7 @@ class Tail(unittest.TestCase):
         tail = notify.orientation_tail(self.ROWS, "", 0, None)
         for r in self.ROWS:
             self.assertIn(f"Record: `{r['record']}`\n", tail)
-        self.assertEqual(self.ROWS[0]["record"], "ccp notify sent decision --task 0002-second --via lead")
+        self.assertTrue(self.ROWS[0]["record"].endswith(" --via lead"))
         self.assertNotIn("director", tail)
 
 

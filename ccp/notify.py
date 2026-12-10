@@ -1,6 +1,5 @@
-"""Notifying the operator (SPEC §3.6, §17.10): the plane owns the trigger, the content and the record;
-the lead dispatches, or in a product with a director (§2.7) the director; the channel is the product's `notify`
-block.
+"""Notifying the operator (SPEC §3.6, §17.10): the plane owns the trigger, the content and the record; the lead
+dispatches, or in a product with a director (§2.7) the director; the channel is the product's `notify` block.
 
 The plane names five triggers on which the operator must hear: a `blocker` (a wait only the operator
 clears: `reauth`, `operator_step`; or a claim refused by a failed auth probe, reason `reauth`, §30.1), a
@@ -20,13 +19,11 @@ in its environment (`CCP_NOTIFY_TRIGGER`, `CCP_PROJECT_ID`, `CCP_TASK_ID`, `CCP_
 a failure is a warning on the step, never a refusal, and the step itself has already happened.
 `notify.lead` (`{tool, to}`) declares that the lead sends with that tool from its own session: it
 renders the notice (`render`), sends it and records it (`record_sent`, `via: lead`). With neither,
-the lead's session is the route. In a product with a director, the director sends and records its sends
-`via: director`, as the actor `director`, and the lead sends only while the director's session is not running.
-`pending` lists every fired notice no successful `sent` matches, whichever seat recorded it.
-
-`upgrade` is recorded, never sent: `record_upgrade`, which `scripts/run-checkout.sh update` runs in each
-bound product after its checks, writes the `pending` event (the release's commit as its id, the steps
-as its reason) and runs no command; the lead dispatches it like any other pending notice.
+the lead's session is the route. With a director, the director sends and records `via: director`, as the actor
+`director`; the lead, only while the director's session is not running. `pending` lists every fired notice no
+successful `sent` matches. `upgrade` is recorded, never sent: `record_upgrade`, which `scripts/run-checkout.sh
+update` runs in each bound product, writes the `pending` event (the release's commit as its id, the steps as its
+reason) and runs no command; it is dispatched like any other pending notice.
 
 `ccp notify fire` fires a test notice as a step would (`fire`), in a sandbox only (§29.3): firing a
 made-up notice in a real product would reach the operator. It needs `--task` or `--id`, as every step
