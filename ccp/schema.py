@@ -72,7 +72,7 @@ def schema_errors(value: Any, schema: dict[str, Any], at: str = "record", newer:
         if "pattern" in schema and not re.search(schema["pattern"], value):
             errs.append(f"{at}: {value!r} does not match {schema['pattern']}")
         if schema.get("format") == "date-time" and parse_dt(value) is None:
-            errs.append(f"{at}: {value!r} is not an RFC 3339 date-time")
+            errs.append(f"{at}: {value!r} is not an RFC 3339 date-time with a zone, e.g. 2026-12-10T11:00:00Z")
     if is_type(value, "number"):
         if "minimum" in schema and value < schema["minimum"]:
             errs.append(f"{at}: {value} is below {schema['minimum']}")

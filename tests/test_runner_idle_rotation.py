@@ -79,6 +79,20 @@ class IdleHookRotation(TeamCase):
                                                "cwd": str(self.prod.root)}, ccp_dir=bindir, env=self.env)
         self.assertEqual(r.returncode, 2, r.stderr)
 
+    def test_with_no_plane_whose_ccp_imports_it_lets_the_runner_idle(self):
+        self.one_runner()
+        bindir = self.prod.root / "stub-bin"
+        bindir.mkdir()
+        stub = bindir / "ccp"  # a ccp wrapper outside any plane checkout, whose `where` names no plane
+        where = json.dumps({"queue_root": str(self.q), "ccp": str(stub)})
+        stub.write_text(f"#!/usr/bin/env bash\nif [ \"$3\" = where ]; then echo '{where}'; exit 0; fi\n"
+                        f"exec \"{PLANE_ROOT / 'bin' / 'ccp'}\" \"$@\"\n")
+        stub.chmod(0o755)
+        r = idle_hook(self.q, self.prod.root, {"hook_event_name": "TeammateIdle", "teammate_name": "runner",
+                                               "cwd": str(self.prod.root)}, ccp_dir=bindir, env=self.env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(r.stderr.strip())  # it says why
+
 
 class IdleHookHeldTask(TeamCase):
     """SPEC §18.2, §16.3: one runner holding a task (work.json `in_flight`) is kept working only on what it
@@ -134,3 +148,15 @@ class IdleHookHeldTask(TeamCase):
             code, err = self.hook()
             self.assertEqual(code, 2, (status, err))
             self.assertIn("0002-b", err, status)
+
+    def test_an_open_question_holds_its_task_until_it_is_answered(self):
+        (self.q / "questions").mkdir()
+        qp = self.q / "questions" / "sm-20261210T110000Z-abcd.json"
+        qp.write_text(json.dumps({"question_id": "sm-20261210T110000Z-abcd", "status": "open", "blocks": ["0001-a"]}))
+        code, err = self.hook()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.counter(), {"key": "", "count": 0})
+        qp.write_text(json.dumps({"question_id": "sm-20261210T110000Z-abcd", "status": "answered", "blocks": ["0001-a"]}))
+        code, err = self.hook()
+        self.assertEqual(code, 2, err)
+        self.assertIn("0001-a", err)

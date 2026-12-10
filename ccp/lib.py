@@ -87,6 +87,30 @@ WAIT_REASONS = ("quota", "reauth", "operator_decision", "runner", "spec_maintain
 WAIT_READ_ONLY = ("steerer",)
 
 OPEN_GATE_STATUSES = ("open", "waiting_operator")
+# §17.3: the spec question statuses that still hold the tasks a question blocks (`escalated`: to the operator).
+OPEN_QUESTION_STATUSES = ("open", "escalated")
+# §17.5: the waits an answer clears on the tasks its question blocks (`steerer`: WAIT_READ_ONLY's old route).
+ANSWER_CLEARS = ("spec_maintainer", "operator_decision", "steerer")
+
+
+def question_fold(verdict: Any) -> dict[str, str]:
+    """§17.5: the keys an answer's verdict sets on its question, for the ledger's fold and `process` alike."""
+    return {"status": "escalated" if verdict == "needs_operator" else "answered"}
+
+
+def held_tasks(questions: Any, gates: Any) -> set[str]:
+    """§17.3, §17.9, §18.2: the tasks an open spec question or an undecided lead gate holds back: each `blocks`
+    entry of a question whose status is in OPEN_QUESTION_STATUSES, and the `task_id` of each gate to the lead
+    (`to: design_seat`) whose status is in OPEN_GATE_STATUSES. A record that is not an object holds nothing."""
+    held: set[str] = set()
+    for q in questions:
+        if isinstance(q, dict) and q.get("status") in OPEN_QUESTION_STATUSES and isinstance(q.get("blocks"), list):
+            held.update(str(t) for t in q["blocks"])
+    for g in gates:
+        if isinstance(g, dict) and g.get("to") == "design_seat" and g.get("status") in OPEN_GATE_STATUSES \
+                and g.get("task_id"):
+            held.add(str(g["task_id"]))
+    return held
 
 
 STATUS_ENUM = (
@@ -637,7 +661,7 @@ def apply_spec_maintainer_event(extra: dict[str, Any], ev: dict[str, Any]) -> No
         q["task_id"] = ev.get("task_id") or q.get("task_id")
     elif op == "answered":
         q["verdict"] = payload.get("verdict")
-        q["status"] = "escalated" if payload.get("verdict") == "needs_operator" else "answered"
+        q.update(question_fold(payload.get("verdict")))
     elif op == "escalated":
         q["status"] = "escalated"
         q["verdict"] = q.get("verdict") or "needs_operator"

@@ -9,7 +9,8 @@
 # Any other teammate (among them an earlier runner a rotation replaced: the runner is the name
 # work.json `runner` binds, SPEC §10.2), a runner whose rotation is recorded and whose fresh runner is
 # not yet bound, the runner's own subagents, a draining/idle runner, a
-# rotation due (at the task count, as `ccp tasks rotation-due` judges it), or a missing queue: exit 0. A subagent is told apart by the hook input: Claude Code adds `agent_id` and
+# rotation due (at the task count, as `ccp tasks rotation-due` judges it), a missing queue, or no plane whose
+# `ccp` imports (the tasks a question or a gate holds are `ccp.lib.held_tasks`'s): exit 0. A subagent is told apart by the hook input: Claude Code adds `agent_id` and
 # `agent_type` when a hook fires inside a subagent, and the runner's subagents share its
 # teammate_name. So it acts only when there is no agent_id, or agent_type is the runner's own type.
 # For a teammate, Claude Code reports agent_type as the teammate's name (SPEC docs/design/plugin.md), so that counts
@@ -169,23 +170,27 @@ def runtime_wait(tid):
         return None  # SPEC §25.4: an expired 5-hour park holds nothing back
     return st.get("waiting_on") if isinstance(st, dict) else None  # any value, old names included, holds it
 
-held = set()  # tasks an open spec question or an undecided gate blocks
-for qp in (root / "questions").glob("sm-*.json"):
-    if qp.name.endswith(".answer.json"):
-        continue
+# The plane is the checkout `ccp where` named, or the one `ccp` sits in. A `ccp` wrapper kept outside a plane
+# checkout (not `<plane>/bin/ccp`) names no plane. Which statuses hold a task is ccp's (E7): with no plane whose
+# `ccp` imports, the hook cannot judge readiness, so it lets the runner idle.
+plane = where.get("plane")
+if not plane:
+    cand = Path(shutil.which(ccp) or ccp).resolve().parent.parent
+    plane = str(cand) if (cand / "ccp" / "config.py").is_file() else None
+ccp_lib = None
+if plane:
+    sys.path.insert(0, plane)
     try:
-        q = json.loads(qp.read_text())
-    except (OSError, ValueError):
-        continue
-    if q.get("status") in ("open", "escalated"):
-        held.update(q.get("blocks") or [])
-for gp in (root / "escalations").glob("*/*.json"):
-    try:
-        g = json.loads(gp.read_text())
-    except (OSError, ValueError):
-        continue
-    if g.get("to") == "design_seat" and g.get("status") in ("open", "waiting_operator"):
-        held.add(g.get("task_id"))
+        from ccp import lib as ccp_lib
+    except Exception:
+        ccp_lib = None
+if ccp_lib is None:
+    print(f"runner-idle: no plane's ccp imports (plane: {plane}); letting the runner idle.", file=sys.stderr)
+    sys.exit(0)
+
+# Tasks an open spec question or an undecided gate holds (SPEC §17.3, §17.9): the files as they read.
+questions = [_read(qp) for qp in sorted((root / "questions").glob("sm-*.json")) if not qp.name.endswith(".answer.json")]
+held = ccp_lib.held_tasks(questions, [_read(gp) for gp in sorted((root / "escalations").glob("*/*.json"))])
 
 def queue_status(tid):
     st = _read(root / "tasks" / f"{tid}.json")
@@ -209,26 +214,18 @@ for tid in scope:
         ready.append(tid)
 
 architect_due = None
-# The product's configuration as ccp loads it, defaults included (SPEC §8.1): the hook reads no plane.json
-# itself. The plane is the checkout `ccp where` named, or the one `ccp` sits in; with neither,
-# or a configuration that does not load (no plane.json, invalid JSON, a ConfigError), the product runs one
-# slot with no architect. The load's warnings are not printed.
-# A `ccp` wrapper kept outside a plane checkout (not `<plane>/bin/ccp`) names no plane: it gets the fallback.
-plane = where.get("plane")
-if not plane:
-    cand = Path(shutil.which(ccp) or ccp).resolve().parent.parent
-    plane = str(cand) if (cand / "ccp" / "config.py").is_file() else None
+# The product's configuration as ccp loads it, defaults included (SPEC §8.1), from the plane found above: the hook
+# reads no plane.json itself. With a configuration that does not load (no plane.json, invalid JSON, a ConfigError),
+# the product runs one slot with no architect. The load's warnings are not printed.
 has_architect, parallel_on = False, False
-if plane:
-    sys.path.insert(0, plane)
-    try:
-        from ccp import config as ccp_config, parallel as ccp_parallel
-        with contextlib.redirect_stderr(io.StringIO()):
-            cfg = ccp_config.load(Path(cwd))
-        has_architect = ccp_config.architect_on(cfg)
-        parallel_on = int(ccp_parallel.settings(cfg)["max_in_flight"]) > 1
-    except Exception:
-        has_architect, parallel_on = False, False
+try:
+    from ccp import config as ccp_config, parallel as ccp_parallel
+    with contextlib.redirect_stderr(io.StringIO()):
+        cfg = ccp_config.load(Path(cwd))
+    has_architect = ccp_config.architect_on(cfg)
+    parallel_on = int(ccp_parallel.settings(cfg)["max_in_flight"]) > 1
+except Exception:
+    has_architect, parallel_on = False, False
 
 def worker_open(tid):
     """A worker run of tid opened and not yet reported, abandoned or stopped: the runner waits on it.

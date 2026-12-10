@@ -15,8 +15,6 @@ import json
 
 import os
 
-import re
-
 import secrets
 
 import subprocess
@@ -36,6 +34,7 @@ sys.path.insert(0, str(HERE.parents[1]))  # the plane root: `ccp` is the package
 from ccp import refs  # noqa: E402  (the id shapes, §7)
 from ccp.lib import (  # noqa: E402
     ACTORS,
+    ANSWER_CLEARS,
     RUNNER,
     VERIFIER,
     append_event,
@@ -46,20 +45,24 @@ from ccp.lib import (  # noqa: E402
     load_events,
     looks_like_secret,
     new_task_state,
-    parse_dt,
     product_config,
     product_root,
     project_id,
+    question_fold,
     read_json,
     wait_writer_cmd,
     write_json,
 )
+from ccp.schema import schema_errors  # noqa: E402  (the plane's one schema checker)
 
 RAISERS = (RUNNER, VERIFIER)
 
-VERDICTS = ("resolved", "needs_operator", "not_a_spec_question")
+CONTRACTS = HERE.parents[1] / "contracts"
 
-QID_RE = re.compile(rf"^{refs.QUESTION_ID}$")
+
+def contract(name: str) -> dict[str, Any]:
+    """A contract in the plane's contracts/ (`question`, `question_answer`), read as JSON."""
+    return json.loads((CONTRACTS / f"{name}.schema.json").read_text())
 
 
 def now_utc() -> datetime:
@@ -143,74 +146,60 @@ def save_question(path: Path, q: dict[str, Any]) -> None:
 
 
 def validate_question(q: dict[str, Any]) -> list[str]:
-    errs = []
-    for k in ("task_id", "project_id", "question_id", "class", "text", "status", "asked_at", "route", "raised_by", "blocks", "dispatch"):
-        if k not in q:
-            errs.append(f"missing {k}")
-    if q.get("class") != "spec":
-        errs.append("class must be spec")
-    if not QID_RE.match(str(q.get("question_id") or "")):
-        errs.append("question_id must match sm-<yyyymmddThhmmssZ>-<4hex>")
-    if q.get("route") not in ("spec_maintainer", "steerer"):
-        errs.append("route invalid")
-    if q.get("raised_by") not in RAISERS:
-        errs.append("raised_by must be task-runner or task-verifier")
-    if not isinstance(q.get("blocks"), list) or not q.get("blocks"):
-        errs.append("blocks must be a non-empty list")
-    if q.get("dispatch") not in ("pending", "in_call", "queued_lock", "quota_parked", "done"):
-        errs.append("dispatch invalid")
-    if q.get("status") not in ("open", "answered", "escalated"):
-        errs.append("status invalid")
+    """§17.3: where a question `raise` has built breaks contracts/question.schema.json, plus what the contract
+    cannot say: that it is a spec question, whatever its id (the contract's spec-question clause, which it asks only
+    of an `sm-` id), and that nothing in it looks like a secret."""
+    schema = contract("question")
+    errs = schema_errors(q, schema, "question")
+    spec = next(c["then"] for c in schema.get("allOf", []) if "question_id" in c.get("if", {}).get("properties", {}))
+    errs += [e for e in schema_errors(q, spec, "question") if e not in errs]
+    if looks_like_secret(json.dumps(q)):
+        errs.append("question: a value looks like a secret; leave secrets, keys and .env contents out")
     return errs
 
 
-def validate_answer(a: Any, qid: str) -> list[str]:
-    """Mirror of contracts/question_answer.schema.json (no jsonschema dependency)."""
+def validate_answer(a: Any, qid: str, *, recorded: bool = False) -> list[str]:
+    """§17.5: where an answer file breaks its contract, each message naming its field (`answer.<key>`, or `answer`
+    for a missing key or a secret) and the form it expects. A new answer is held to
+    contracts/question_answer.schema.json, plus what the contract cannot say: it answers question `qid`, its
+    reasoning (and a resolved ruling, a needs_operator question for the operator) is more than blanks, and nothing
+    in it looks like a secret. A `recorded` answer (the ledger holds it, `answer_recorded`) is held only to what
+    `process` reads to act on it, so an answer file already in a queue reads as it did when it was recorded."""
+    schema = contract("question_answer")
+    if recorded:
+        if not isinstance(a, dict):
+            return ["answer: is not a JSON object"]
+        verdicts = schema["properties"]["verdict"]["enum"]
+        errs = [] if a.get("verdict") in verdicts else \
+            [f"answer.verdict: {json.dumps(a.get('verdict'))[:60]} is not one of {', '.join(verdicts)}"]
+        return _question_id_errors(a, qid) + errs
+    errs = schema_errors(a, schema, "answer")
     if not isinstance(a, dict):
-        return ["answer is not an object"]
-    errs = []
-    allowed = {
-        "schema_version", "question_id", "project_id", "verdict", "ruling", "reasoning", "commit_sha",
-        "files_changed", "question_for_operator", "guidance", "answered_by", "session_id", "answered_at",
-        "supersedes", "written_by",
-    }
-    for k in a:
-        if k not in allowed:
-            errs.append(f"unexpected key {k}")
-    for k in ("schema_version", "question_id", "project_id", "verdict", "reasoning", "answered_by", "answered_at"):
-        if k not in a:
-            errs.append(f"missing {k}")
-    if a.get("schema_version") != 1:
-        errs.append("schema_version must be 1")
-    if a.get("question_id") != qid:
-        errs.append("question_id mismatch")
-    v = a.get("verdict")
-    if v not in VERDICTS:
-        errs.append("verdict invalid")
-    if not str(a.get("reasoning") or "").strip():
-        errs.append("reasoning required")
-    if a.get("answered_by") not in ("spec_maintainer", "operator_via_maintainer"):
-        errs.append("answered_by invalid")
-    try:
-        parse_dt(a.get("answered_at"))
-    except Exception:
-        errs.append("answered_at not RFC3339")
-    if v == "resolved":
-        if not str(a.get("ruling") or "").strip():
-            errs.append("resolved requires ruling")
-        if not a.get("commit_sha") or len(str(a.get("commit_sha"))) < 4:
-            errs.append("resolved requires commit_sha")
-        if not isinstance(a.get("files_changed"), list) or not a.get("files_changed"):
-            errs.append("resolved requires files_changed")
-    if v == "needs_operator" and not str(a.get("question_for_operator") or "").strip():
-        errs.append("needs_operator requires question_for_operator")
-    if a.get("answered_by") == "operator_via_maintainer" and not isinstance(a.get("supersedes"), dict):
-        errs.append("operator_via_maintainer requires supersedes object")
-    if "written_by" in a and a["written_by"] not in ("maintainer", "seat"):
-        errs.append("written_by invalid")
+        return errs
+    errs += [e for e in _question_id_errors(a, qid) if e not in errs]
+    blank = [("reasoning", True), ("ruling", a.get("verdict") == "resolved"),
+             ("question_for_operator", a.get("verdict") == "needs_operator")]
+    for key, asked in blank:
+        v = a.get(key)
+        if asked and isinstance(v, str) and v and not v.strip():
+            errs.append(f"answer.{key}: is only blanks; needs text")
     if looks_like_secret(json.dumps(a)):
-        errs.append("secret-like value in answer")
+        errs.append("answer: a value looks like a secret; leave secrets, keys and .env contents out")
     return errs
+
+
+def _question_id_errors(a: dict[str, Any], qid: str) -> list[str]:
+    v = a.get("question_id")
+    if "question_id" not in a:
+        return ["answer: missing question_id"]
+    return [] if v == qid else [f"answer.question_id: {json.dumps(v)[:60]} is not this question's id, {qid}"]
+
+
+def answer_recorded(events: list[dict[str, Any]], qid: str, verdict: Any) -> bool:
+    """§17.5: the ledger holds `question` `answered` for question `qid` at `verdict`: that answer is recorded."""
+    return any(e.get("type") == "question" and e.get("op") == "answered"
+               and (e.get("payload") or {}).get("question_id") == qid
+               and (e.get("payload") or {}).get("verdict") == verdict for e in events)
 
 
 def fold_tasks(root: Path) -> dict[str, dict[str, Any]]:
@@ -322,10 +311,8 @@ def act_on_answer(root: Path, qp: Path, q: dict[str, Any], ans: dict[str, Any], 
             emit(root, pid, q["task_id"], actor, "question", "resolved_by_operator",
                  {"question_id": qid, "commit_sha": ans.get("commit_sha")})
 
-    already = any(e.get("type") == "question" and e.get("op") == "answered"
-                  and (e.get("payload") or {}).get("question_id") == qid
-                  and (e.get("payload") or {}).get("verdict") == verdict for e in events)
-    q["status"] = "escalated" if verdict == "needs_operator" else "answered"
+    already = answer_recorded(events, qid, verdict)
+    q.update(question_fold(verdict))
     q["dispatch"] = "done"
     q["answer_ref"] = f"questions/{qid}.answer.json"
     save_question(qp, q)
@@ -338,7 +325,7 @@ def act_on_answer(root: Path, qp: Path, q: dict[str, Any], ans: dict[str, Any], 
     if verdict in ("resolved", "not_a_spec_question"):
         clear_reason = "spec_resolved" if verdict == "resolved" else "not_a_spec_question"
         cleared = []
-        for tid in waiting_for(root, q, ("spec_maintainer", "operator_decision", "steerer", "quota")):
+        for tid in waiting_for(root, q, ANSWER_CLEARS + ("quota",)):
             set_wait(root, "clear", tid, clear_reason, actor, pid, qid)
             cleared.append(tid)
         result["cleared"] = cleared
@@ -375,14 +362,18 @@ def act_on_answer(root: Path, qp: Path, q: dict[str, Any], ans: dict[str, Any], 
 
 
 def load_answer(root: Path, qid: str) -> tuple[dict[str, Any] | None, list[str]]:
+    """§17.5: the question's answer file and where it is refused: (None, []) with no file; (None, the messages)
+    for a file that does not read or is refused; else (the answer, []). An answer the ledger records
+    (`answer_recorded`, at its verdict) is held only to what `process` reads; a new one to its contract."""
     p = apath(root, qid)
     if not p.is_file():
-        return None, ["answer file missing"]
+        return None, []
     try:
         a = read_json(p)
     except (OSError, json.JSONDecodeError) as exc:
-        return None, [f"answer file unreadable: {exc}"]
-    errs = validate_answer(a, qid)
+        return None, [f"answer: the file is not readable JSON ({exc}); needs one JSON object"]
+    recorded = isinstance(a, dict) and answer_recorded(load_events(events_path(root)), qid, a.get("verdict"))
+    errs = validate_answer(a, qid, recorded=recorded)
     return (a if not errs else None), errs
 
 
@@ -465,6 +456,19 @@ def lead_message_action(root: Path, q: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def refused_message_action(root: Path, q: dict[str, Any], errs: list[str]) -> dict[str, Any]:
+    """§17.5: the message the runner sends the lead when `process` refuses the answer file it wrote."""
+    qid = q["question_id"]
+    return {
+        "action": "send_message_to_lead",
+        "to": "team-lead",
+        "message": (f"The answer file for spec question {qid} (task {q.get('task_id')}) is refused, so nothing is "
+                    f"recorded: {apath(root, qid)}. Fix each field and reply: " + "; ".join(errs)),
+        "detail": "Then skip ahead (spec-maintainer-ask.sh blocked) or wait for the reply; on the reply run "
+                  f"spec-maintainer-ask.sh process {qid}.",
+    }
+
+
 def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any] | None = None) -> int:
     q = read_json(qp)
     qid = q["question_id"]
@@ -476,13 +480,16 @@ def process(root: Path, qp: Path, actor: str | None = None, extra: dict[str, Any
 
     # Answer already present (lead wrote it, operator rewrite, earlier call wrote it)?
     ans, errs = load_answer(root, qid)
+    if errs:  # §17.5: a refused answer goes back to the lead; the question, its tasks' waits and the ledger stay
+        result.update(outcome="answer_refused", errors=errs, actions=[refused_message_action(root, q, errs)])
+        return out(result, 2)
     if ans is not None:
         if q.get("status") == "open" or (q.get("status") == "escalated" and ans["verdict"] != "needs_operator"):
             result.update(act_on_answer(root, qp, q, ans, actor))
             result["outcome"] = "answered"
             return out(result)
         if q.get("status") == "answered":
-            leftover = waiting_for(root, q, ("spec_maintainer", "operator_decision", "steerer"))
+            leftover = waiting_for(root, q, ANSWER_CLEARS)
             if leftover:
                 result.update(act_on_answer(root, qp, q, ans, actor))
             result["outcome"] = "already_answered"
