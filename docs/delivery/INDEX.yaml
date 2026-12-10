@@ -1903,7 +1903,7 @@ tasks:
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types]
     path: tasks/0385-a-director-sign-off-is-recorded-as-delegated-within-its-grant-and-the-operator-reverses-it.md
   - id: 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant
-    status: pending
+    status: done
     title: In a product with a director, the lead forwards a gate (gate ask-director) or a spec question (needs_director) to the director first, records its decision or answer within the grant at the integration tip, and escalates to the operator what it cannot resolve; director is a wait reason, with §10.1's waits, §17.1-§17.10 and §23.2's reasons signed
     depends_on: [0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types, 0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract]
     path: tasks/0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant.md

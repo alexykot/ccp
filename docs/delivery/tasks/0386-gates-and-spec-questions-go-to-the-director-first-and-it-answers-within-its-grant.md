@@ -1,7 +1,7 @@
 ---
 task_id: 0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant
 title: In a product with a director, the lead forwards a gate (gate ask-director) or a spec question (needs_director) to the director first, records its decision or answer within the grant at the integration tip, and escalates to the operator what it cannot resolve; director is a wait reason, with §10.1's waits, §17.1-§17.10 and §23.2's reasons signed
-status: pending
+status: done
 kind: feature
 depends_on: ["0384-the-director-seat-its-block-read-at-the-integration-tip-its-limited-actor-and-its-teammate-types", "0380-the-question-fold-and-open-statuses-are-ccp-s-and-answer-files-are-checked-against-their-contract"]
 spec_refs: ["S10", "S17", "S23"]
@@ -224,3 +224,5 @@ release and touches neither gates nor questions; recorded as a clash, so the two
 - Fix round 2: `director_refusals` takes the question and refuses a new `director_via_maintainer` answer (none recorded yet) unless the question is `escalated_to: director` (exit 2, naming `answer.answered_by`, "not forwarded to the director"), as `gate decide --by director` needs a `waiting_director` gate; an open question and one sent straight to the operator no longer take a director's answer.
 
 ## Verification notes
+- 2026-12-10 — verifier, PR #473 head `d3680b9` (squash `19923a4`): APPROVE. Passed: spec-01, code-01, code-02, code-03. Gate: `scripts/gate.sh` exit 0, `ccp tasks check` exit 0, `ccp docs check` exit 0. Record: verification/0386-gates-and-spec-questions-go-to-the-director-first-and-it-answers-within-its-grant.json.
+
