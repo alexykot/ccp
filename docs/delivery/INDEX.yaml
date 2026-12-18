@@ -1924,7 +1924,7 @@ tasks:
     path: tasks/0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready.md
   - id: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
     status: pending
-    title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; ccp suite run in summary mode refuses a stdout piped while stderr is a terminal or a file, before anything runs, and the worker prompt drops its no-pipe sentence; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 and §14.2 for the operator to sign
+    title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; ccp suite run in summary mode refuses a stdout piped while stderr is a terminal or a file, before anything runs, and the worker prompt drops its no-pipe clause; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 and §14.2 for the operator to sign
     depends_on: []
     path: tasks/0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary.md
   - id: 0391-one-git-batch-reader-and-the-director-s-open-follow-ups

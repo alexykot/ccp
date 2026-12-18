@@ -88,7 +88,7 @@ Measured at `6fc131be` (origin/main after 0387; none of the lines below moved):
 - `task_log_paths` adds the register's path, so orphans and the behind-tip check skip a register move.
 - Spawn stays queue-only, and `scripts/observability/team.py` does not change.
 
-**With 0387** (done, `db82f739`): it changed §3.6's notice text in `docs/spec/02-delivery.md`, none of the passages
+**With 0387** (done, `db82f739`): it changed §17.10's notice text in `docs/spec/02-delivery.md`, none of the passages
 below; no clash is recorded with a done task.
 **With 0388** (R46): both change `ccp/lifecycle.py`, but different functions (0388 changes the lead-command
 messages). Under `parallel.schedule: clashes` they may run together, so no clash is recorded.
