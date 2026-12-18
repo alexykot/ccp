@@ -37,6 +37,14 @@ The lead's ruling on the second review of this triage (2026-12-18), verbatim. It
 > - **Instead:** no code change and no §14.2 text. Only the prompt line changes, so it states the reason: a pipe replaces the exit code, and the summary's last lines give the real one. First check in ccp/suite.py that the summary does end with the exit code in every outcome. If it doesn't, tell me before you write the line.
 > - **Remove everything that served the refusal:** code-02's parts, `paths`, the title and INDEX entry, Intent, Out, and the sign-off text. 0390 then asks the operator for §20.6 only. Keep the F05 and floor-guard parts as they are.
 
+The lead's answer on the line's wording (2026-12-18), verbatim, given the outcomes measured under F11 below:
+
+> **(a).** Use this wording for the `_common.md` line:
+>
+> "Do not redirect it or pipe it: a pipe's exit code replaces the run's own. The summary gives the run's own on its `ccp suite: <id>: …, exit <N>` line, near the end; without that line you have no verdict."
+>
+> This replaces "the summary's last lines give the real one" in my ruling 1. Quote the two together in 0390. Your check of the outcomes belongs in its Context, including that a nested call and a log file that can't be opened print no result line. Leave both as they are: no code change.
+
 Measured at `39bacf9e` (origin/main after 0387, which changed two of the modules and four of the heredoc scripts below,
 and #477, which changed none of them; no line below moved):
 - F05: `ccp/mutate.py:714` `decided = tests[-1]`; the loop (:719-723) runs the named tests in order until one fails
@@ -51,10 +59,10 @@ and #477, which changed none of them; no line below moved):
   The exit code is on the summary's result line, `ccp suite: <id>: passed|FAILED|interrupted (<signal>), exit <N>, …`
   (`suite.summary_line`), whenever there is a summary: run on a scratch queue for a pass, a failure, a command not
   found and a SIGTERM. The line is never last: the log's path follows it, then a line each for a gate's result file
-  that was not used and for the failures it lists (`ccp/suite.py:1538-1548`). Some outcomes have no summary: options
-  that do not parse and a closed `--run` (nothing ran), a busy exclusive lane (nothing ran; its message names the
-  code), a log that cannot be opened (the output streams and the code is printed nowhere, :1387) and a nested call
-  (`CCP_SUITE_ID` set).
+  that was not used and for the failures it lists (`ccp/suite.py:1538-1548`). Some outcomes print no result line:
+  - nothing ran: options that do not parse, a closed `--run`, and a busy exclusive lane (its message names the code);
+  - the command ran and its code is only the call's own exit code: a log file that cannot be opened (the output
+    streams, :1387), a nested call (`CCP_SUITE_ID` set), and `--full`, which streams the output instead of a summary.
 - R45 follow-up (0386's runner; the lead passed it to this triage as test work): `tests/test_python_floor.py`'s
   `guard` reads only `ccp/` (`PKG`), and only for union annotations. 0386's fix round 1 (its Implementation notes):
   "`team.py` used a quote inside an f-string's braces (Python 3.12 only; the floor is 3.9)", which broke `team.sh`
@@ -73,11 +81,17 @@ and #477, which changed none of them; no line below moved):
   for a killed or unbuilt mutant). `test` stays the test that decided it. `lines` prints a killed or unbuilt
   mutant's deciding test, with its kinds, as now, and a survived mutant's `tests`, comma-separated.
   `SeveralTests.test_a_mutant_every_test_passes_survives_named_by_the_last` is replaced by the new test below.
-- F11: `ccp suite run` does not change (no refusal, as ruled; absorbing the quirk in the command, as E13 prefers, costs
-  more than the finding is worth). `templates/prompts/_common.md:17` gives the reason instead: a pipe's exit code
-  replaces the run's, which the summary gives.
-  **The line's exact wording waits for the lead**, asked on 2026-12-18 as the ruling requires, because a summary does
-  not end with the exit code in every outcome (measured above).
+- F11: `ccp suite run` does not change: no refusal, as ruled (absorbing the quirk in the command, as E13 prefers, costs
+  more than the finding is worth), and a nested call and a log file that cannot be opened still print no result line.
+  `templates/prompts/_common.md:17` becomes two lines, one sentence each (E13), in the lead's wording:
+
+  ```
+    Do not redirect it or pipe it: a pipe's exit code replaces the run's own.
+    The summary gives the run's own on its `ccp suite: <id>: …, exit <N>` line, near the end; without that line you have no verdict.
+  ```
+
+  Tried at `39bacf9e` in a scratch clone: E13's command check exits 0, and the 15 test modules that read the templates
+  or the rules pass, so none pins the old sentence.
 - R45 follow-up: the floor guard reads every `.py` under `ccp/` and `scripts/`, and the body of each `<<'PY'`
   heredoc in a `.sh` under `scripts/` and `plugin/hooks/`, named `<file>:<line>` with the heredoc's lines counted
   in the file. Each source must:
@@ -138,8 +152,9 @@ the director's sign-off on it.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nF 'pipe it through' -- templates/prompts`.
-    2. Run `git grep -nE 'pipe.*exit code' -- templates/prompts`.
-  expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, `templates/prompts/_common.md:17`.
+    2. Run `git grep -nF -e "Do not redirect it or pipe it: a pipe's exit code replaces the run's own." -e "line, near the end; without that line you have no verdict." -- templates/prompts`.
+  expect: step 1 prints nothing (git grep's exit 1); step 2 prints 2 lines, `templates/prompts/_common.md:17` and `:18`,
+    which are the two lines under Ruled, F11.
   dry run (`39bacf9e`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing.
 - id: `test-01`
   story: As the operator, a script or hook that the 3.9 floor cannot parse fails the suite before it breaks team.sh.
