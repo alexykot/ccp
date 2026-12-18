@@ -12,7 +12,7 @@ paths: ["ccp/gitbatch.py", "ccp/CLAUDE.md", "ccp/director.py", "ccp/estimate.py"
 clashes_with: ["0191-the-grace-release-ends"]
 adopt: "none"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Task: 0391-one-git-batch-reader-and-the-director-s-open-follow-ups
@@ -36,8 +36,10 @@ The lead's rulings on the review of this triage (2026-12-10), verbatim:
 > - 0391: add `ccp/CLAUDE.md` to `paths`, with a clause naming `gitbatch.py` as E14's batch-read helper. Mark `ccp/gitbatch.py` and `tests/test_gitbatch.py` `(new)` in Scope In.
 > - Split 0391's doc-01 into two checks, one for F13 and one for F14, since it has a free slot.
 
-Measured at `6fc131be` (origin/main after 0387, which moved the lines cited here in `ccp/queue.py` and
-`tests/test_director.py`):
+Measured at `39bacf9e` (origin/main after 0387, which moved the lines cited here in `ccp/queue.py` and
+`tests/test_director.py`, and #477, which moved none):
+- This repo has a `director` block since `39bacf9e` (#477; `dir` is the default), so the refusals below judge its own
+  tasks too.
 - F10: `git grep -nF '"cat-file", "--batch"' -- ccp ':(exclude)ccp/gitbatch.py'` → 3 lines: `director._blobs`
   (`ccp/director.py:44-65`), `estimate._lines_at` (`ccp/estimate.py:192-211`, skips a tree's body) and
   `tasklog.statuses_at` (`ccp/tasklog.py:420-444`; on a non-blob header it skips the entry without consuming its
@@ -51,7 +53,7 @@ Measured at `6fc131be` (origin/main after 0387, which moved the lines cited here
   (`ccp/director.py:127`), so a revision whose plane.json has no `adr` block reads no ADRs, where `adr.adr_dir`
   (`ccp/adr.py:417-418`) falls back to `docs/adr`.
 - 0384 verification #2, review MINOR-2: three validation branches with no test that fails without them, each mutant
-  run by hand on a scratch copy at `6fc131be` against `tests.test_director.TheBlock` and
+  run by hand on a scratch copy at `39bacf9e` against `tests.test_director.TheBlock` and
   `tests.test_plane_config_defaults`, each surviving: `director.review_points`' type check
   (`ccp/config.py:1663`, `if False:`); a non-string `grant` (:1659, `str(d["grant"]).strip()` in place of the type
   test); the schema's `then` requiring `grant` (`contracts/plane_config.schema.json:1451`, `"then": {}`).
@@ -61,7 +63,7 @@ Measured at `6fc131be` (origin/main after 0387, which moved the lines cited here
 - 0385 verification #1: close's exemption for an operator sign-off when only delegated ADRs are cited
   (`ccp/director.py:308`, `and not operator_signed`) and `director_gaps`' refusal when a delegated sign-off is due
   and there is no tip (`ccp/lifecycle.py:993`, `if mine or cfg.director is not None: raise`) have no test: each
-  mutant (`and True`; `if False:`) run by hand at `6fc131be` survives `tests.test_director`,
+  mutant (`and True`; `if False:`) run by hand at `39bacf9e` survives `tests.test_director`,
   `tests.test_director_sign_off` and `tests.test_director_escalation` (65 tests).
 - 0385 verification #3: `judging_changes` (`ccp/director.py:256-284`) walks only the ADRs at `new`, so an ADR at
   `old` that the PR deletes is named nowhere and close does not refuse it. SPEC §3.7 (`docs/spec/01-model.md:385-387`):
@@ -119,7 +121,7 @@ add a clause to `ccp/CLAUDE.md`'s layout, different lines; no clash.
     5. Run `git grep -nwF gitbatch.py -- ccp/CLAUDE.md`.
     6. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_gitbatch.Blobs.test_each_path_s_bytes_are_read_at_the_revision tests.test_gitbatch.Blobs.test_a_missing_path_or_a_tree_is_left_out_and_the_rest_still_read tests.test_estimate tests.test_tasks_next_tip`.
   expect: steps 1 and 2 print nothing (git grep's exit 1); step 3 prints 1 line, the `E14` entry; step 4 prints `exit 0`; step 5 prints at least 1 line; step 6 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 3 lines; step 2 exit 0, 1 line; step 3 exit 1, nothing; step 4 `exit 0` (the check does not hold the grep yet); step 5 exit 1, nothing; step 6 exit 1, 2 errors: the module does not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 3 lines; step 2 exit 0, 1 line; step 3 exit 1, nothing; step 4 `exit 0` (the check does not hold the grep yet); step 5 exit 1, nothing; step 6 exit 1, 2 errors: the module does not exist.
 - id: `code-02`
   story: As the director's lead, the ADRs are read where the plane reads them, a removed ADR is refused at close, and an unparsable one reads as no keys.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -127,7 +129,7 @@ add a clause to `ccp/CLAUDE.md`'s layout, different lines; no clash.
     1. Run `git grep -nF 'Confirm your role with the operator' -- tests`.
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_director.AtTheTip.test_without_an_adr_block_the_adrs_are_read_from_the_default_dir tests.test_director.AtTheTip.test_an_adr_whose_frontmatter_does_not_parse_holds_every_key_as_none tests.test_director_sign_off.WhatJudgesATask.test_a_pr_that_removes_an_adr_is_refused_at_close tests.test_director tests.test_director_sign_off`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`tests/test_director.py:268`); step 2 exit 1, 3 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`tests/test_director.py:268`); step 2 exit 1, 3 errors: the named tests do not exist.
 - id: `mut-01`
   story: As a maintainer, each check of the director block fails a test when it is taken out.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -136,7 +138,7 @@ add a clause to `ccp/CLAUDE.md`'s layout, different lines; no clash.
     2. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_director.TheBlock --mutant 'ccp/config.py:d["grant"] is None or isinstance(d["grant"], str) and d["grant"].strip()=>d["grant"] is None or str(d["grant"]).strip()'`.
     3. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_director.TheBlock --mutant 'contracts/plane_config.schema.json:"then": {"required": ["grant"], "properties": {"grant": {"type": "string"}}}=>"then": {}'`.
   expect: each step prints its mutant `killed`.
-  dry run (`6fc131be`): steps not run (they hold `<your run>`); each fault applied by hand to a scratch copy at `6fc131be` passes `tests.test_director.TheBlock` and `tests.test_plane_config_defaults` (7 tests; survives).
+  dry run (`39bacf9e`): steps not run (they hold `<your run>`); each fault applied by hand to a scratch copy at `39bacf9e` passes `tests.test_director.TheBlock` and `tests.test_plane_config_defaults` (7 tests; survives).
 - id: `mut-02`
   story: As the operator, close's exemption for my sign-off and the refusal with no tip each fail a test when taken out.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -144,7 +146,7 @@ add a clause to `ccp/CLAUDE.md`'s layout, different lines; no clash.
     1. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_director_sign_off --mutant 'ccp/director.py:or delegated_adrs) and not operator_signed=>or delegated_adrs) and True'`.
     2. Run `CCP_DEV=1 ./bin/ccp mutate --run <your run> --test tests.test_director_sign_off --mutant 'ccp/lifecycle.py:if mine or cfg.director is not None:=>if False:'`.
   expect: each step prints its mutant `killed`.
-  dry run (`6fc131be`): steps not run (they hold `<your run>`); each fault applied by hand to a scratch copy at `6fc131be` passes `tests.test_director`, `tests.test_director_sign_off` and `tests.test_director_escalation` (65 tests; survives).
+  dry run (`39bacf9e`): steps not run (they hold `<your run>`); each fault applied by hand to a scratch copy at `39bacf9e` passes `tests.test_director`, `tests.test_director_sign_off` and `tests.test_director_escalation` (65 tests; survives).
 - id: `doc-01`
   story: As a reader of the director briefs, they name the key without its default.
   setup: A checkout of the PR head (any seat).
@@ -152,14 +154,14 @@ add a clause to `ccp/CLAUDE.md`'s layout, different lines; no clash.
     1. Run `git grep -nF 'docs/director/' -- plugin/agents`.
     2. Run `git grep -nF 'director.dir' -- plugin/agents/director-prototype.md plugin/agents/director-research.md`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 prints lines from both briefs.
-  dry run (`6fc131be`): step 1 exit 0, 2 lines; step 2 exit 0, 4 lines, 2 per brief (step 1 decides the check).
+  dry run (`39bacf9e`): step 1 exit 0, 2 lines; step 2 exit 0, 4 lines, 2 per brief (step 1 decides the check).
 - id: `doc-02`
   story: As a reader of the probes note, it names no draft task number.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nwE '8a|8b' -- docs/design/harness-probes.md`.
   expect: step 1 prints nothing (git grep's exit 1).
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`docs/design/harness-probes.md:6`).
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`docs/design/harness-probes.md:6`).
 
 ## Implementation notes
 

@@ -11,7 +11,7 @@ paths: ["ccp/lib.py", "ccp/queue.py", "ccp/cli.py", "ccp/followups.py", "ccp/lif
 clashes_with: ["0191-the-grace-release-ends"]
 adopt: "none"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Task: 0388-every-lead-command-is-printed-through-lead-command-and-the-lead-guard-s-tests-run-once-per-form
@@ -31,7 +31,8 @@ Findings F02, F03, F08, F09, F12 and F15 of architect pass `ar-20261210T152746Z-
 (`docs/delivery/reviews/ar-20261210T152746Z-2473.md`), and house rules E27 and E4 as that triage amended them. F12
 also answers the follow-ups of 0383's review and verification (`ccp/CLAUDE.md` does not describe the launch record).
 
-Measured at `6fc131be` (origin/main after 0387):
+Measured at `39bacf9e` (origin/main after 0387 and #477; of this task's paths #477 changed only
+`docs/delivery/plane.json`, which gained the `director` block, and it moved no line below):
 - F02: `git grep -nE 'ACTOR=(\{[^}]*LEAD\}|design-seat)' -- ccp scripts ':(exclude)ccp/lib.py'` → 10 lines: the
   report's nine (`ccp/cli.py:161`, `ccp/lifecycle.py:301, 962, 969, 1034`, `ccp/selection.py:69, 130, 163`,
   `ccp/verify.py:186`) and a tenth the report's `ACTOR={lib.LEAD}` grep misses, `ccp/followups.py:85`
@@ -137,7 +138,7 @@ Measured at `6fc131be` (origin/main after 0387):
     2. Run `git grep -nF 'ACTOR=(' -- docs/delivery/plane.json`.
     3. Run `CCP_DEV=1 ./bin/ccp docs check --only E27; echo "exit $?"`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, the `E27` entry; step 3 prints `exit 0`.
-  dry run (`6fc131be`): step 1 exit 0, 10 lines; step 2 exit 1, nothing; step 3 `exit 0` (the check does not hold the grep yet).
+  dry run (`39bacf9e`): step 1 exit 0, 10 lines; step 2 exit 1, nothing; step 3 `exit 0` (the check does not hold the grep yet).
 - id: `code-02`
   story: As a maintainer, no test restates the lead-only list, and a lead form is matched by the one matcher in lib.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -146,7 +147,7 @@ Measured at `6fc131be` (origin/main after 0387):
     2. Run `git grep -nE '"--dry-run" not in words|getattr\(args, "dry_run", False\)|LEAD_ONLY_COMMANDS else|def _?form_matches' -- ccp scripts tests`.
     3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_lead_records.TheGuard.test_a_spawn_s_dry_run_matches_no_lead_form tests.test_lead_records.TheGuard.test_a_team_sh_form_matches_the_words_after_team_sh tests.test_notify_director tests.test_cli_reference tests.test_upgrade`.
   expect: step 1 (the list restated as a literal) prints nothing (git grep's exit 1); step 2 prints 1 line, the matcher's `def` in `ccp/lib.py`; step 3 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`tests/test_lead_records.py:57`); step 2 exit 0, 4 lines (`ccp/queue.py:233`, `scripts/observability/team.py:938`, `tests/team_hosting_fixture.py:24`, `tests/upgrade_fixture.py:69`); step 3 exit 1, 2 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`tests/test_lead_records.py:57`); step 2 exit 0, 4 lines (`ccp/queue.py:233`, `scripts/observability/team.py:938`, `tests/team_hosting_fixture.py:24`, `tests/upgrade_fixture.py:69`); step 3 exit 1, 2 errors: the named tests do not exist.
 - id: `test-01`
   story: As a maintainer, the guard's tests restate no list and run the bad-actor matrix once, on plain values.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -155,7 +156,7 @@ Measured at `6fc131be` (origin/main after 0387):
     2. Run `git grep -nE 'LEAD_ONLY.: |"ccp upgrade decline"\}|gate and runner lead forms' -- tests scripts`.
     3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_lead_records tests.test_lead_state_guard`.
   expect: step 1 prints `tests/test_lead_records.py:1`; step 2 prints nothing (git grep's exit 1); step 3 exits 0.
-  dry run (`6fc131be`): step 1 `tests/test_lead_records.py:3`; step 2 exit 0, 5 lines; step 3 exit 0, 34 tests (steps 1 and 2 decide the check).
+  dry run (`39bacf9e`): step 1 `tests/test_lead_records.py:3`; step 2 exit 0, 5 lines; step 3 exit 0, 34 tests (steps 1 and 2 decide the check).
 - id: `test-02`
   story: As a maintainer, a test that runs team.sh goes through the one fixture runner.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -163,7 +164,7 @@ Measured at `6fc131be` (origin/main after 0387):
     1. Run `git grep -nP '"scripts/team\.sh"|"scripts" / "team\.sh"|\bTEAM\b' -- 'tests/*.py' ':!tests/team_hosting_fixture.py' ':!tests/test_init_permissions.py' ':!tests/test_team_hosting.py'`.
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_init.OneBinding.test_team_sh_spawns_the_derived_name_whatever_the_binding_names tests.test_notify tests.test_notify_lead tests.test_rotation_refill tests.test_rotation tests.test_rotation_handoff tests.test_wt.SingleRunnerWorktree`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 8 lines; step 2 exit 0, 99 tests (step 1 decides the check).
+  dry run (`39bacf9e`): step 1 exit 0, 8 lines; step 2 exit 0, 99 tests (step 1 decides the check).
 - id: `doc-01`
   story: As a maintainer, the package map names the lead-form registry, the tip resolver and the launch record.
   setup: A checkout of the PR head (any seat).
@@ -172,7 +173,7 @@ Measured at `6fc131be` (origin/main after 0387):
     2. Run `git grep -nwF integration_tip -- ccp/CLAUDE.md`.
     3. Run `git grep -nwF record_launch -- ccp/CLAUDE.md`.
   expect: each step prints at least 1 line.
-  dry run (`6fc131be`): each step exit 1, nothing.
+  dry run (`39bacf9e`): each step exit 1, nothing.
 - id: `code-03`
   story: As a maintainer, which answers process acts on is one ccp function beside the question fold.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -180,7 +181,7 @@ Measured at `6fc131be` (origin/main after 0387):
     1. Run `git grep -n 'def accepts' -- ccp scripts`.
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_question_state.TheFold.test_which_answers_process_acts_on tests.test_question_state tests.test_director_escalation.Questions`.
   expect: step 1 prints 1 line, in `ccp/lib.py`; step 2 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`scripts/observability/spec_maintainer.py:250`); step 2 exit 1, 1 error: the named test does not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`scripts/observability/spec_maintainer.py:250`); step 2 exit 1, 1 error: the named test does not exist.
 
 ## Implementation notes
 

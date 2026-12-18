@@ -13,7 +13,7 @@ clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Task: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
@@ -35,8 +35,8 @@ The lead's ruling on the review of this triage (2026-12-10), verbatim:
 
 > **8, 0390.** `_common.md:17` becomes "Do not redirect it." Only the pipe clause goes, since ccp now refuses pipes.
 
-Measured at `6fc131be` (origin/main after 0387, which changed §17.10's text in `docs/spec/02-delivery.md`, and two of
-the modules and four of the heredoc scripts below; no line below moved):
+Measured at `39bacf9e` (origin/main after 0387, which changed §17.10's text in `docs/spec/02-delivery.md`, and two of
+the modules and four of the heredoc scripts below, and #477, which changed none of them; no line below moved):
 - F05: `ccp/mutate.py:714` `decided = tests[-1]`; the loop (:719-723) runs the named tests in order until one fails
   and keeps the last that ran as `decided`; the row (:744) records `"test": decided` and `lines` (:573-580) prints
   `mutant <n>: <outcome> (<test id>)`. A survived mutant ran every test, and its row and line name only the last.
@@ -61,7 +61,7 @@ the modules and four of the heredoc scripts below; no line below moved):
   `<<'PY'` heredoc (`orientation.sh`, `runner-idle.sh`, and five under `scripts/observability/`). Measured on
   Python 3.15: `ast.parse(src, feature_version=(3, 9))` refuses `match` but parses `f"{x["a"]}"`, so
   `feature_version` alone misses the 0386 case. A `tokenize` walk (3.12+ yields `FSTRING_START`/`FSTRING_END`)
-  finds a string in a replacement field that reuses the enclosing quote. At `6fc131be` the 6 modules and 7
+  finds a string in a replacement field that reuses the enclosing quote. At `39bacf9e` the 6 modules and 7
   heredocs parse with `feature_version=(3, 9)`, the walk finds nothing, and none holds a union annotation without
   the future import. §29.2 ("every module imports on 3.9") already covers them, so the SPEC does not change.
 
@@ -86,6 +86,10 @@ the modules and four of the heredoc scripts below; no line below moved):
   imports the file. `python3 -c` one-liners are left out.
 - SPEC: §20.6's row and line sentences and §14.2's options bullet, below, for the operator to sign.
 
+**Who signs.** The operator. This repo has a director since `39bacf9e` (#477), and its grant covers brief sign-offs, but
+not SPEC text whose task cites no decision of an ADR the operator accepted (§3.7). This task cites none, so ccp refuses
+the director's sign-off on it.
+
 **With 0387** (done, `db82f739`): it changed §17.10's notice text in `docs/spec/02-delivery.md`, none of the passages
 below; no clash is recorded with a done task.
 **With 0191** (on hold; its `paths` hold the SPEC and all of `tests/`): recorded as a clash.
@@ -94,19 +98,19 @@ below; no clash is recorded with a done task.
 
 - **In:** the files in `paths`; the SPEC, for the operator to sign:
 
-  CURRENT (`docs/spec/03-quality.md` at `6fc131be`), §20.6, "Bound to the calling seat's run", the row's first fields:
+  CURRENT (`docs/spec/03-quality.md` at `39bacf9e`), §20.6, "Bound to the calling seat's run", the row's first fields:
   > Each mutant adds a row to the run record's `mutation` list: the id of the test whose run decided its outcome (the one that failed, else the last),
 
   PROPOSED:
   > Each mutant adds a row to the run record's `mutation` list: the ids of the tests that ran on it, in order (`tests`), the id of the test whose run decided its outcome (the one that failed, else the last),
 
-  CURRENT (`docs/spec/03-quality.md` at `6fc131be`), §20.6, the same bullet's last sentence:
+  CURRENT (`docs/spec/03-quality.md` at `39bacf9e`), §20.6, the same bullet's last sentence:
   > The call ends with one `run`/`recorded` event (run id and the counts) and prints on stderr one line per mutant, `mutant <n>: <outcome> (<test id>)`, the test that decided it, with the failing tests' kinds after the id when the row has them (`mutant <n>: killed (<test id>, ERROR)`).
 
   PROPOSED:
   > The call ends with one `run`/`recorded` event (run id and the counts) and prints on stderr one line per mutant, `mutant <n>: <outcome> (<test id>)`: for a killed or unbuilt mutant the test that decided it, with the failing tests' kinds after the id when the row has them (`mutant <n>: killed (<test id>, ERROR)`), and for a survived one every test that ran on it (`mutant <n>: survived (<test id>, <test id>)`).
 
-  CURRENT (`docs/spec/02-delivery.md` at `6fc131be`), §14.2, the options bullet:
+  CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §14.2, the options bullet:
   > - When the options do not parse (an unknown flag, an option missing its value or given a bad one, `--full` with `--summary`), nothing runs: `ccp` exits 2, naming the problem, even with a command after `--`.
 
   PROPOSED:
@@ -124,14 +128,14 @@ below; no clash is recorded with a done task.
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp verify spec-text 0390`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1: each PROPOSED is not in the SPEC.
+  dry run (`39bacf9e`): exit 1: each PROPOSED is not in the SPEC.
 - id: `code-01`
   story: As a reviewer, a survived mutant's line names every test it ran, and a killed one the test that killed it.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_mutate_interface.SeveralTests.test_a_survived_mutant_s_row_and_line_name_every_test_that_ran tests.test_mutate_interface.SeveralTests.test_a_killed_mutant_s_row_names_the_tests_that_ran_through_the_one_that_killed_it tests.test_mutate_interface tests.test_mutate.Outcomes`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1, 2 errors: the named tests do not exist.
+  dry run (`39bacf9e`): exit 1, 2 errors: the named tests do not exist.
 - id: `code-02`
   story: As a worker, a pipe on suite run's stdout is refused before the suite runs, and a captured run is not.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -140,14 +144,14 @@ below; no clash is recorded with a done task.
     2. Run `git grep -nF 'Do not redirect it.' -- templates/prompts/_common.md`.
     3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_suite.Summary.test_a_pipe_on_stdout_alone_is_refused_before_anything_runs tests.test_suite.Summary.test_a_run_with_both_streams_captured_is_not_refused tests.test_suite.Summary tests.test_suite.RenderSummary`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, `templates/prompts/_common.md:17`; step 3 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing; step 3 exit 1, 2 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing; step 3 exit 1, 2 errors: the named tests do not exist.
 - id: `test-01`
   story: As the operator, a script or hook that the 3.9 floor cannot parse fails the suite before it breaks team.sh.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_python_floor.TheGuardCatchesUnionAnnotations.test_an_f_string_reusing_its_quote_in_braces_is_named_by_file_and_line tests.test_python_floor.TheGuardCatchesUnionAnnotations.test_a_heredoc_s_python_is_read_and_named_by_its_line_in_the_file tests.test_python_floor.EveryModuleImportsOnTheDeclaredFloor.test_scripts_and_hooks_parse_on_the_declared_floor tests.test_python_floor`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1, 3 errors: the named tests do not exist.
+  dry run (`39bacf9e`): exit 1, 3 errors: the named tests do not exist.
 
 ## Implementation notes
 

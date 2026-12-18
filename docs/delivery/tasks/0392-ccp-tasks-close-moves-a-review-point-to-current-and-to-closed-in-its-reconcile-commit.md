@@ -13,7 +13,7 @@ clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Task: 0392-ccp-tasks-close-moves-a-review-point-to-current-and-to-closed-in-its-reconcile-commit
@@ -49,7 +49,7 @@ The lead's rulings on the review of this triage (2026-12-10), verbatim:
 > **4, R45 is finished.**
 > - Close it by hand now: `status: closed`, `closed: "2026-12-10"`. R46 stays `planned` until 0392's mechanism or its spawn; no point is current.
 
-Measured at `6fc131be` (origin/main after 0387; none of the lines below moved):
+Measured at `39bacf9e` (origin/main after 0387 and #477; none of the lines below moved):
 - Nothing in ccp or scripts writes a point's `status`: `git log -- docs/delivery/review-points.yaml` shows only
   triage commits. Readers: `reviewpoints.current` (`ccp/reviewpoints.py:241-242`), `ccp/plan.py:312-320` (the
   register's current point and its mismatch line against the runner's) and `ccp/forecast.py:955` (the fallback
@@ -88,6 +88,10 @@ Measured at `6fc131be` (origin/main after 0387; none of the lines below moved):
 - `task_log_paths` adds the register's path, so orphans and the behind-tip check skip a register move.
 - Spawn stays queue-only, and `scripts/observability/team.py` does not change.
 
+**Who signs.** The operator. This repo has a director since `39bacf9e` (#477), and its grant covers brief sign-offs, but
+not SPEC text whose task cites no decision of an ADR the operator accepted (§3.7). This task cites none, so ccp refuses
+the director's sign-off on it.
+
 **With 0387** (done, `db82f739`): it changed §17.10's notice text in `docs/spec/02-delivery.md`, none of the passages
 below; no clash is recorded with a done task.
 **With 0388** (R46): both change `ccp/lifecycle.py`, but different functions (0388 changes the lead-command
@@ -99,25 +103,25 @@ messages). Under `parallel.schedule: clashes` they may run together, so no clash
 
 - **In:** the files in `paths`; the SPEC, for the operator to sign:
 
-  CURRENT (`docs/spec/03-quality.md` at `6fc131be`), §22.2, the register's second bullet:
+  CURRENT (`docs/spec/03-quality.md` at `39bacf9e`), §22.2, the register's second bullet:
   > - The task-log owner writes it with the operator; no tool or seat invents a name.
 
   PROPOSED:
   > - The task-log owner writes it with the operator; no tool or seat invents a name. `ccp tasks close` moves the points' `status` and dates, in its reconcile commit (§10.5), and nothing else: the runner's review point (`work.json`'s) becomes `current`, with an `opened` date if it has none, and the point that was `current` becomes `closed`, dated that day, if none of its tasks is open (each is done or dropped), else `planned`; the closed task's point becomes `closed`, dated that day, when none of its tasks is left open. A closed point stays closed.
 
-  CURRENT (`docs/spec/02-delivery.md` at `6fc131be`), §10.5, item 2 (Reconcile), its start:
+  CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §10.5, item 2 (Reconcile), its start:
   > 2. **Reconcile:** the task file's status and Verification notes line (from the verifier's record), dated by the clock; `review_point` stamped when the task has none;
 
   PROPOSED:
   > 2. **Reconcile:** the task file's status and Verification notes line (from the verifier's record), dated by the clock; `review_point` stamped when the task has none; the register's status moves (§22.2);
 
-  CURRENT (`docs/spec/02-delivery.md` at `6fc131be`), §10.7, rule 4:
+  CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §10.7, rule 4:
   > 4. it changes nothing outside the task log (its task files, `INDEX.yaml`, the reconcile log) and the SPEC files (`spec_paths`): the lead's own task-log commits and spec rulings, however they were merged.
 
   PROPOSED:
   > 4. it changes nothing outside the task log (its task files, `INDEX.yaml`, the reconcile log, the review-point register) and the SPEC files (`spec_paths`): the lead's own task-log commits and spec rulings, however they were merged.
 
-  CURRENT (`docs/spec/02-delivery.md` at `6fc131be`), §16.5, rule 4, the end of its first sentence (what close refuses after it fetches the tip and the head):
+  CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §16.5, rule 4, the end of its first sentence (what close refuses after it fetches the tip and the head):
   > refuses (exit 1, nothing merged, naming `behind_tip`) when the tip has a commit the head lacks that changes anything outside the task log and the declared paths (`git log <head>..origin/<integration> -- . ':!<tasks dir>' ':!<INDEX.yaml>' ':!<reconcile.log path>' ':!<each declared path>'` is not empty).
 
   PROPOSED:
@@ -138,21 +142,21 @@ messages). Under `parallel.schedule: clashes` they may run together, so no clash
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp verify spec-text 0392`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1: each PROPOSED is not in the SPEC.
+  dry run (`39bacf9e`): exit 1: each PROPOSED is not in the SPEC.
 - id: `code-01`
   story: As a maintainer, the register's moves are one decision on plain values: one current point, closed dates kept, a closed point never reopened.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_review_points.Transitions.test_the_runner_s_point_becomes_current_and_the_old_one_closed_or_planned tests.test_review_points.Transitions.test_a_point_with_no_open_task_closes_dated_that_day tests.test_review_points.Transitions.test_a_closed_point_stays_closed tests.test_review_points.Transitions.test_a_move_keeps_every_other_byte tests.test_review_points.Register`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1, 4 errors: the named tests do not exist.
+  dry run (`39bacf9e`): exit 1, 4 errors: the named tests do not exist.
 - id: `code-02`
   story: As a reader without a queue, the register moves in the reconcile commit, and a register move is part of the task log.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_review_points.CloseMovesThePoint.test_the_first_close_makes_the_runner_s_point_current_in_its_reconcile_commit tests.test_review_points.CloseMovesThePoint.test_the_close_of_the_last_open_task_closes_the_point tests.test_review_points.CloseMovesThePoint.test_a_register_move_puts_no_head_behind_the_tip_and_is_no_orphan tests.test_review_points.Spawn`.
   expect: exit 0.
-  dry run (`6fc131be`): exit 1, 3 errors: the named tests do not exist.
+  dry run (`39bacf9e`): exit 1, 3 errors: the named tests do not exist.
 
 ## Implementation notes
 

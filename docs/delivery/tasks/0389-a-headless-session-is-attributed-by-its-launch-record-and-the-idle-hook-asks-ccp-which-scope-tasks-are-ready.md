@@ -12,7 +12,7 @@ paths: ["ccp/headless.py", "ccp/usage.py", "ccp/seats.py", "ccp/architect.py", "
 clashes_with: ["0191-the-grace-release-ends"]
 adopt: "none"
 created: 2026-12-10
-updated: 2026-12-10
+updated: 2026-12-18
 ---
 
 # Task: 0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready
@@ -37,7 +37,8 @@ The lead's ruling on the review of this triage (2026-12-10), verbatim:
 > - board.md:47 names the launch record;
 > - the schema's `ref` description reads `<run_id>:<tid>:<attempt>`.
 
-Measured at `6fc131be` (origin/main after 0387, which changed none of this task's paths; no line below moved):
+Measured at `39bacf9e` (origin/main after 0387 and #477, which changed none of this task's paths; no line below
+moved):
 - F04: `headless.record_launch` (`ccp/headless.py:52-66`) writes `QUEUE_ROOT/headless/<session_id>.json`
   (`session_id`, `seat`, `project_id`, `launched_at`, `ref`) before each child, with the session id ccp chose;
   nothing in ccp reads those records yet. `usage.record_headless` (`ccp/usage.py:1366-1392`) appends
@@ -109,7 +110,7 @@ Measured at `6fc131be` (origin/main after 0387, which changed none of this task'
     1. Run `git grep -nE '"kind": kind|"review_id": review_id' -- ccp/usage.py`.
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_usage.HeadlessSessions.test_a_launched_session_with_no_usage_row_is_its_seat tests.test_usage.HeadlessSessions.test_a_usage_row_takes_its_seat_and_ref_from_the_launch_record tests.test_usage.HeadlessSessions.test_a_row_from_before_launch_records_keeps_its_kind tests.test_estimator.LaunchRecords.test_each_attempt_s_launch_record_names_the_attempt tests.test_board_seats tests.test_headless tests.test_architect`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`ccp/usage.py:1386`); step 2 exit 1, 4 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`ccp/usage.py:1386`); step 2 exit 1, 4 errors: the named tests do not exist.
 - id: `code-02`
   story: As the runner, the idle hook calls the scope ready exactly as ccp reads statuses and dependencies.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
@@ -117,7 +118,7 @@ Measured at `6fc131be` (origin/main after 0387, which changed none of this task'
     1. Run `git grep -n -e '"done"' -e '"dropped"' -e in_progress -e depends_on -- plugin/hooks/runner-idle.sh`.
     2. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_runner_scope.ScopeReady.test_a_dependency_done_in_the_queue_or_the_log_meets_it tests.test_runner_scope.ScopeReady.test_a_settled_held_or_waiting_task_is_not_ready tests.test_runner_scope.ScopeReady.test_a_legacy_status_reads_as_ccp_reads_it tests.test_parallel_hook tests.test_runner_idle_rotation`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 exits 0.
-  dry run (`6fc131be`): step 1 exit 0, 6 lines; step 2 exit 1, 3 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 6 lines; step 2 exit 1, 3 errors: the named tests do not exist.
 - id: `doc-01`
   story: As a maintainer reading the design docs and the contract, they describe the launch record as it is.
   setup: A checkout of the PR head (any seat).
@@ -126,7 +127,7 @@ Measured at `6fc131be` (origin/main after 0387, which changed none of this task'
     2. Run `git grep -n 'launch record' -- docs/design/board.md`.
     3. Run `git grep -nE 'run_id.:.tid.:.attempt' -- contracts/headless_launch.schema.json`.
   expect: step 1 prints nothing (git grep's exit 1); steps 2 and 3 each print at least 1 line.
-  dry run (`6fc131be`): step 1 exit 0, 1 line (`docs/design/allowance.md:131`); steps 2 and 3 exit 1, nothing.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`docs/design/allowance.md:131`); steps 2 and 3 exit 1, nothing.
 
 ## Implementation notes
 
