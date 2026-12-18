@@ -1922,11 +1922,11 @@ tasks:
     title: A headless session's seat and ref come from its launch record, one per call, and its usage row holds only its numbers under the session id ccp chose; the runner-idle hook takes the scope's ready tasks from a ccp function on plain values, reading statuses and dependencies as ccp tasks next does
     depends_on: []
     path: tasks/0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready.md
-  - id: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
+  - id: 0390-a-survived-mutant-names-every-test-that-ran-and-the-worker-prompt-says-why-a-suite-run-is-not-piped
     status: pending
     title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; the worker prompt says why a suite run is not piped; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 for the operator to sign
     depends_on: []
-    path: tasks/0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary.md
+    path: tasks/0390-a-survived-mutant-names-every-test-that-ran-and-the-worker-prompt-says-why-a-suite-run-is-not-piped.md
   - id: 0391-one-git-batch-reader-and-the-director-s-open-follow-ups
     status: pending
     title: One helper reads files at a revision with git cat-file --batch for the director, the estimate and the task log, the director reads ADR files and runs git through what adr and queue already have, and E14's check holds it; director.at_rev falls back to the default ADR directory, a removed ADR is a change close refuses, and tests pin the director block's validation, close's operator-sign-off exemption, the no-tip refusal and an unparsable ADR; the director briefs and the probes note drop a restated default and plan numbers

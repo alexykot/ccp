@@ -1,5 +1,5 @@
 ---
-task_id: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
+task_id: 0390-a-survived-mutant-names-every-test-that-ran-and-the-worker-prompt-says-why-a-suite-run-is-not-piped
 title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; the worker prompt says why a suite run is not piped; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 for the operator to sign
 status: pending
 kind: feature
@@ -15,7 +15,7 @@ created: 2026-12-10
 updated: 2026-12-18
 ---
 
-# Task: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
+# Task: 0390-a-survived-mutant-names-every-test-that-ran-and-the-worker-prompt-says-why-a-suite-run-is-not-piped
 
 ## Intent
 
@@ -44,6 +44,10 @@ The lead's answer on the line's wording (2026-12-18), verbatim, given the outcom
 > "Do not redirect it or pipe it: a pipe's exit code replaces the run's own. The summary gives the run's own on its `ccp suite: <id>: …, exit <N>` line, near the end; without that line you have no verdict."
 >
 > This replaces "the summary's last lines give the real one" in my ruling 1. Quote the two together in 0390. Your check of the outcomes belongs in its Context, including that a nested call and a log file that can't be opened print no result line. Leave both as they are: no code change.
+
+And on `--full`, which the same prompt allows (2026-12-18), verbatim; it changes how the second sentence ends:
+
+> Yes, cover `--full`. The sentence ends: "…, near the end; without that line, unless you used `--full`, you have no verdict." Quote this with the other two F11 rulings, and update `doc-01`'s grep and its dry run.
 
 Measured at `39bacf9e` (origin/main after 0387, which changed two of the modules and four of the heredoc scripts below,
 and #477, which changed none of them; no line below moved):
@@ -87,7 +91,7 @@ and #477, which changed none of them; no line below moved):
 
   ```
     Do not redirect it or pipe it: a pipe's exit code replaces the run's own.
-    The summary gives the run's own on its `ccp suite: <id>: …, exit <N>` line, near the end; without that line you have no verdict.
+    The summary gives the run's own on its `ccp suite: <id>: …, exit <N>` line, near the end; without that line, unless you used `--full`, you have no verdict.
   ```
 
   Tried at `39bacf9e` in a scratch clone: E13's command check exits 0, and the 15 test modules that read the templates
@@ -152,7 +156,7 @@ the director's sign-off on it.
   setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nF 'pipe it through' -- templates/prompts`.
-    2. Run `git grep -nF -e "Do not redirect it or pipe it: a pipe's exit code replaces the run's own." -e "line, near the end; without that line you have no verdict." -- templates/prompts`.
+    2. Run `git grep -nE -e "Do not redirect it or pipe it: a pipe's exit code replaces the run's own\.$" -e "line, near the end; without that line, unless you used .--full., you have no verdict\.$" -- templates/prompts`.
   expect: step 1 prints nothing (git grep's exit 1); step 2 prints 2 lines, `templates/prompts/_common.md:17` and `:18`,
     which are the two lines under Ruled, F11.
   dry run (`39bacf9e`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing.
