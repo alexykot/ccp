@@ -68,9 +68,9 @@ reads (SPEC §20.1). A command check runs in `architect.checks` (§19.11), in th
   key, its value is stated once in code, and each branch only another value reached goes with its tests. A contract no
   code writes or reads is removed, not kept.
   check: pass — the architect lists contracts with no writer or reader, read-only aliases (`WAIT_READ_ONLY`, `deprecated` enum values), `_CONSTANT_KEYS` entries with a non-default code path and the migrate and backfill commands, each against its roadmap trigger or the § that states the constant, and lib.py's legacy tables against the roadmap's alias ends; and the architect looks for tests that patch a plane constant to reach a branch its real value never takes
-- **E27** Each seat's actor id, the director's included, is named once, in the seat table, and read by name. ccp lists
-  the SPEC's one-seat commands once: one guard refuses each to any other ACTOR, unset or unknown, and `lib.lead_command`
-  prints each for the lead. Event validation refuses a limited actor the rest; a reader counts only its seat's records.
+- **E27** A seat's actor id is named once, in the seat table, and read by name. ccp lists the SPEC's one-seat commands
+  once; one guard refuses each to any other ACTOR, unset or unknown, and only `lib.lead_command` builds a command
+  printed for the lead. Event validation refuses a limited actor its other records; a reader counts only its seat's.
   check: command — architect.checks `E27`; pass — the architect compares the SPEC's one-seat commands and docs/cli's Who column with ccp's list
 - **E12** One source per enumerated concept: a list of values (round phases, event types and ops, plane.json's blocks,
   their keys and defaults, the roles and their default models) is defined once in code. Other code derives from it. A

@@ -1914,7 +1914,7 @@ tasks:
     path: tasks/0387-the-director-dispatches-the-operator-s-notices-and-records-them-via-director.md
   - id: 0388-every-lead-command-is-printed-through-lead-command-and-the-lead-guard-s-tests-run-once-per-form
     status: pending
-    title: Every command ccp prints for the lead is built by lib.lead_command and E27's check refuses a hand-built prefix; LEAD_ONLY holds the commands alone, with the dry-run exemption as data one function reads; the guard's tests run each form end to end once and restate no list; one team.sh runner serves the tests; ccp/CLAUDE.md names the lead-form registry, the tip resolver and the launch record; which answers process acts on is decided in ccp beside the question fold
+    title: Every command ccp prints for the lead is built by lib.lead_command and E27's check refuses a hand-built prefix; LEAD_ONLY keeps its (command, form) pairs in the one form grammar, read by one matcher in lib for the lead guard, ccp's entry and the fixtures; the guard's tests run each form end to end once and restate no list; one team.sh runner serves the tests; ccp/CLAUDE.md names the lead-form registry, the tip resolver and the launch record; which answers process acts on is decided in ccp beside the question fold
     depends_on: []
     path: tasks/0388-every-lead-command-is-printed-through-lead-command-and-the-lead-guard-s-tests-run-once-per-form.md
   - id: 0389-a-headless-session-is-attributed-by-its-launch-record-and-the-idle-hook-asks-ccp-which-scope-tasks-are-ready
@@ -1934,6 +1934,6 @@ tasks:
     path: tasks/0391-one-git-batch-reader-and-the-director-s-open-follow-ups.md
   - id: 0392-ccp-tasks-close-moves-a-review-point-to-current-and-to-closed-in-its-reconcile-commit
     status: pending
-    title: ccp tasks close writes the review-point register's statuses in the reconcile commit it already makes; the runner's point becomes current, with an opened date if it has none, and the point that was current becomes closed when none of its tasks is open, else planned; a point none of whose tasks is left open becomes closed, dated that day; the register is part of the task log for orphans and the behind-tip check; with §10.5, §10.7 and §22.2 for the operator to sign
+    title: ccp tasks close writes the review-point register's statuses in the reconcile commit it already makes; the runner's point becomes current, with an opened date if it has none, and the point that was current becomes closed when none of its tasks is open, else planned; the closed task's point becomes closed, dated that day, when none of its tasks is left open; the register is part of the task log for orphans and the behind-tip check; with §10.5, §10.7, §16.5 and §22.2 for the operator to sign
     depends_on: []
     path: tasks/0392-ccp-tasks-close-moves-a-review-point-to-current-and-to-closed-in-its-reconcile-commit.md
