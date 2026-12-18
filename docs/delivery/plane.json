@@ -164,7 +164,7 @@
   },
   "director": {
     "dir": "docs/director/",
-    "grant": "the operator, in the lead's session, 2026-12-18: \"Yes, go ahead with delegation PR as described.\"",
+    "grant": "the operator, in the lead's session, 2026-12-18 (PR #477): \"Yes, go ahead with delegation PR as described.\"",
     "sign_off": [
       "brief"
     ],

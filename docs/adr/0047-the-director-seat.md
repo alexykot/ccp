@@ -19,6 +19,7 @@ notes: |-
   after the spike, and OQ11, added with OQ9's answer, also with the recommended option. The
   passages that follow the answers are marked "[OQn (x), answered]". Every question is answered.
   2026-12-10: status proposed → accepted: Accepted by the operator on 2026-12-10, with the lead rulings L1–L18, in their words: "Yes, accept the ADR and continue."
+  2026-12-18: the operator replaced the OQ7 answer and turned the director on for the plane's repo: "We need to set up director delegation now." The note under OQ7 has the grant.
 decisions:
   - "D1 built"
   - "D2 built"
@@ -1483,6 +1484,16 @@ rulings L1–L18 on 2026-12-10.
    (ADR-0031) runs tasks. **Recommended: (a)**, and revisit with self-hosting.
 
    **Answered (operator, 2026-12-08):** "(a) Not for now (Recommended)"
+
+   **Replaced (operator, 2026-12-18):** the plane's repo has a director. The operator started its
+   session and asked for the delegation: "We need to set up director delegation now." On the grant
+   the lead proposed, they answered: "Yes, go ahead with delegation PR as described."
+   - **Delegated:** brief sign-offs, spec answers and gates, at every review point.
+   - **Kept by the operator:** build sign-offs and ADR acceptance. The lead also takes to the
+     operator every sign-off of this ADR's remaining tasks, because they define the director's own
+     powers.
+   - **Records:** this repo takes no commit in its main checkout (`CLAUDE.md`), so the director's
+     records under `docs/director/` land by a worktree and a PR, like any other change.
 8. **How a director decision reaches the lead.** The lead's session may hold a peer session's
    message for approval, or let it expire, depending on its permission mode. It is not yet known
    whether the lead may record a sign-off on such a message.
