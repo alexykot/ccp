@@ -49,6 +49,13 @@ The lead's rulings on the review of this triage (2026-12-10), verbatim:
 > **4, R45 is finished.**
 > - Close it by hand now: `status: closed`, `closed: "2026-12-10"`. R46 stays `planned` until 0392's mechanism or its spawn; no point is current.
 
+The lead's ruling on the second review (2026-12-18), verbatim:
+
+> **3. 0392 and ADR-0044 D3.** Close moves the point's status whatever follow-ups are undecided. D3's check, `ccp tasks check --closed-points`, then names them, and the next spawn's readiness check fails until the lead decides them. That is D3's own mechanism, so D3 stands.
+> - Add one clause saying this to the §22.2 PROPOSED.
+> - Cite D3 in Context only, not in `adr_refs`: D3 does not call for this text, and the operator signs it.
+> - Say in the record and the PR body that closing R45 leaves 67 undecided follow-ups, which I decide before R46 spawns.
+
 Measured at `39bacf9e` (origin/main after 0387 and #477; none of the lines below moved):
 - Nothing in ccp or scripts writes a point's `status`: `git log -- docs/delivery/review-points.yaml` shows only
   triage commits. Readers: `reviewpoints.current` (`ccp/reviewpoints.py:241-242`), `ccp/plan.py:312-320` (the
@@ -67,6 +74,9 @@ Measured at `39bacf9e` (origin/main after 0387 and #477; none of the lines below
   `_tip_pathspec`, :1545-1548; `ccp/prompt.py:532`). Without the register among them, a reconcile that moves a
   point would put every in-flight head behind the tip. §16.5 rule 4 spells that pathspec out, so it names the
   register too.
+- ADR-0044 D3 ("A review point does not close over an undecided follow-up") is built as a check, not as a refusal to
+  close: `ccp tasks check --closed-points` and the spawn's readiness check (`ccp/runnerscope.py:176`) fail while the
+  register records a point `closed` with an undecided follow-up, and "Closing a task does not change".
 - `tests/test_review_points.py` holds the register's plain-value tests (`Register`) and spawn's (`Spawn`).
 
 **Built as ruled:**
@@ -81,7 +91,7 @@ Measured at `39bacf9e` (origin/main after 0387 and #477; none of the lines below
     is open and it is not already closed.
 
   A closed point is never reopened. A point that is not in the register, or a product with no register, moves
-  nothing.
+  nothing. The decision reads no follow-up (ADR-0044 D3, above).
 - A second function writes the moves into the register's text and keeps every other byte, a CRLF file included.
 - `_reconcile_once`, after the task file is marked done, applies the moves when there are any. They land in the
   reconcile commit. A re-run after a landed reconcile finds nothing left to move.
@@ -89,14 +99,14 @@ Measured at `39bacf9e` (origin/main after 0387 and #477; none of the lines below
 - Spawn stays queue-only, and `scripts/observability/team.py` does not change.
 
 **Who signs.** The operator. This repo has a director since `39bacf9e` (#477), and its grant covers brief sign-offs, but
-not SPEC text whose task cites no decision of an ADR the operator accepted (§3.7). This task cites none, so ccp refuses
-the director's sign-off on it.
+not SPEC text whose task cites no decision of an ADR the operator accepted (§3.7). This task's `adr_refs`
+cite none, so ccp refuses the director's sign-off on it.
 
 **With 0387** (done, `db82f739`): it changed §17.10's notice text in `docs/spec/02-delivery.md`, none of the passages
 below; no clash is recorded with a done task.
 **With 0388** (R46): both change `ccp/lifecycle.py`, but different functions (0388 changes the lead-command
 messages). Under `parallel.schedule: clashes` they may run together, so no clash is recorded.
-**With 0390** (R46): different passages of the same two SPEC files, so no clash.
+**With 0390** (R46): different passages of `docs/spec/03-quality.md`, so no clash.
 **With 0191** (on hold; its `paths` hold the SPEC and all of `tests/`): recorded as a clash.
 
 ## Scope
@@ -107,7 +117,7 @@ messages). Under `parallel.schedule: clashes` they may run together, so no clash
   > - The task-log owner writes it with the operator; no tool or seat invents a name.
 
   PROPOSED:
-  > - The task-log owner writes it with the operator; no tool or seat invents a name. `ccp tasks close` moves the points' `status` and dates, in its reconcile commit (§10.5), and nothing else: the runner's review point (`work.json`'s) becomes `current`, with an `opened` date if it has none, and the point that was `current` becomes `closed`, dated that day, if none of its tasks is open (each is done or dropped), else `planned`; the closed task's point becomes `closed`, dated that day, when none of its tasks is left open. A closed point stays closed.
+  > - The task-log owner writes it with the operator; no tool or seat invents a name. `ccp tasks close` moves the points' `status` and dates, in its reconcile commit (§10.5), and nothing else: the runner's review point (`work.json`'s) becomes `current`, with an `opened` date if it has none, and the point that was `current` becomes `closed`, dated that day, if none of its tasks is open (each is done or dropped), else `planned`; the closed task's point becomes `closed`, dated that day, when none of its tasks is left open. The moves wait for no undecided follow-up: `ccp tasks check --closed-points` then names each, and the next spawn's readiness check fails until the lead decides them (below). A closed point stays closed.
 
   CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §10.5, item 2 (Reconcile), its start:
   > 2. **Reconcile:** the task file's status and Verification notes line (from the verifier's record), dated by the clock; `review_point` stamped when the task has none;

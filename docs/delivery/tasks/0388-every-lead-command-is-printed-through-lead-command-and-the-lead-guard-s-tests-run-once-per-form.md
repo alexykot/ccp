@@ -96,10 +96,26 @@ Measured at `39bacf9e` (origin/main after 0387 and #477; of this task's paths #4
     `lib.form_matches`, since four modules call it; `queue.flag_values` reads `lib`'s `_reads_as`.
   - It takes the words with their program (`["team.sh", "runner", "spawn", "--dry-run"]`), so a `team.sh` form
     matches as a `ccp` one does; `queue.entry_refusal` passes `["ccp", *words]`.
-  - team.py's guard calls it with `["team.sh", *argv]` and its command's `LEAD_ONLY` form, and so do `team_actor`
-    and `upgrade_fixture`'s lead check. A spawn with `--dry-run` matches no lead form, so it runs as a read.
+  - team.py's guard takes its command from the parsed arguments, as today (`team.sh {args.cmd} {args.op}`), and calls
+    the matcher with `[*command.split(), *argv]` and that command's `LEAD_ONLY` form. `team_actor` and
+    `upgrade_fixture`'s lead check pass the words as typed, after the program. A spawn with `--dry-run` matches no
+    lead form, so it runs as a read.
   - Prefer's and hold's forms become `""`. `LEAD_ONLY_COMMANDS` stays, derived from the list (E12), and
     `tests/test_notify_director.py` keeps its iteration of the pairs.
+
+  What the guard matches is the lead's ruling on the second review (2026-12-18), verbatim, which replaces this task's
+  first wording, `["team.sh", *argv]`:
+
+  > **2. 0388, the guard.** team.py's guard matches `[*command.split(), *argv]`, with `command` taken from the parsed arguments as today, not `["team.sh", *argv]`. Otherwise an option placed before the operation skips the guard: in a scratch clone, `team.sh runner --reason x stop` with `ACTOR` unset exited 0 and wrote `work.json`. Add a refusal test to code-02 that puts an option first, covering `runner … stop`, `gate … decide` and `runner … bind`. Check whether ccp's own entry has the same gap, and cover it too if so.
+
+  - The test, `TeamLeadForms.test_an_option_before_the_operation_does_not_skip_the_guard`, runs the three forms end to
+    end with `ACTOR` unset: refused, exit 2, nothing written. At `39bacf9e` the guard refuses all three; the test
+    holds that through the move.
+  - ccp's own entry has no such gap, so it gets no test here. Each of its lead forms calls `queue.lead_actor` in its
+    handler, after the parse, and its parser refuses an option before the operation (exit 2, "invalid choice":
+    `tasks --reason x hold`, `allowance --to 90 continue`, `upgrade --reason x decline`). `queue.entry_refusal` lets
+    an actor ccp limits run only the words that match one of its forms, so an option first is refused
+    (`ACTOR=director`: `tasks --json list`, `notify --via director sent`).
 - F08: the set literal and the docstrings that list the forms go; the module and class docstrings name
   `lib.LEAD_ONLY` and the rule, not its members. Membership stays pinned by the per-form refusals above.
 - F03: `TheGuard` keeps the 8-actor matrix on plain values. `TeamLeadForms` and `OtherLeadForms` run each argv form
@@ -140,14 +156,14 @@ Measured at `39bacf9e` (origin/main after 0387 and #477; of this task's paths #4
   expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, the `E27` entry; step 3 prints `exit 0`.
   dry run (`39bacf9e`): step 1 exit 0, 10 lines; step 2 exit 1, nothing; step 3 `exit 0` (the check does not hold the grep yet).
 - id: `code-02`
-  story: As a maintainer, no test restates the lead-only list, and a lead form is matched by the one matcher in lib.
+  story: As a maintainer, no test restates the lead-only list, and a lead form is matched by the one matcher in lib, wherever its options stand.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
   steps:
     1. Run `git grep -nE 'lib\.LEAD_ONLY(_COMMANDS)?\)?\}?, [{(]' -- ccp scripts tests`.
     2. Run `git grep -nE '"--dry-run" not in words|getattr\(args, "dry_run", False\)|LEAD_ONLY_COMMANDS else|def _?form_matches' -- ccp scripts tests`.
-    3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_lead_records.TheGuard.test_a_spawn_s_dry_run_matches_no_lead_form tests.test_lead_records.TheGuard.test_a_team_sh_form_matches_the_words_after_team_sh tests.test_notify_director tests.test_cli_reference tests.test_upgrade`.
+    3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_lead_records.TheGuard.test_a_spawn_s_dry_run_matches_no_lead_form tests.test_lead_records.TheGuard.test_a_team_sh_form_matches_the_words_after_team_sh tests.test_lead_records.TeamLeadForms.test_an_option_before_the_operation_does_not_skip_the_guard tests.test_notify_director tests.test_cli_reference tests.test_upgrade`.
   expect: step 1 (the list restated as a literal) prints nothing (git grep's exit 1); step 2 prints 1 line, the matcher's `def` in `ccp/lib.py`; step 3 exits 0.
-  dry run (`39bacf9e`): step 1 exit 0, 1 line (`tests/test_lead_records.py:57`); step 2 exit 0, 4 lines (`ccp/queue.py:233`, `scripts/observability/team.py:938`, `tests/team_hosting_fixture.py:24`, `tests/upgrade_fixture.py:69`); step 3 exit 1, 2 errors: the named tests do not exist.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`tests/test_lead_records.py:57`); step 2 exit 0, 4 lines (`ccp/queue.py:233`, `scripts/observability/team.py:938`, `tests/team_hosting_fixture.py:24`, `tests/upgrade_fixture.py:69`); step 3 exit 1, 3 errors: the named tests do not exist.
 - id: `test-01`
   story: As a maintainer, the guard's tests restate no list and run the bad-actor matrix once, on plain values.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).

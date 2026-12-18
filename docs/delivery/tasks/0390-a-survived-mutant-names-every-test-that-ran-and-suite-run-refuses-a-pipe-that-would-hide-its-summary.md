@@ -1,14 +1,13 @@
 ---
 task_id: 0390-a-survived-mutant-names-every-test-that-ran-and-suite-run-refuses-a-pipe-that-would-hide-its-summary
-title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; ccp suite run in summary mode refuses a stdout piped while stderr is a terminal or a file, before anything runs, and the worker prompt drops its no-pipe clause; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 and §14.2 for the operator to sign
+title: A mutant's row records every test that ran on it and a survived mutant's line names them all, while a killed one names the test that killed it; the worker prompt says why a suite run is not piped; the Python floor guard also reads scripts/ and plugin/hooks/, their heredocs included, and names an f-string only Python 3.12 parses; with §20.6 for the operator to sign
 status: pending
 kind: feature
 depends_on: []
-spec_refs: ["S14", "S20"]
-rule_refs: ["E13"]
+spec_refs: ["S20"]
 review_refs: ["ar-20261210T152746Z-2473#F05", "ar-20261210T152746Z-2473#F11"]
 review_point: R46
-paths: ["ccp/mutate.py", "ccp/suite.py", "templates/prompts/_common.md", "docs/spec/02-delivery.md", "docs/spec/03-quality.md", "tests/test_mutate.py", "tests/test_mutate_interface.py", "tests/test_suite.py", "tests/test_python_floor.py"]
+paths: ["ccp/mutate.py", "templates/prompts/_common.md", "docs/spec/03-quality.md", "tests/test_mutate.py", "tests/test_mutate_interface.py", "tests/test_python_floor.py"]
 clashes_with: ["0191-the-grace-release-ends"]
 sign_off: brief
 adopt: "none"
@@ -21,22 +20,25 @@ updated: 2026-12-18
 ## Intent
 
 A reviewer or verifier who gives `ccp mutate` several tests reads, on a survived mutant's line, that every one of
-them ran, and does not split the call to be sure. A worker who pipes `ccp suite run` through `tail` or `grep` is told
-so at once, before the suite runs, instead of by a sentence in its prompt it then confesses to breaking. A script
-or hook that uses syntax the 3.9 floor cannot parse fails the suite, as a ccp module does, before it breaks
-`team.sh` on the floor.
+them ran, and does not split the call to be sure. A worker reads in its prompt why it does not pipe
+`ccp suite run`: the pipe's exit code replaces the run's. A script or hook that uses syntax the 3.9 floor cannot parse fails the suite, as a ccp module does,
+before it breaks `team.sh` on the floor.
 
 ## Context (not checked)
 
 Findings F05 and F11 of architect pass `ar-20261210T152746Z-2473`
 (`docs/delivery/reviews/ar-20261210T152746Z-2473.md`).
 
-The lead's ruling on the review of this triage (2026-12-10), verbatim:
+The lead's ruling on the second review of this triage (2026-12-18), verbatim. It replaces the first review's ruling 8
+(2026-12-10, quoted in the record) and the refusal this task first carried for F11:
 
-> **8, 0390.** `_common.md:17` becomes "Do not redirect it." Only the pipe clause goes, since ccp now refuses pipes.
+> **1. 0390, F11: no refusal.** This replaces ruling 8 and the F11 design.
+> - **Why:** the refusal misses `2>&1 | tail`, the form workers use. All 38 piped `suite run` calls the reviewer found in the 10 December transcripts had it. Covering that form would need a same-pipe test, a nested-run exemption and a change to `ccp/dryrun.py`. That costs more than a low-severity finding is worth.
+> - **Instead:** no code change and no §14.2 text. Only the prompt line changes, so it states the reason: a pipe replaces the exit code, and the summary's last lines give the real one. First check in ccp/suite.py that the summary does end with the exit code in every outcome. If it doesn't, tell me before you write the line.
+> - **Remove everything that served the refusal:** code-02's parts, `paths`, the title and INDEX entry, Intent, Out, and the sign-off text. 0390 then asks the operator for §20.6 only. Keep the F05 and floor-guard parts as they are.
 
-Measured at `39bacf9e` (origin/main after 0387, which changed §17.10's text in `docs/spec/02-delivery.md`, and two of
-the modules and four of the heredoc scripts below, and #477, which changed none of them; no line below moved):
+Measured at `39bacf9e` (origin/main after 0387, which changed two of the modules and four of the heredoc scripts below,
+and #477, which changed none of them; no line below moved):
 - F05: `ccp/mutate.py:714` `decided = tests[-1]`; the loop (:719-723) runs the named tests in order until one fails
   and keeps the last that ran as `decided`; the row (:744) records `"test": decided` and `lines` (:573-580) prints
   `mutant <n>: <outcome> (<test id>)`. A survived mutant ran every test, and its row and line name only the last.
@@ -46,12 +48,13 @@ the modules and four of the heredoc scripts below, and #477, which changed none 
   `tests/test_mutate_interface.py:85-97`, among them `SeveralTests.test_a_mutant_every_test_passes_survives_named_by_the_last`).
 - F11: `templates/prompts/_common.md:17`: "Do not redirect it or pipe it through `tail` or `grep`." Implementers on
   0379, 0383 and 0384 each piped a pre-gate through `tail` (friction 2026-12-10T14:09:09Z, 14:55:17Z, 15:23:07Z).
-  In a worker's Bash tool, stdout is a regular file; under `| tail` it is a pipe while stderr stays the file;
-  under a test's `capture_output` both are pipes (measured in this session: `os.fstat(1)` is a regular file in the
-  Bash tool and a FIFO behind `| cat`). So "stdout a pipe, stderr a terminal or a file" tells a shell pipe from a captured run (or one whose stderr is
-  discarded).
-  §14.2 already refuses bad options before anything runs (exit 2, naming the problem); the summary ends with the
-  verdict, the exit code and the log's path, which a pipe can cut and whose exit code it replaces with its own.
+  The exit code is on the summary's result line, `ccp suite: <id>: passed|FAILED|interrupted (<signal>), exit <N>, …`
+  (`suite.summary_line`), whenever there is a summary: run on a scratch queue for a pass, a failure, a command not
+  found and a SIGTERM. The line is never last: the log's path follows it, then a line each for a gate's result file
+  that was not used and for the failures it lists (`ccp/suite.py:1538-1548`). Some outcomes have no summary: options
+  that do not parse and a closed `--run` (nothing ran), a busy exclusive lane (nothing ran; its message names the
+  code), a log that cannot be opened (the output streams and the code is printed nowhere, :1387) and a nested call
+  (`CCP_SUITE_ID` set).
 - R45 follow-up (0386's runner; the lead passed it to this triage as test work): `tests/test_python_floor.py`'s
   `guard` reads only `ccp/` (`PKG`), and only for union annotations. 0386's fix round 1 (its Implementation notes):
   "`team.py` used a quote inside an f-string's braces (Python 3.12 only; the floor is 3.9)", which broke `team.sh`
@@ -70,11 +73,11 @@ the modules and four of the heredoc scripts below, and #477, which changed none 
   for a killed or unbuilt mutant). `test` stays the test that decided it. `lines` prints a killed or unbuilt
   mutant's deciding test, with its kinds, as now, and a survived mutant's `tests`, comma-separated.
   `SeveralTests.test_a_mutant_every_test_passes_survives_named_by_the_last` is replaced by the new test below.
-- F11: in summary mode (`--summary`, or stdin not a terminal), `ccp suite run` refuses when stdout is a pipe (a
-  FIFO) and stderr is a terminal or a regular file: exit 2, nothing run or recorded, the message naming the pipe and
-  that the summary is the run's verdict. `--full` runs as now. `_common.md:17` becomes "Do not redirect it.": only the pipe clause goes,
-  and its other lines on the summary and the log stay (E13: the command's refusal names the condition, the prompt
-  does not restate it).
+- F11: `ccp suite run` does not change (no refusal, as ruled; absorbing the quirk in the command, as E13 prefers, costs
+  more than the finding is worth). `templates/prompts/_common.md:17` gives the reason instead: a pipe's exit code
+  replaces the run's, which the summary gives.
+  **The line's exact wording waits for the lead**, asked on 2026-12-18 as the ruling requires, because a summary does
+  not end with the exit code in every outcome (measured above).
 - R45 follow-up: the floor guard reads every `.py` under `ccp/` and `scripts/`, and the body of each `<<'PY'`
   heredoc in a `.sh` under `scripts/` and `plugin/hooks/`, named `<file>:<line>` with the heredoc's lines counted
   in the file. Each source must:
@@ -84,14 +87,14 @@ the modules and four of the heredoc scripts below, and #477, which changed none 
 
   The token check runs only on Python 3.12 or newer. An older interpreter refuses that syntax itself when it
   imports the file. `python3 -c` one-liners are left out.
-- SPEC: §20.6's row and line sentences and §14.2's options bullet, below, for the operator to sign.
+- SPEC: §20.6's row and line sentences, below, for the operator to sign.
 
 **Who signs.** The operator. This repo has a director since `39bacf9e` (#477), and its grant covers brief sign-offs, but
 not SPEC text whose task cites no decision of an ADR the operator accepted (§3.7). This task cites none, so ccp refuses
 the director's sign-off on it.
 
-**With 0387** (done, `db82f739`): it changed §17.10's notice text in `docs/spec/02-delivery.md`, none of the passages
-below; no clash is recorded with a done task.
+**With 0387** (done, `db82f739`): measured above; no clash is recorded with a done task.
+**With 0392** (R46): different passages of `docs/spec/03-quality.md`, so no clash.
 **With 0191** (on hold; its `paths` hold the SPEC and all of `tests/`): recorded as a clash.
 
 ## Scope
@@ -110,15 +113,9 @@ below; no clash is recorded with a done task.
   PROPOSED:
   > The call ends with one `run`/`recorded` event (run id and the counts) and prints on stderr one line per mutant, `mutant <n>: <outcome> (<test id>)`: for a killed or unbuilt mutant the test that decided it, with the failing tests' kinds after the id when the row has them (`mutant <n>: killed (<test id>, ERROR)`), and for a survived one every test that ran on it (`mutant <n>: survived (<test id>, <test id>)`).
 
-  CURRENT (`docs/spec/02-delivery.md` at `39bacf9e`), §14.2, the options bullet:
-  > - When the options do not parse (an unknown flag, an option missing its value or given a bad one, `--full` with `--summary`), nothing runs: `ccp` exits 2, naming the problem, even with a command after `--`.
-
-  PROPOSED:
-  > - When the options do not parse (an unknown flag, an option missing its value or given a bad one, `--full` with `--summary`), or in summary mode stdout is a pipe while stderr is a terminal or a file (a pipe through `tail` or `grep`, which would hide the summary and replace the exit code), nothing runs: `ccp` exits 2, naming the problem, even with a command after `--`.
-
-  The rest of §20.6 and §14.2 is unchanged.
-- **Out:** `ccp suite wait`; `--full`; how a mutant is decided (the order and the stop at the first failure);
-  `_common.md`'s other lines; §29.2 and the declared floor; `python3 -c` one-liners in the shell scripts.
+  The rest of §20.6 is unchanged.
+- **Out:** `ccp suite run` itself (no refusal, as ruled); how a mutant is decided (the order and the stop at the
+  first failure); `_common.md`'s other lines; §29.2 and the declared floor; `python3 -c` one-liners in the shell scripts.
 
 ## dod_checks
 
@@ -136,15 +133,14 @@ below; no clash is recorded with a done task.
     1. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_mutate_interface.SeveralTests.test_a_survived_mutant_s_row_and_line_name_every_test_that_ran tests.test_mutate_interface.SeveralTests.test_a_killed_mutant_s_row_names_the_tests_that_ran_through_the_one_that_killed_it tests.test_mutate_interface tests.test_mutate.Outcomes`.
   expect: exit 0.
   dry run (`39bacf9e`): exit 1, 2 errors: the named tests do not exist.
-- id: `code-02`
-  story: As a worker, a pipe on suite run's stdout is refused before the suite runs, and a captured run is not.
-  setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
+- id: `doc-01`
+  story: As a worker, my prompt tells me why I do not pipe a suite run, so I read the run's own exit code.
+  setup: A checkout of the PR head (any seat).
   steps:
     1. Run `git grep -nF 'pipe it through' -- templates/prompts`.
-    2. Run `git grep -nF 'Do not redirect it.' -- templates/prompts/_common.md`.
-    3. Run `CCP_DEV=1 ./bin/ccp suite run --lane part --summary -- python3 -B -m unittest tests.test_suite.Summary.test_a_pipe_on_stdout_alone_is_refused_before_anything_runs tests.test_suite.Summary.test_a_run_with_both_streams_captured_is_not_refused tests.test_suite.Summary tests.test_suite.RenderSummary`.
-  expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, `templates/prompts/_common.md:17`; step 3 exits 0.
-  dry run (`39bacf9e`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing; step 3 exit 1, 2 errors: the named tests do not exist.
+    2. Run `git grep -nE 'pipe.*exit code' -- templates/prompts`.
+  expect: step 1 prints nothing (git grep's exit 1); step 2 prints 1 line, `templates/prompts/_common.md:17`.
+  dry run (`39bacf9e`): step 1 exit 0, 1 line (`templates/prompts/_common.md:17`); step 2 exit 1, nothing.
 - id: `test-01`
   story: As the operator, a script or hook that the 3.9 floor cannot parse fails the suite before it breaks team.sh.
   setup: A checkout of the PR head, in your own worktree, with your open run (a delivery-verifier seat).
