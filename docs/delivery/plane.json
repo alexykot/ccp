@@ -162,6 +162,15 @@
     "max_in_flight": 3,
     "schedule": "clashes"
   },
+  "director": {
+    "dir": "docs/director/",
+    "grant": "the operator, in the lead's session, 2026-12-18: \"Yes, go ahead with delegation PR as described.\"",
+    "sign_off": [
+      "brief"
+    ],
+    "spec_answers": true,
+    "gates": true
+  },
   "mutate": {
     "command": "python3 -B -m unittest -q {test}"
   },
